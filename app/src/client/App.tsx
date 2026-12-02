@@ -8,6 +8,7 @@ import { FeaturesStage } from "./stages/Features";
 import { MoodStage } from "./stages/Mood";
 import { ElementsStage } from "./stages/Elements";
 import { IdentityStage } from "./stages/Identity";
+import { OperatorStage } from "./stages/Operator";
 import { SummaryStage } from "./stages/Summary";
 import { Fields } from "./components/Fields";
 import type { StageProps } from "./types";
@@ -19,6 +20,7 @@ const stages: Record<string, React.ComponentType<StageProps>> = {
   mood: MoodStage,
   elements: ElementsStage,
   identity: IdentityStage,
+  operator: OperatorStage,
   summary: SummaryStage,
 };
 
