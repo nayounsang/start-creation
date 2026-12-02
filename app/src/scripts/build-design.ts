@@ -1,0 +1,23 @@
+import { build } from 'vite';
+import { viteSingleFile } from 'vite-plugin-singlefile';
+import { mkdir, writeFile, readFile, rename } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+
+const id = process.argv[2];
+if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id || '')) throw Error('세션 UUID가 필요합니다.');
+const root = join(fileURLToPath(new URL('../../../', import.meta.url)), '.generated', id);
+const sources = await Promise.all(['Preview.tsx', 'preview.css'].map(name => readFile(join(root, name))));
+const hash = createHash('sha256').update(sources[0]).update(sources[1]).digest('hex');
+await writeFile(join(root, 'index.html'), '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>화면 요소 시안</title></head><body><div id="root"></div><script type="module" src="/entry.tsx"></script></body></html>');
+await writeFile(join(root, 'entry.tsx'), "import { createRoot } from 'react-dom/client'; import Preview from './Preview'; import './preview.css'; createRoot(document.getElementById('root')!).render(<Preview />);");
+await writeFile(join(root, 'tsconfig.json'), JSON.stringify({ extends: '../../tsconfig/app.json', include: ['Preview.tsx', 'entry.tsx'] }));
+const typecheck = spawnSync(process.execPath, [fileURLToPath(new URL('../../../node_modules/typescript/bin/tsc', import.meta.url)), '-p', join(root, 'tsconfig.json')], { encoding: 'utf8' });
+if (typecheck.status !== 0) throw new Error(`시안 타입 검사 실패:\n${typecheck.stdout}${typecheck.stderr}`);
+await mkdir(join(root, 'dist'), { recursive: true });
+await build({ configFile: false, root, plugins: [viteSingleFile()], build: { outDir: 'dist', emptyOutDir: false } });
+await rename(join(root, 'dist/index.html'), join(root, 'preview.html'));
+await writeFile(join(root, 'preview.sha256'), hash);
+console.log(`시안 빌드 완료: ${join(root, 'preview.html')}`);

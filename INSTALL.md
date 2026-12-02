@@ -1,0 +1,166 @@
+# start-creation 설치 (AI용)
+
+이 문서는 사용자의 AI(Codex 또는 Claude Code Desktop)가 읽고 설치합니다. 사용자가 설치를 요청했을 때만 진행하고, 바꾼 내용은 마지막에 알립니다. 위에서 아래로 실행하고, 각 단계의 확인이 통과해야 다음으로 넘어갑니다. 설정 파일은 이 문서의 명령으로만 고칩니다. 파일 전체를 다시 쓰거나 다른 서버 항목을 지우지 않습니다.
+
+macOS 기준입니다. 사용하는 앱의 항목만 등록하고, 둘 다 쓰면 둘 다 등록합니다.
+
+## 1. 준비 확인
+
+```sh
+git --version
+source ~/.nvm/nvm.sh && nvm --version
+```
+
+git이나 nvm이 없으면 먼저 설치합니다. nvm은 [공식 안내](https://github.com/nvm-sh/nvm)를 따릅니다.
+
+## 2. 코드 받기와 빌드
+
+저장소 주소는 `https://github.com/nayounsang/start-creation`입니다. 이미 `~/.start-creation`이 있으면 `git clone` 대신 `git -C ~/.start-creation pull --ff-only`를 실행합니다.
+
+```sh
+git clone https://github.com/nayounsang/start-creation ~/.start-creation
+cd ~/.start-creation/app
+source ~/.nvm/nvm.sh
+nvm install
+nvm use
+npm ci
+npm run build
+```
+
+확인: 아래가 `ok`를 출력해야 합니다. `npm test`로 테스트 4건이 통과하는지도 볼 수 있습니다.
+
+```sh
+cd ~/.start-creation/app && test -f dist/server/server.js && test -f dist/client/flow.html && echo ok
+```
+
+## 3. Node와 서버 경로 구하기
+
+등록에는 절대 경로가 필요합니다. 아래 두 값을 구해 다음 단계에서 그대로 씁니다. `nvm which`는 안내 문구를 같은 출력에 섞으므로 쓰지 않습니다.
+
+```sh
+cd ~/.start-creation/app && source ~/.nvm/nvm.sh && nvm use >/dev/null
+NODE=$(node -p process.execPath)
+SERVER=$(pwd)/dist/server/server.js
+echo "$NODE"; echo "$SERVER"
+```
+
+확인: 각각 한 줄이고, 첫 줄이 `.nvmrc`의 Node(26.x) 경로여야 합니다.
+
+## 4. 서버 등록
+
+### Codex
+
+```sh
+codex mcp remove start-creation 2>/dev/null || true
+codex mcp add start-creation -- "$NODE" "$SERVER"
+codex mcp get start-creation
+```
+
+`remove`가 서버를 찾을 수 없다는 메시지를 내면 처음 등록하는 것이므로 무시합니다. 확인: `codex mcp get`이 위 `NODE`와 `SERVER`를 그대로 보여줘야 합니다.
+
+### Claude Desktop
+
+`claude_desktop_config.json`의 `mcpServers`에 이 서버만 추가합니다. 기존 파일은 `.bak`으로 백업하고, JSON이 깨져 있으면 실패하며 파일을 건드리지 않습니다.
+
+```sh
+node -e '
+const fs = require("fs"), path = require("path");
+const [node, server] = process.argv.slice(1);
+const p = path.join(process.env.HOME, "Library/Application Support/Claude/claude_desktop_config.json");
+fs.mkdirSync(path.dirname(p), { recursive: true });
+let c = {};
+if (fs.existsSync(p)) { fs.copyFileSync(p, p + ".bak"); c = JSON.parse(fs.readFileSync(p, "utf8")); }
+c.mcpServers = { ...c.mcpServers, "start-creation": { command: node, args: [server] } };
+fs.writeFileSync(p, JSON.stringify(c, null, 2) + "\n");
+console.log(JSON.stringify(c.mcpServers["start-creation"]));
+' "$NODE" "$SERVER"
+```
+
+확인: 출력된 `command`와 `args`가 위 `NODE`와 `SERVER`여야 합니다.
+
+Claude에서 카드로 입력하고 제출하려면 반드시 이 설정 파일에 등록해야 합니다. 아래 두 방법은 카드는 보이지만 제출할 때 `IPC not available for MCP tool call`로 실패하므로 쓰지 않습니다.
+
+- `claude mcp add`로 등록
+- 플러그인의 `.mcp.json`으로 서버 제공
+
+## 5. 스킬 연결
+
+```sh
+for dir in ~/.codex/skills ~/.claude/skills; do
+  mkdir -p "$dir"
+  if [ -e "$dir/start-creation" ] && [ ! -L "$dir/start-creation" ]; then
+    echo "$dir/start-creation 은 링크가 아닌 기존 폴더입니다. 덮어쓰지 말고 사용자에게 알리세요."
+  else
+    ln -sfn ~/.start-creation/skills/start-creation "$dir/start-creation"
+  fi
+done
+```
+
+사용하지 않는 앱의 폴더는 만들지 않아도 됩니다. 확인: `ls -l`로 링크가 `~/.start-creation/skills/start-creation`을 가리켜야 합니다.
+
+## 6. UI UX Pro Max
+
+화면 시안을 만들 때 참고하는 스킬입니다. 검색 스크립트에 Python 3이 필요합니다(`python3 --version`). 없으면 직접 설치하지 말고 사용자에게 설치를 요청한 뒤 이어갑니다.
+
+공식 설치기는 이 스킬 외에 부속 스킬 6개(design, brand, slides 등)를 함께 설치하고, `--global`은 `~/.agents/skills`에 씁니다. 이 경로는 사용자의 개인 스킬 모음으로 이어진 링크일 수 있으므로 `--global`을 쓰지 않습니다. 설치기는 `~/.start-creation/vendor` 안에서만 실행하고, 필요한 `ui-ux-pro-max` 폴더만 연결합니다.
+
+```sh
+cd ~/.start-creation/app && source ~/.nvm/nvm.sh && nvm use >/dev/null
+mkdir -p ~/.start-creation/vendor/ui-ux-pro-max && cd ~/.start-creation/vendor/ui-ux-pro-max
+npx --yes ui-ux-pro-max-cli@2.15.0 init --ai universal --force
+SKILL_SRC=~/.start-creation/vendor/ui-ux-pro-max/.agents/skills/ui-ux-pro-max
+test -f "$SKILL_SRC/SKILL.md" && echo ok
+for dir in ~/.codex/skills ~/.claude/skills; do
+  mkdir -p "$dir"
+  if [ -e "$dir/ui-ux-pro-max" ] && [ ! -L "$dir/ui-ux-pro-max" ]; then
+    echo "$dir/ui-ux-pro-max 는 링크가 아닌 기존 폴더입니다. 덮어쓰지 말고 사용자에게 알리세요."
+  else
+    ln -sfn "$SKILL_SRC" "$dir/ui-ux-pro-max"
+  fi
+done
+```
+
+확인: `ok`가 출력되고 `ls -l`로 링크가 `$SKILL_SRC`를 가리켜야 합니다. 설치기 버전은 `2.15.0`에 고정했습니다. 올릴 때는 이 문서의 버전만 고치고 다시 실행합니다.
+
+## 7. 재시작과 확인
+
+1. 사용하는 앱을 완전히 종료한 뒤 다시 실행합니다. Claude Desktop은 서버 설정을 재시작할 때 읽습니다.
+2. Claude Desktop은 서버 로그로 확인합니다. `started and connected`가 보이고 `Operation not permitted`나 `disconnected`가 없어야 합니다.
+
+   ```sh
+   grep -E "started and connected|disconnected|Operation not permitted" ~/Library/Logs/Claude/mcp-server-start-creation.log | tail -5
+   ```
+
+3. 새 세션에서 스킬을 실행합니다. Codex는 `$start-creation`, Claude는 `/start-creation`입니다.
+
+macOS가 "데스크탑 폴더에 접근하려 합니다"라는 허용 창을 처음 한 번 띄울 수 있습니다. 허용하기 전까지 첫 세션이 약 3분 지연된 적이 있습니다. 이 창은 AI의 화면 캡처에 보이지 않을 수 있으니, 시작이 오래 걸리면 사용자에게 허용 창을 확인해 달라고 요청합니다.
+
+Claude에서는 카드의 "계속"을 누르면 다음 단계 메시지가 입력창에 채워지기만 하고 자동으로 보내지지 않습니다. 사용자가 Enter로 전송해야 다음 단계가 진행됩니다. 카드도 같은 안내를 표시합니다.
+
+## 업데이트
+
+```sh
+git -C ~/.start-creation pull --ff-only
+cd ~/.start-creation/app && source ~/.nvm/nvm.sh && nvm install && nvm use && npm ci && npm run build
+```
+
+서버 코드가 바뀌었으면 앱을 재시작합니다. UI UX Pro Max는 6단계를 다시 실행하면 갱신됩니다. 화면만 바뀌었다면 새 세션을 시작하면 새 카드가 표시되고, 기존 세션은 이전 카드를 유지합니다. `.nvmrc`가 바뀌어 Node 버전이 달라졌으면 3~4단계를 다시 실행합니다.
+
+## 문제 해결
+
+| 증상 | 원인과 조치 |
+| --- | --- |
+| 서버 로그에 `Operation not permitted` | 서버를 `/bin/bash` 같은 셸로 시작하도록 등록했습니다. 4단계처럼 `command`에 Node 경로를 직접 적습니다. |
+| 서버가 시작되지 않고 Node를 찾을 수 없음 | nvm에서 해당 버전을 지웠거나 바꿨습니다. 3~4단계를 다시 실행합니다. |
+| 카드 제출 시 `IPC not available for MCP tool call` | Claude 서버가 `claude_desktop_config.json`이 아닌 곳에 등록돼 있습니다. 4단계의 Claude Desktop 방법으로 다시 등록하고 앱을 재시작합니다. |
+| 카드 제출 후 다음 단계가 시작되지 않음 | Claude는 입력창에 채워진 메시지를 Enter로 보내야 합니다. |
+| 카드가 이전 화면으로 보임 | 기존 세션입니다. 새 세션을 시작합니다. |
+
+## 제거
+
+```sh
+codex mcp remove start-creation
+rm -v -- ~/.codex/skills/start-creation ~/.claude/skills/start-creation ~/.codex/skills/ui-ux-pro-max ~/.claude/skills/ui-ux-pro-max
+```
+
+Claude Desktop은 `claude_desktop_config.json`의 `mcpServers`에서 `start-creation` 항목만 지우고 앱을 재시작합니다. `~/.start-creation`과 세션 데이터(`~/Desktop/start-creation`)는 사용자가 확인한 뒤에만 지웁니다.
