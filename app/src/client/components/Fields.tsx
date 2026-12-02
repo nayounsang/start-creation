@@ -5,11 +5,15 @@ export function TextField({
   value,
   update,
   onFocus,
+  type = "text",
+  autoComplete,
 }: {
   field: Field;
   value: string;
   update: (id: string, value: string) => void;
   onFocus?: () => void;
+  type?: "text" | "email" | "tel";
+  autoComplete?: string;
 }) {
   const props = {
     id: field.id,
@@ -24,7 +28,7 @@ export function TextField({
   return field.kind === "textarea" ? (
     <textarea {...props} />
   ) : (
-    <input {...props} type="text" />
+    <input {...props} type={type} autoComplete={autoComplete} />
   );
 }
 

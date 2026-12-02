@@ -8,7 +8,8 @@ import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 
-const stages = ['audience', 'audience_confirm', 'problem', 'features', 'features_confirm', 'mood', 'elements', 'identity', 'summary'];
+const stages = ['audience', 'audience_confirm', 'problem', 'features', 'features_confirm', 'mood', 'elements', 'identity', 'operator', 'summary'];
+const maxFields = 30;
 const session = z.uuid();
 const field = z.object({ id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), label: z.string().min(1).max(200), kind: z.enum(['text', 'textarea', 'choice']), placeholder: z.string().max(300).optional(), value: z.string().max(2000).optional(), required: z.boolean().optional(), options: z.array(z.object({ value: z.string().min(1).max(200), label: z.string().min(1).max(300), photo: z.enum(['cafe', 'beach', 'minimal', 'sunlight', 'city', 'forest']).optional(), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).length(3).optional() })).max(6).optional() }).refine(f => f.kind !== 'choice' || (f.options?.length > 0 && new Set(f.options.map(o => o.value)).size === f.options.length));
 const dir = process.env.FLOW_STATE_DIR || join(homedir(), 'Desktop', 'start-creation', '.sessions');
@@ -33,8 +34,9 @@ async function save(session_id, stage, answers, image, design) {
   await writeFile(temp, JSON.stringify(state, null, 2), { mode: 0o600 });
   await rename(temp, path);
 }
-const answersSchema = z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), z.string().trim().min(1).max(2000)).refine(v => Object.keys(v).length > 0 && Object.keys(v).length <= 10);
-const stepSchema = z.object({ session_id: session, stage: z.enum(stages), title: z.string().min(1).max(200), description: z.string().max(4000), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).length(3).optional(), fields: z.array(field).min(1).max(10).refine(fs => new Set(fs.map(f => f.id)).size === fs.length) });
+const answerRecord = z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), z.string().trim().min(1).max(2000)).refine(v => Object.keys(v).length <= maxFields);
+const answersSchema = answerRecord.refine(v => Object.keys(v).length > 0);
+const stepSchema = z.object({ session_id: session, stage: z.enum(stages), title: z.string().min(1).max(200), description: z.string().max(4000), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).length(3).optional(), fields: z.array(field).min(1).max(maxFields).refine(fs => new Set(fs.map(f => f.id)).size === fs.length) });
 const pages = new Map();
 let http;
 async function browserPage(step) {
@@ -100,7 +102,7 @@ export function registerFlow(server) {
   }, async args => ({ content: [{ type: 'text', text: '사용자의 제출을 기다려 주세요.' }], structuredContent: args }));
   server.registerTool('submit_step', {
     description: 'Save a planning step submitted by the widget.',
-    inputSchema: z.object({ session_id: session, stage: z.enum(stages), answers: z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), z.string().trim().min(1).max(2000)).refine(v => Object.keys(v).length > 0 && Object.keys(v).length <= 10) }),
+    inputSchema: z.object({ session_id: session, stage: z.enum(stages), answers: answerRecord }).refine(({ stage, answers }) => stage === 'operator' || Object.keys(answers).length > 0),
   }, async ({ session_id, stage, answers }) => {
     await save(session_id, stage, answers, undefined, undefined);
     return { content: [{ type: 'text', text: '저장했습니다.' }] };

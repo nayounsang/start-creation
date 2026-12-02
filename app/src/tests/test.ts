@@ -33,6 +33,31 @@ test('planning answers persist and earlier changes mark later steps for review',
   } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
 });
 
+test('operator step may be skipped, other steps may not, and summary cards may hold more than ten fields', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'flow-operator-'));
+  const id = '5c576984-7502-48ed-9f2e-eb33d214b723';
+  const client = new Client({ name: 'test', version: '1.0.0' });
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/server/server.js'], env: { ...process.env, FLOW_STATE_DIR: dir } }));
+    const skipped = await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'operator', answers: {} } });
+    assert.notEqual(skipped.isError, true);
+    const empty = await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'problem', answers: {} } });
+    assert.equal(empty.isError, true);
+    const fields = Array.from({ length: 13 }, (_, n) => ({ id: `item_${n}`, label: `항목 ${n}`, kind: 'text', required: false }));
+    const summary = await client.callTool({ name: 'show_step', arguments: { session_id: id, stage: 'summary', title: '요약', description: '', fields } });
+    assert.notEqual(summary.isError, true);
+    const answers = Object.fromEntries(fields.map(f => [f.id, '값']));
+    const saved = await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'summary', answers } });
+    assert.notEqual(saved.isError, true);
+    await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'audience', answers: { purpose: 'public' } } });
+    await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'operator', answers: { operator_email: 'help@example.com' } } });
+    await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'audience', answers: { purpose: 'team' } } });
+    const state = JSON.parse((await client.callTool({ name: 'read_flow', arguments: { session_id: id } })).content[0].text);
+    assert.deepEqual(state.answers.operator, { operator_email: 'help@example.com' });
+    assert.deepEqual([...state.needs_review].sort(), ['operator', 'summary']);
+  } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
+});
+
 test('browser feedback accepts a local image and exposes the saved result', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'flow-browser-'));
   const id = '5c576984-7502-48ed-9f2e-eb33d214b723';
@@ -71,6 +96,11 @@ test('development preview serves isolated stage fixtures', async () => {
     const step = await (await fetch(`${origin}/mood/step`)).json();
     assert.equal(step.stage, 'mood');
     assert.ok(step.fields[0].options.every(option => option.photo));
+    const operator = await (await fetch(`${origin}/operator/step`)).json();
+    assert.deepEqual(operator.fields.map(f => f.id), ['operator_email', 'operator_phone', 'operator_address', 'business_info']);
+    assert.ok(operator.fields.every(f => f.required === false));
+    const summaryStep = await (await fetch(`${origin}/summary/step`)).json();
+    assert.ok(summaryStep.fields.length > 10);
     const html = await (await fetch(`${origin}/summary/`)).text();
     assert.match(html, /화면 미리보기/);
     assert.match(html, /미리보기에서는 답변을 저장하지 않습니다/);
