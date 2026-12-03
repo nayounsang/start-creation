@@ -4,6 +4,7 @@ import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
+import { execFileSync } from 'node:child_process';
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
@@ -12,7 +13,16 @@ const stages = ['audience', 'audience_confirm', 'problem', 'features', 'features
 const maxFields = 30;
 const session = z.uuid();
 const field = z.object({ id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), label: z.string().min(1).max(200), kind: z.enum(['text', 'textarea', 'choice']), placeholder: z.string().max(300).optional(), value: z.string().max(2000).optional(), required: z.boolean().optional(), options: z.array(z.object({ value: z.string().min(1).max(200), label: z.string().min(1).max(300), photo: z.enum(['cafe', 'beach', 'minimal', 'sunlight', 'city', 'forest']).optional(), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).length(3).optional() })).max(6).optional() }).refine(f => f.kind !== 'choice' || (f.options?.length > 0 && new Set(f.options.map(o => o.value)).size === f.options.length));
-const dir = process.env.FLOW_STATE_DIR || join(homedir(), 'Desktop', 'start-creation', '.sessions');
+function desktopDir() {
+  if (process.platform === 'win32') {
+    try {
+      const folder = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '[Environment]::GetFolderPath("Desktop")'], { encoding: 'utf8', timeout: 5000, windowsHide: true }).trim();
+      if (folder) return folder;
+    } catch {}
+  }
+  return join(homedir(), 'Desktop');
+}
+const dir = process.env.FLOW_STATE_DIR || join(desktopDir(), 'start-creation', '.sessions');
 const uri = 'ui://start-creation/flow.html';
 const designDir = fileURLToPath(new URL('../../.generated/', import.meta.url));
 async function read(id) {
