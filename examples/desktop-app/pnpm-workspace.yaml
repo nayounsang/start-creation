@@ -1,0 +1,22 @@
+packages: []
+
+nodeLinker: hoisted
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+
+overrides:
+  'steiger>chokidar': 5.0.0
+
+allowBuilds:
+  '@parcel/watcher': true
+  electron: true
+  electron-winstaller: true
+  esbuild: true
+  lefthook: true
+
+peerDependencyRules:
+  allowedVersions:
+    'eslint-plugin-react-native-a11y>eslint': '^9.39.5'
+    'tsconfck>typescript': '~6.0.3'

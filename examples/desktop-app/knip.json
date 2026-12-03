@@ -1,0 +1,16 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": [
+    "steiger.config.js",
+    "src/renderer/shared/api/index.ts",
+    "src/renderer/shared/lib/utils.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx,css}", "tests/**/*.ts", "*.{js,mts,ts}"],
+  "ignoreBinaries": ["betterleaks"],
+  "ignoreDependencies": [
+    "@base-ui/react",
+    "@hookform/resolvers",
+    "class-variance-authority",
+    "react-hook-form"
+  ]
+}
