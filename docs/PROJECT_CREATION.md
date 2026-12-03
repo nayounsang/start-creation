@@ -1,494 +1,336 @@
-# 프로젝트 생성 보완 계획: 형태별 하네스와 기본 프로젝트
+# 프로젝트 생성 단일 기준
 
-상태: 계획 · 2026-12-02 조사 기준  
-관련: [SPEC.md](SPEC.md)의 "프로젝트 준비", "자동 설정할 스킬과 검증 도구", "기본 의존성과 검증 구성" · [DESIGN.md](DESIGN.md)
+상태: 기준안 · 실제 레퍼런스 프로젝트 검증 전 · 조사 기준일: 2026-12-02
 
-## 목적
+이 문서는 생성되는 프로젝트에 **무엇을 넣고 어떤 순서로 만드는지**를 정하는 단일 기준(SOT)이다. [SPEC.md](SPEC.md)는 사용자가 경험하는 프로젝트 준비 요구를, [DESIGN.md](DESIGN.md)는 Desktop UI 표현을 다룬다. 프로젝트 파일·기술·의존성·스킬·외부 연동·검증 방식은 이 문서만 기준으로 삼고 다른 문서에 중복 정의하지 않는다. 라이브러리 버전과 외부 도구 호환성은 실제 레퍼런스를 만들 때 공식 출처에서 다시 확인하고 잠금 파일에 고정한다.
 
-기획 흐름은 요약 확인에서 끝난다. 다음 기능은 확정된 기획으로 실제 프로젝트를 만드는 것이다. 이 문서는 그 전에 웹·모바일 앱·데스크톱 앱 프로젝트에 넣을 두 가지를 정한다.
-
-- **하네스**: AI가 따르는 지침, 스킬, 실행 도구와 자동 검사
-- **기본 프로젝트**: 기술 스택, 보안 설정, 디자인 시스템, 의존성
-
-사용자는 개발 용어를 모르는 비개발자다(SPEC "대상과 제공 가치"). 목표는 사용자가 기술을 **고려할 필요 자체를 없애는 것**이다. 초기 제품은 요구 범위가 좁으므로, 형태마다 하나로 정한 구성(골든 패스)을 쓰면 가능하다. 사용자는 경험과 디자인만 고른다. 스택, 라이브러리, 보안 설정은 생성기가 정하고 사용자에게 묻지 않는다.
-
-## 현재 부족한 점
-
-- SPEC은 도구 이름을 나열하지만 형태별 설치 대상, 버전, 순서를 정하지 않았다. 웹 프레임워크, 모바일 스타일링, 데스크톱 빌드 도구가 미정이다.
-- 스킬이 디자인과 검증에 치우쳐 있다. SEO, 보안, 성능, 문구, 개인정보, 출시 준비를 맡는 스킬이 없다.
-- 기획에서 고른 무드·색·시안(`design_path`)을 프로젝트의 디자인 시스템으로 옮기는 방법이 없다. 저장된 시안 두 개(`app/.generated/`)를 확인해 보니 `preview.css`가 색을 CSS 변수 없이 직접 적고 있어, 그대로는 테마로 옮길 수 없다.
-- 보안이 "RLS와 비밀 키 보관" 원칙 수준이다. 공급망, 비밀 키 커밋, 보안 헤더와 형태별 위험(Electron IPC, 모바일 토큰 저장)이 빠졌다.
-- 생성 프로젝트 안에 AI가 지킬 규칙이 없다. 매 세션 AI의 기억과 판단에 맡기게 된다.
-- 브라우저 도구(ego lite, Chrome DevTools MCP, Playwright MCP)의 역할이 나뉘어 있지 않다.
-- 개인정보처리방침·약관 같은 법률 문서와 비용 관리가 출시 점검표의 한 줄뿐이다.
-- 백엔드가 필요할 때의 구성이 Supabase 한 가지이고, 서버 로직이 더 필요한 경우의 기준이 없다.
-
-## 설계 원칙
-
-1. **골든 패스**: 형태마다 스택은 하나다. 대안을 제시하지 않는다. 생성 프로젝트의 지침에도 같은 역할의 라이브러리를 추가하지 말라고 적는다.
-2. **기억보다 도구**: 실수는 타입·스키마, 린트, 테스트, Git·CI 관문, 에이전트 hooks 순으로 막는다. AI가 규칙을 잊어도 검사가 실패하게 한다. 스킬과 문서는 도구로 막을 수 없는 판단에 쓴다.
-3. **지침은 짧게, 세부는 참조로**: 항상 읽히는 지침은 도움이 되지만, 길어지면 맥락을 차지하고 지시를 덜 따르게 된다. Claude Code는 지침 파일을 200줄 이하로 권하고([메모리 문서](https://code.claude.com/docs/en/memory)), Codex는 합친 지침이 32 KiB를 넘으면 그 뒤를 읽지 않는다([AGENTS.md 문서](https://developers.openai.com/codex/guides/agents-md)). `AGENTS.md`에는 핵심 규칙과 "어떤 작업이면 무엇을 읽을지"의 색인만 두고, 세부는 참조 문서와 스킬에 둔다(1.8).
-4. **라이브러리 지식은 설치 버전에서**: AI의 학습 시점보다 새 버전을 쓰므로, 패키지가 함께 배포하는 스킬(예: TanStack Router)과 공식 스킬(예: shadcn/ui)로 설치 버전에 맞는 사용법을 준다.
-5. **스킬 개수에 상한을 두지 않는다**: 필요한 분야의 스킬은 모두 설치한다. 다만 같은 일을 하는 스킬은 하나만 두고(충돌 방지), 목록에 없는 스킬은 검토 절차(1.1)를 거쳐 추가한다.
-6. **출처 신뢰 순서**: 프레임워크·서비스 제공자의 공식 스킬, 보안·품질 분야 전문 조직, 커뮤니티 순으로 고른다. 커뮤니티 스킬은 내용과 라이선스를 검토한 뒤 커밋을 고정해 쓰거나 직접 작성한다.
-7. **계정과 비용은 필요한 시점에**: 기본 구성은 외부 계정 없이 로컬에서 동작한다. 외부 서비스는 그 기능이 필요할 때 연결하고, 비용과 무료 범위는 연결 시점에 확인해 알린다(SPEC 원칙 유지).
-8. **재현 가능**: 의존성, 스킬, 도구는 잠금 파일이나 고정 버전으로 기록한다. 같은 기획이면 같은 프로젝트가 나온다.
-
-## 하네스의 네 층
-
-| 층 | 내용 | 빠지면 생기는 일 |
-| --- | --- | --- |
-| 1. 프로젝트 지침 | 짧은 `AGENTS.md`(Codex·Claude 공통)와 참조 문서 | AI가 맥락 없이 일반적인 코드를 쓴다 |
-| 2. 자동 강제 | 타입, Zod, ESLint, 테스트, Git hooks, CI, 에이전트 hooks | 검사가 실패하고 완료로 표시하지 않는다 |
-| 3. 스킬 | 라이브러리 사용법, 절차(업그레이드, 배포), 전문 검토(보안, SEO, 접근성) | 품질이 떨어진다. 일부는 자동 검사가 보완한다 |
-| 4. 실행 도구 | 브라우저, 기기, Supabase를 보는 MCP와 CLI | AI가 결과를 확인하지 못했다고 밝힌다 |
-
-## 1. AI 하네스
-
-### 1.1 설치와 고정
-
-- **스킬**: [skills CLI](https://github.com/vercel-labs/skills)(`npx skills`, 조사 시점 1.10.0)로 프로젝트 범위에 설치한다. 원본은 Codex가 읽는 `.agents/skills/`에 두고, Claude Code용 `.claude/skills/`에는 링크를 만든다. 설치 내역은 `skills-lock.json`에 원본 커밋과 내용 해시로 기록된다. `npx skills install --frozen-lockfile`은 기록된 커밋을 받아 복원한다. 1.9.0은 이 커밋을 무시하므로 1.10.0 이상으로 고정한다. 잠금 파일과 스킬 폴더는 저장소에 커밋한다. CLI의 익명 사용 통계는 `DISABLE_TELEMETRY=1`로 끈다.
-- **패키지에 포함된 스킬**: `npx skills sync`는 설치된 npm 패키지가 함께 배포하는 스킬을 연결한다. 의존성을 올리면 스킬도 같은 버전으로 바뀐다. TanStack Router는 패키지 안에 스킬을 넣어 배포한다(`@tanstack/react-router`의 `skills/react-router`). 의존성 설치 후 이 명령을 실행한다.
-- **플러그인**: MCP 서버를 함께 제공하는 공식 플러그인(Expo, Supabase)은 각 앱의 플러그인 명령으로 설치한다. Claude Code는 `--scope project`로 저장소 설정에 기록하고, Codex는 `codex plugin add`를 쓴다. DESIGN 실험에서 확인한 플러그인 MCP의 제출 실패(`IPC not available`)는 start-creation 자체 위젯의 제출에서만 확인됐다. 일반 도구 호출에도 생기는지 실험으로 확인한다.
-- **MCP**: 프로젝트 범위 설정(Claude `.mcp.json`, Codex `.codex/config.toml`)에 버전을 고정해 적고 `@latest`는 쓰지 않는다. DESIGN 실험에서는 바탕화면 아래 저장소를 셸로 기동하면 폴더 접근 권한 때문에 실패했다. `npx`로 시작하는 MCP도 같은 위치에서 기동되는지 확인한다.
-- **검토 절차**: 새 스킬은 SKILL.md와 포함된 스크립트를 읽는다. 실행 중 네트워크에서 지침을 받아오는지, 설치 스크립트가 있는지, 라이선스가 무엇인지 확인한다. start-creation 저장소에 사본을 넣는 것은 라이선스가 허용할 때만 한다. `vercel-labs/agent-skills`는 저장소에 라이선스 파일이 없으므로 사본을 넣지 않고, 생성 시점에 원본에서 설치한다. Trail of Bits 스킬은 CC-BY-SA-4.0이다.
-
-### 1.2 모든 형태에 설치
-
-| 분야 | 스킬·도구 | 출처 | 사용자가 얻는 효과 |
-| --- | --- | --- | --- |
-| 디자인 | `ui-ux-pro-max` | [nextlevelbuilder](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (이미 사용 중) | 제품 유형에 맞는 스타일·색·글꼴·UX 규칙과 디자인 시스템 문서(2.5) |
-| 디자인 | `frontend-design` | [anthropics/skills](https://github.com/anthropics/skills) | 흔한 AI 화면처럼 보이지 않는 완성도 |
-| 컴포넌트 구조 | `composition-patterns` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | 기능이 늘어도 화면 코드가 엉키지 않음 |
-| 작업 흐름 | Superpowers, Ponytail | SPEC 기존 항목 | 계획·테스트·디버깅 절차, 불필요한 복잡성 억제 |
-| 보안 감시 (Claude) | `security-guidance` 플러그인 | [Claude Code 공식](https://code.claude.com/docs/en/security-guidance) | 편집할 때 위험한 코드 패턴을 경고하고, 턴이 끝날 때 변경을 검토 |
-| 보안 검토 | `insecure-defaults`, `supply-chain-risk-auditor`, `differential-review` | [trailofbits/skills](https://github.com/trailofbits/skills) | 설정이 빠지면 열려 버리는 기본값, 위험한 의존성 추가, 변경의 보안 영향을 찾음 |
-| 자체 작성 | `product-context`, `security-baseline`, `release-readiness` | start-creation (1.6) | 기획과 어긋나지 않는 구현, 형태별 보안 기준, 출시 전 점검 |
-
-Superpowers에는 사용자에게 설계 질문을 하는 스킬(예: brainstorming)이 있다. 비개발자에게 기술 선택을 묻지 않는다는 원칙과 부딪칠 수 있다. 생성 프로젝트의 AGENTS.md에 우선순위를 적고, 실제로 기술 질문이 사용자에게 가지 않는지 실험으로 확인한다.
-
-### 1.3 형태별 추가
-
-**웹 (Vite + React)**
-
-| 분야 | 스킬·도구 | 출처 | 용도 |
-| --- | --- | --- | --- |
-| 라우팅 | TanStack Router 패키지 스킬 | `npx skills sync` | 설치 버전과 맞는 라우팅·데이터 로딩 사용법 |
-| UI 컴포넌트 | `shadcn` 공식 스킬 | [shadcn-ui/ui](https://github.com/shadcn-ui/ui/tree/main/skills/shadcn) | 컴포넌트 추가·수정, 테마 적용, DESIGN.md로 디자인 시스템 구성(2.5) |
-| React 성능 | `react-best-practices` | vercel-labs/agent-skills | 느린 화면과 불필요한 렌더링 예방 |
-| UI 검토 | `web-design-guidelines` | vercel-labs/agent-skills | 접근성·상호작용 품질 검토. 규칙이 고정 커밋으로 들어 있어 네트워크를 쓰지 않음 |
-| 웹 품질 | `web-quality-audit` 외 5개(accessibility, performance, core-web-vitals, seo, best-practices) | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) | Lighthouse 기준 점검 |
-
-**모바일 앱 (Expo)**
-
-| 분야 | 스킬·도구 | 출처 | 용도 |
-| --- | --- | --- | --- |
-| 프레임워크·서비스 | Expo 공식 플러그인(스킬 23개와 Expo MCP) | [Expo Skills](https://docs.expo.dev/skills/). Claude `claude plugin install expo@claude-plugins-official`, Codex `codex plugin add expo2@openai-curated-remote` | 라우팅, 네이티브 UI, 디자인 시스템, 데이터 요청, EAS 빌드·업데이트·배포 |
-| 에이전트용 CLI | `@expo/agent-cli`의 `status`·`dev`·`smoke` | [SDK 58 발표](https://expo.dev/changelog/sdk-58) (실험적) | Expo Go 호환 판단, 한 명령 실행, 실행 확인 스크린샷. 실험 후 채택 |
-| RN 성능 | `react-native-skills` | vercel-labs/agent-skills | 목록·이미지·애니메이션 성능 |
-| 사용 흐름 검사 | Maestro(`eas-workflows` 스킬 안내) | [Expo E2E 가이드](https://docs.expo.dev/eas/workflows/examples/e2e-tests/) | 앱 실행과 주요 흐름 자동 확인 |
-
-**데스크톱 앱 (Electron)**
-
-렌더러는 웹과 같은 구성(Vite, React, TanStack Router, shadcn/ui)이므로 웹의 스킬을 그대로 쓴다. 추가하는 것은 하나다.
-
-| 분야 | 스킬·도구 | 출처 | 용도 |
-| --- | --- | --- | --- |
-| Electron 보안 | `electron-security` (자체 작성) | [Electron 보안 점검표](https://www.electronjs.org/docs/latest/tutorial/security) 20개 항목과 [Fuses](https://www.electronjs.org/docs/latest/tutorial/fuses) 문서 | IPC, 탐색 제한, CSP, Fuses 점검. 공식 Electron 스킬은 없다. 커뮤니티 스킬 중 하나는 외부 감사에서 중간 위험으로 평가됐다 |
-
-**백엔드가 필요할 때 (Supabase, SPEC 기존 결정)**: 공식 플러그인이 MCP와 `supabase`·`supabase-postgres-best-practices` 스킬을 제공한다. [`supabase` 스킬](https://github.com/supabase/agent-skills)에는 RLS, 공개용과 비밀 키의 구분, `security_invoker` 뷰, `SECURITY DEFINER` 함수, `user_metadata` 권한 판단 금지 같은 보안 함정과 `supabase db advisors` 점검이 들어 있다.
-
-**서버 로직이 더 필요할 때 (Turborepo + NestJS, 2.7의 2단계)**
-
-| 분야 | 스킬·도구 | 출처 | 용도 |
-| --- | --- | --- | --- |
-| 모노레포 | `turborepo` | [vercel/turborepo](https://github.com/vercel/turborepo/tree/main/skills/turborepo) 공식(MIT). `npx skills add vercel/turborepo` | 작업 그래프·캐시 설정, 패키지 경계 |
-| NestJS | `nestjs-best-practices` | 커뮤니티([Kadajett/agent-nestjs-skills](https://github.com/Kadajett/agent-nestjs-skills) 등). NestJS 공식 스킬은 없다 | 모듈·의존성 주입·오류 처리·보안·테스트 규칙. 라이선스 파일이 없으므로 사본을 넣지 않고, 검토 후 생성 시점에 원본에서 설치한다 |
-| 서버 구성 | `backend-conventions`(자체 작성) | start-creation | 1.6 참고 |
-
-### 1.4 용도별 추가
-
-용도(개인용·조직용·공개 서비스)는 기획에서 이미 받는다. 형태와 함께 이 값으로 스킬과 설정을 고른다.
-
-| 용도 | 추가 스킬 | 추가 설정 |
-| --- | --- | --- |
-| 개인용 | 없음 | 로그인·분석·SEO는 기본 생략. 검색엔진 수집 차단(`noindex`) |
-| 조직용 | 없음(Supabase 스킬 범위) | 초대 기반 가입, 조직 단위 권한(RLS에 조직 ID), 검색엔진 수집 차단 |
-| 공개 서비스 | `seo-audit`, `schema`, `ai-seo`, `site-architecture`, `copywriting` ([marketingskills](https://github.com/coreyhaines31/marketingskills)). 모바일은 출시 때 `aso` | 공개 페이지 정적 생성(2.1), 사이트맵, robots, 공유 미리보기 이미지, 구조화 데이터, 개인정보처리방침·이용약관, 가입 CAPTCHA, 출시 시점의 오류·사용 분석 |
-
-marketingskills에는 스킬이 50개가 넘는다. 위에 적은 것을 설치하고, 나머지(광고, 이메일 마케팅, 가격 등)는 해당 작업이 생길 때 추가한다.
-
-### 1.5 기능별 스킬
-
-티켓에 결제, 이메일, AI 기능 같은 외부 서비스가 필요하면 그 티켓을 수행할 때 1.1의 검토 절차를 거쳐 공식 스킬을 추가한다. 프로젝트 생성 시점에는 설치하지 않는다.
-
-| 기능 | 공식 스킬 |
+| 생성 대상 | 기준 구성 |
 | --- | --- |
-| 결제 | [stripe/ai](https://github.com/stripe/ai) `stripe-best-practices` |
-| 이메일 | [resend/resend-skills](https://github.com/resend/resend-skills) `email-best-practices`, `react-email` |
-| 오류 추적 | [getsentry/sentry-for-ai](https://github.com/getsentry/sentry-for-ai) |
-| 사용 분석 | [posthog/skills](https://github.com/posthog/skills) |
-| AI 기능 | Anthropic `claude-api` 스킬 |
+| 웹 | React + Vite SPA |
+| 모바일 앱 | React Native + Expo |
+| 데스크톱 앱 | Electron + React |
+| 복잡한 서버 | Turborepo + NestJS. 레퍼런스에는 클라이언트를 두지 않고, 실제 제품 생성 때 LLM이 확정 기획에 맞는 클라이언트 레퍼런스를 가져와 적용한다. |
 
-### 1.6 자체 작성 스킬
+기획에서 고르는 것은 제품 경험과 화면 형태다. 라이브러리와 기술 구성은 아래 기준으로 정하고 사용자에게 기술 선택을 요구하지 않는다. 서버는 기획에 필요한 경우에만 추가한다.
 
-공식 스킬이 없거나, 기획 데이터와 연결해야 하는 일은 start-creation이 직접 스킬을 제공한다.
+레퍼런스는 프로젝트 이름이 아니라 형태별로 둔다. 각 레퍼런스에는 공식 스캐폴드, 기술 스택 설정, 검증 도구, 구현 위치 디렉터리만 둔다. 제품 구현과 제품별 디자인 시스템은 넣지 않는다. 프로젝트 생성은 알맞은 레퍼런스의 내용물을 가져와 기획에 맞게 채우는 방식으로 시작한다. 스킬은 해당 레퍼런스를 선택해 가져오고, 기술 구성과 구현 위치는 예제 파일을 따른다.
 
-| 스킬 | 내용 |
+| 경로 | 내용 |
 | --- | --- |
-| `product-context` | `.start-creation/state.json`, 기획 문서, 티켓을 읽고 대상·문제·기능·무드와 어긋나는 구현을 막는다. 결과를 사용자 언어로 쉽게 보고하는 규칙을 포함한다 |
-| `security-baseline` | 2.4의 형태별 보안 점검표와 확인 명령. Claude의 `security-guidance`가 없는 Codex에도 같은 기준을 준다 |
-| `electron-security` | Electron 공식 보안 점검표를 근거로 한 점검과 수정 방법 |
-| `release-readiness` | 출시 전 점검: 법률 문서와 수집 항목 일치(2.8), 비용 상한(2.9), 계정 삭제(앱스토어 요구), 오류 추적, 스토어 개인정보 답변과 메타데이터 |
-| `privacy-and-legal` | 수집 항목 목록(`docs/legal/data-inventory.md`)을 만들고 갱신하며, 그 목록으로 개인정보처리방침·약관 초안과 스토어 개인정보 답변 초안을 쓴다. 법률 자문이 아니라 초안과 확인 항목을 제공한다(2.8) |
-| `cost-guard` | 유료 서비스나 비용이 늘 수 있는 기능을 추가할 때 `docs/agent/costs.md`를 갱신하고, 서비스 쪽 상한과 앱 쪽 제한을 설정한다(2.9) |
-| `backend-conventions` | 서버가 있을 때(2단계): 계약 패키지 사용, 기본 거부 인증 가드, 입력 검증, Supabase 권한 경계(2.7) |
+| examples/web/ | React + Vite SPA |
+| examples/mobile-app/ | React Native + Expo |
+| examples/desktop-app/ | Electron + React |
+| examples/complex-nest-server/ | Turborepo + NestJS API와 공유 패키지만 둔다. 클라이언트는 비워 두며, 실제 생성 때 LLM이 `examples/web/`, `examples/mobile-app/`, `examples/desktop-app/` 중 확정 기획에 맞는 레퍼런스를 가져와 적용한다. |
 
-디자인 시스템은 자체 스킬을 만들지 않고 널리 쓰이는 스킬(ui-ux-pro-max, shadcn, Expo의 `expo-design-system`)을 조합한다(2.5).
+## 공통 구성
 
-### 1.7 브라우저와 검증 도구의 역할
+### 모든 프로젝트에 들어가는 것
 
-SPEC의 도구를 유지하되 같은 역할에는 하나만 쓴다. 다른 브라우저 도구는 추가하지 않는다.
-
-| 도구 | 역할 | 적용 |
-| --- | --- | --- |
-| Playwright MCP | AI가 화면을 조작하며 사용 흐름 확인 | 웹 |
-| Chrome DevTools MCP | 성능 추적, Lighthouse, 네트워크·콘솔 분석. Electron 렌더러에 원격 디버깅 포트로 연결할 수 있는지 실험 | 웹, 데스크톱 |
-| ego lite | 사용자의 로그인 상태가 필요한 외부 화면(서비스 대시보드 등) | 필요할 때 |
-| Playwright Test와 axe | 저장소에 남는 자동 테스트 | 웹, 데스크톱 |
-| Maestro, `@expo/agent-cli` | 기기·시뮬레이터 실행과 흐름 확인 | 모바일 |
-
-### 1.8 생성 프로젝트의 AGENTS.md
-
-`AGENTS.md`는 항상 읽히므로 짧게 유지한다. 목표는 100줄 이하이고, 생성기 테스트가 상한을 검사한다. 세부는 아래 참조 문서와 스킬에 두고, `AGENTS.md`에는 무엇을 언제 읽을지 적는다.
-
-```text
-AGENTS.md                        핵심 규칙과 참조 색인 (항상 읽힘)
-CLAUDE.md                        @AGENTS.md 한 줄
-docs/agent/product.md            기획 요약: 대상, 문제, 핵심 기능, 무드, 용도, 형태
-docs/agent/architecture.md       폴더 역할과 의존 방향 (린트가 강제하는 경계와 같게)
-docs/agent/testing.md            테스트 종류, 위치, 완료 기준
-design-system/<slug>/MASTER.md   디자인 규칙 (2.5에서 생성)
-docs/legal/data-inventory.md     수집하는 개인정보 목록 (2.8)
-docs/agent/costs.md              서비스별 비용 요인과 상한 (2.9)
-docs/agent/backend.md            서버 구성과 권한 경계 (2.7, 서버가 있을 때)
-tickets/                         작업 티켓
-```
-
-`AGENTS.md`에 들어가는 것은 다음뿐이다.
-
-- 제품 한 줄 요약
-- 사용자 소통 규칙: 기술 선택을 묻지 않는다, 결과를 쉬운 말로 알린다, 비용 발생과 되돌리기 어려운 작업만 확인받는다(SPEC 원칙). Superpowers 같은 질문형 스킬보다 이 규칙이 우선한다
-- 골든 패스: 라이브러리 이름 목록과 "같은 역할의 라이브러리를 추가하지 않는다. 새 의존성이 꼭 필요하면 `supply-chain-risk-auditor`로 검토한다"
-- 명령과 완료 기준: `pnpm check`, `pnpm verify`, 실패는 완료가 아니다
-- 참조 색인: "화면을 만들 때는 `design-system/<slug>/MASTER.md`", "인증·데이터를 다룰 때는 `security-baseline` 스킬", "개인정보를 받거나 서비스를 연결할 때는 `privacy-and-legal`·`cost-guard` 스킬"처럼 작업과 읽을 파일·스킬을 짝지은 표
-
-주의할 점:
-
-- `CLAUDE.md`는 `@AGENTS.md`만 가져온다. Claude Code는 `@경로` 가져오기를 시작할 때 펼쳐 맥락에 넣는다. `AGENTS.md` 안의 `@`도 펼쳐지므로, 참조 문서는 `@` 없이 백틱 경로로 적어 필요할 때만 읽게 한다.
-- 하위 폴더의 지침 파일은 두 앱의 동작이 다르다. Codex는 프로젝트 루트에서 작업 폴더까지의 경로에 있는 파일만 읽고, Claude는 하위 폴더 파일을 건드릴 때 읽는다. 그래서 루트 색인을 주 수단으로 삼고 하위 폴더 지침에 의존하지 않는다.
-- Claude의 경로별 규칙(`.claude/rules/`의 `paths`)은 Claude 전용이고, 일부 버전에서 동작하지 않는다는 보고가 있다. 두 앱에 공통인 색인 방식을 쓴다.
-
-### 1.9 에이전트 hooks
-
-두 앱이 같은 스크립트(`scripts/agent/*.mjs`)를 호출하게 한다.
-
-| 시점 | 동작 |
+| 항목 | 구성 |
 | --- | --- |
-| 파일 편집 후 | 바뀐 파일만 포맷하고 ESLint 자동 수정 |
-| 턴 종료 전 | 타입 검사와 바뀐 파일 린트. 실패하면 AI에게 오류를 돌려줘 고치게 한다. 무한 반복을 막는 장치를 둔다(Claude는 `stop_hook_active`) |
-| 명령·파일 접근 전 | `.env*` 읽기·쓰기, 강제 push, 프로젝트 밖 삭제를 차단 |
+| 프로젝트 지침 | Codex와 Claude Code가 함께 읽는 AGENTS.md(100줄 이하), 이를 가져오는 CLAUDE.md |
+| 제품 맥락 | docs/agent/product.md는 확정 기획에서 만든다. 서버가 있으면 backend.md를 필요한 범위에서 둔다. 코드와 도구가 이미 제공하는 구조·검사 설명 문서는 만들지 않는다. |
+| 디자인 기준 | 실제 프로젝트 생성 때 확정 기획의 승인된 design_path에서 만드는 design-system/{제품}/MASTER.md. 형태별 레퍼런스에는 넣지 않는다. |
+| 한글 글꼴 | 한국어 UI에는 Pretendard Variable을 앱에 포함하고 `font-sans` 토큰에 연결한다. 승인된 design_path의 글꼴 선택이 있으면 이를 따른다. |
+| 기획 이력 | 핵심 기능별 기대 결과를 담은 tickets/ |
+| 설치된 스킬 | .agents/skills/ 원본, .claude/skills/ 연결, skills-lock.json의 고정 정보 |
+| 실행 설정 | 필요한 프로젝트 범위 MCP·플러그인 설정, hooks와 CI |
+| 런타임·패키지 | package.json, 잠금 파일, tsconfig, ESLint·Prettier·Lefthook 설정. 형태별 Node 버전을 .nvmrc와 engines에 고정하고 packageManager로 패키지 관리자를 고정한다. |
+| 품질·검증 | 타입 검사, 린트, 포맷, 사용하지 않는 코드·의존성 검사, 단위 테스트, 빌드, CI, 실행 중 직접 동작 확인 |
+| 보안 | 비밀값 제외, 의존성·비밀값 검사, 입력 경계 검증, 권한 기본 거부 |
+| 보고 | AI가 준비와 기술 검증을 처리한다. 사용자에게는 실행 중인 프로그램에서 할 수 있는 일과 결과를 쉬운 말로 알린다. 사용자가 직접 해야 하는 동작이 남으면 현재 화면의 정확한 조작 순서만 안내한다. |
 
-- **Claude**: `.claude/settings.json`에 hooks와 `permissions.deny`(`Read(./.env)`, `Read(./.env.*)`)를 적고 `security-guidance` 플러그인을 켠다.
-- **Codex**: `<repo>/.codex/hooks.json`에 같은 스크립트를 등록한다. Codex는 신뢰한 프로젝트의 hook만 읽고, hook 정의도 검토·신뢰해야 실행한다. 정의가 바뀌면 다시 신뢰할 때까지 건너뛴다([Codex hooks](https://developers.openai.com/codex/hooks)). Desktop에서 이 신뢰 단계에 사용자 행동이 필요한지 확인한다.
+AGENTS.md에는 문제 이해 → 설계 → 구현 → 리뷰 → 검증 → 제출 흐름과 각 단계에서 참고할 기획 정보·스킬·MCP·검사 명령을 둔다. 명령·스크립트·설치·기술 검증은 AI가 직접 실행하며 사용자에게 맡기지 않는다. 지침에서 정한 도구가 없으면 AI가 해당 도구를 설치·연결하고 다른 도구로 바꾸지 않는다. FSD 구조는 Steiger로 검증하고, 검사 도구가 확인하는 항목은 문서에 반복하지 않는다. 사용자에게 보이는 설명은 기획의 페르소나와 사용 언어를 따른다. ASD-STE100 방식처럼 짧고 분명한 문장을 쓰고, 개발·IT 용어 대신 사용자 흐름과 화면에서 할 수 있는 행동·결과로 설명한다. 전문 용어를 피할 수 없으면 내부 구현에만 두거나 쉬운 말로 바로 풀어 쓴다. 사용자의 조작이 꼭 필요하면 현재 보이는 앱·페이지·메뉴·버튼을 확인하고 정확한 순서로 한 번에 하나씩 안내한다. CLAUDE.md는 AGENTS.md만 가져온다.
 
-## 2. 기본 프로젝트
+서버·개인정보·비용 문서는 필요할 때만 만든다.
 
-### 2.1 형태별 골든 패스
+- 개인정보를 처리하면 docs/legal/data-inventory.md를 만들고 실제 화면·SDK·DB와 맞춘다.
+- 비용이 발생하거나 늘 수 있는 서비스를 쓰면 docs/agent/costs.md에 요인·상한·확인일을 기록한다.
+- 공개 서비스는 기획에서 받은 운영자 정보를 docs/legal/operator.md에 보관하고 법률 문서에만 사용한다. 값을 AI가 만들거나 AGENTS.md·외부 서비스에 넣지 않는다.
+- 인증·데이터 경계를 다루면 docs/agent/backend.md에 권한과 데이터 흐름을 적는다.
+- scripts/check-inventory.mjs로 수집 SDK·DB 필드를 data-inventory.md와, 유료 서비스 SDK를 costs.md와 대조한다. 문서에 없는 항목이 있으면 CI를 실패시킨다.
 
-버전은 2026-12-02 기준이다. 생성기는 정확한 버전을 템플릿에 고정하고 7장의 생성기 CI로 갱신한다.
+### 공통 도구와 의존성
 
-| 항목 | 웹 | 모바일 앱 | 데스크톱 앱 |
-| --- | --- | --- | --- |
-| 기반 | Vite + React 단일 페이지 앱(`shadcn init --template vite`) | Expo SDK 58, Expo Router (`create-expo-app` 기본 템플릿) | Electron 45, Electron Forge 8 Vite 템플릿, React |
-| TypeScript | 템플릿 버전 | 템플릿 버전(현재 6.0) | 템플릿 버전 |
-| 스타일 | Tailwind CSS 4 | Tailwind 4 CSS 기반 RN 엔진: Uniwind 후보(NativeWind v5와 실험으로 확정) | Tailwind CSS 4 |
-| 컴포넌트 | [shadcn/ui](https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default)(2026-07부터 Base UI 기본) | `@expo/ui`(SwiftUI·Jetpack Compose)와 토큰 기반 자체 컴포넌트 | shadcn/ui (Base UI) |
-| 화면 이동 | TanStack Router(파일 기반, 자동 코드 분할) | Expo Router | TanStack Router |
-| 서버 데이터 | TanStack Query 5, supabase-js. 서버 로직은 Supabase Edge Functions | TanStack Query 5, supabase-js | TanStack Query 5, 타입이 있는 IPC |
-| 폼 | React Hook Form, Zod | React Hook Form, Zod | React Hook Form, Zod |
-| 환경 변수 | `@t3-oss/env-core`(`VITE_` 접두사) | Zod로 `EXPO_PUBLIC_*` 검증 | `@t3-oss/env-core` |
-| 아이콘·알림 | lucide-react, sonner | expo-symbols | lucide-react, sonner |
-| 애니메이션 | motion | Reanimated 4(템플릿 포함) | motion |
-| 유틸 | es-toolkit, date-fns | es-toolkit, date-fns | es-toolkit, date-fns |
-| 테스트 | Vitest, Testing Library, Playwright Test, `@axe-core/playwright`, MSW | jest-expo, React Native Testing Library, Maestro | Vitest, Playwright `_electron` 또는 WebdriverIO(실험으로 확정) |
+프로젝트를 만들기 전의 설치와 로그인은 아래 "시작 환경 준비"를 따른다. 모든 TypeScript 프로젝트는 strict와 noUncheckedIndexedAccess를 켜고, 입력·환경 변수·서비스 응답 등 신뢰 경계에서 Zod 검증을 한다. 클라이언트 앱은 [Feature-Sliced Design(FSD)](https://feature-sliced.design/docs/get-started/overview)을 기본 디렉터리 아키텍처로 사용한다. 공통 개발 도구는 다음과 같다.
 
-이렇게 정한 이유:
+- ESLint flat config, typescript-eslint의 타입 기반 권장 규칙, Prettier와 Tailwind 정렬 플러그인
+- 사용하지 않는 코드·의존성을 찾는 Knip
+- FSD 레이어·슬라이스 규칙은 `steiger`와 `@feature-sliced/steiger-plugin`으로 검사한다([공식 저장소](https://github.com/feature-sliced/steiger)). Steiger는 베타이므로 실제 예제에서 규칙과 CI 동작을 확인하고 버전을 고정한다. `eslint-plugin-boundaries`는 필요한 모노레포 패키지 경계에만 사용한다.
+- React Hooks·TanStack Query 규칙, JSX 접근성 규칙, Tailwind 미등록 클래스 검사. React 앱에는 [`@bam.tech/eslint-plugin`](https://www.npmjs.com/package/%40bam.tech/eslint-plugin)의 `@bam.tech/require-named-effect`만 오류 규칙으로 켜 `useEffect` 콜백에 이름을 요구한다. 해당 플러그인의 나머지 프리셋은 적용하지 않고, 대상 ESLint 설정에서 규칙 동작을 검증한다.
+- Lefthook: 커밋 전 포맷·린트·비밀값 검사
+- Betterleaks, OSV-Scanner, pnpm audit, Dependabot, 지원되는 저장소의 GitHub Code Scanning
+- GitHub Actions: SHA 고정, 최소 권한, zizmor 검사
+- 프로젝트 CI와 에이전트가 함께 쓰는 pnpm check와 pnpm verify
+- React 프로젝트에는 React Hooks 규칙을 적용한다.
 
-- **웹은 Next.js 대신 Vite 단일 페이지 앱**: 초기 제품의 서버 쪽 일은 Supabase(데이터베이스, 인증, Edge Functions)가 맡는다. Next.js가 더하는 서버 렌더링, 서버·클라이언트 컴포넌트 구분, 캐시 정책은 대부분의 초기 제품에 필요 없고 개념과 실패 지점만 늘린다. Vite 앱은 정적 파일로 배포되고, 데스크톱 렌더러와 같은 구성이다. start-creation 자체도 Vite를 쓴다. 서버 로직이 더 필요할 때의 기준은 2.7이다.
-- **SEO는 공개 서비스의 공개 페이지에만**: 개인용·조직용은 검색 수집을 막으므로 필요 없다. 공개 서비스는 랜딩, 소개, 법적 문서 같은 공개 페이지만 빌드할 때 정적 HTML로 만든다. AI 검색 수집기는 JavaScript를 실행하지 않는 경우가 많아 정적 HTML이 필요하다. 방법은 TanStack Start의 [SPA 모드와 정적 생성](https://tanstack.com/start/latest/docs/framework/react/guide/spa-mode)과 Vite 정적 생성 플러그인 중 실험(E5)으로 정한다.
-- **shadcn/ui (Base UI)**: 기획 단계 시안이 이미 `@base-ui/react`로 만들어진다. 고른 시안의 컴포넌트를 거의 그대로 옮길 수 있고, 접근성은 Base UI가 처리한다. shadcn CLI가 Vite 템플릿으로 프로젝트를 바로 만들고, 공식 스킬이 디자인 시스템 적용 절차를 제공한다(2.5).
-- **Electron Forge**: Electron 공식 도구이고, Vite 템플릿에 Fuses 보안 설정이 기본으로 들어 있다(`forge.config.mts`의 `FusesPlugin`).
-- **TypeScript 7은 쓰지 않는다**: 2026-07에 나왔지만 컴파일러 API가 없어 typescript-eslint가 아직 지원하지 않는다([#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)). 생태계가 따라오기에는 이르다. 템플릿이 고정한 버전을 쓰고, typescript-eslint와 각 템플릿이 7.x를 공식 지원하면 다시 검토한다.
-- **모바일 테스트는 Expo 공식 도구**: 단위 테스트는 [jest-expo](https://docs.expo.dev/develop/unit-testing/)와 RNTL, 사용 흐름은 Maestro를 쓴다. SPEC에 반영했다.
-- **데스크톱 테스트**: Electron 문서는 WebdriverIO를 먼저 안내하고 Playwright의 Electron 지원은 실험적이라고 적는다([Electron 자동 테스트](https://www.electronjs.org/docs/latest/tutorial/automated-testing)).
+pnpm 설정은 최소 배포 경과 시간, 출처가 불분명한 의존성 차단, 신뢰 수준 하향 거부, 설치 스크립트 허용 목록을 포함한다. 사용할 pnpm 버전에서 각 설정이 지원되는지 확인한 뒤 고정한다. .env*는 저장소와 에이전트 접근에서 제외하고 .env.example만 커밋한다. 비밀값 검사는 커밋 전과 CI에서 모두 실행한다.
 
-### 2.2 공통 품질 도구
+프로젝트에 설정된 검증 명령을 실행한다: `pnpm check`, `pnpm verify`, 서버 모노레포의 `turbo run verify`, FSD 프로젝트의 `pnpm architecture`. 도구가 확인하는 항목을 문서에서 다시 설명하거나 수동 체크리스트로 복제하지 않는다. 실패한 검증은 완료로 처리하지 않는다.
 
-- **TypeScript**: `strict`, `noUncheckedIndexedAccess`
-- **ESLint(flat config)**: 프레임워크 공식 설정(Expo 설정 등) + typescript-eslint `recommendedTypeChecked` + `eslint-plugin-react-hooks`(React Compiler 규칙 포함) + `@tanstack/eslint-plugin-query` + `eslint-plugin-jsx-a11y` + `eslint-plugin-boundaries`(아키텍처 경계) + `eslint-plugin-better-tailwindcss`(등록되지 않은 클래스 금지)
-- **포맷**: Prettier, `prettier-plugin-tailwindcss`
-- **죽은 코드와 안 쓰는 의존성**: Knip
-- **Git hooks**: Lefthook. 커밋 전에 바뀐 파일의 포맷·린트와 비밀 키 검사를 한다
-- **React Compiler**: 빌드 설정에서 켠다. 수동 메모이제이션을 줄인다
-- **명령**: `pnpm check`(타입, 린트, Knip, 단위 테스트, 빌드)와 `pnpm verify`(check에 E2E 추가). AI, Git hooks, CI가 같은 명령을 쓴다
-- **실행 환경 고정**: `.nvmrc`, `engines`, `packageManager`. 실행 중인 pnpm 버전이 `packageManager`와 다르면 pnpm이 선언된 버전을 받아 실행한다(`pmOnFail: download` 기본값). Node 25부터 corepack이 포함되지 않으므로 pnpm은 생성기가 직접 설치한다
-- **Oxlint**: 속도는 장점이지만 JS 플러그인 지원이 아직 알파다([Oxlint JS 플러그인](https://oxc.rs/docs/guide/usage/linter/js-plugins)). 지금은 쓰지 않고 다시 검토한다
+실행 중인 제품 흐름은 형태별 기준에 정한 도구로 AI가 확인한다. 도구가 없으면 AI가 설치·연결한 뒤 실행한다. 실행 결과는 사용자가 할 수 있는 일로 설명하고, 사용자 조작이 꼭 필요한 경우에만 현재 화면을 기준으로 안내한다. 결과를 별도 검증 문서에 복제하지 않는다.
 
-### 2.3 의존성으로 막는 개발 중 문제
+### 프로젝트 지침, 스킬, 플러그인과 실행 도구
 
-AI의 주의력에 맡기지 않고 패키지와 설정이 막는 문제들이다.
+기획에 따라 달라지지 않고 별도 계정이나 설치 절차가 필요하지 않은 스킬은 형태별 예제에 함께 넣는다. Codex용 `.agents/skills/`를 원본으로 두고 Claude Code용 `.claude/skills/`에서 연결한다. 새 프로젝트를 만들 때 사용자가 skills CLI나 별도 설치 스크립트를 실행하지 않아도 이 스킬들을 사용할 수 있어야 한다. 외부 스킬은 `skills-lock.json`에 원본과 고정 정보를 기록하고, 자체 작성 스킬은 예제 파일로 관리한다. 스킬을 추가하거나 갱신할 때 지침·스크립트·실행 중 네트워크 접근·설치 스크립트·라이선스를 확인한다.
 
-| 문제 | 해결 | 형태 |
-| --- | --- | --- |
-| 환경 변수 누락·오타로 실행 후에야 실패 | t3-env·Zod로 시작과 빌드 시 검증 | 전체 |
-| 비밀 키가 화면 코드로 새어 나감 | 화면 코드에는 공개 접두사(`VITE_`, `EXPO_PUBLIC_`) 변수만 들어간다. t3-env가 접두사 없는 변수를 화면 코드에서 쓰지 못하게 한다. 비밀은 Edge Functions 환경 변수에만 둔다 | 전체 |
-| 잘못된 입력·외부 응답으로 런타임 오류 | 화면, IPC, Edge Functions 경계마다 Zod 검증 | 전체 |
-| DB와 코드의 타입 불일치 | `supabase gen types`로 타입 생성, CI에서 생성 결과가 최신인지 비교 | 백엔드 |
-| 데이터가 다른 사용자에게 노출(RLS 누락) | `supabase db advisors`를 CI에서 실행, pgTAP으로 RLS 정책 테스트(`supabase test db`) | 백엔드 |
-| 로딩·오류·캐시 처리 반복과 누락 | TanStack Query와 Query 린트 규칙 | 전체 |
-| 잘못된 주소·화면 이동 오류 | TanStack Router의 타입이 있는 경로와 검색 파라미터(Zod 검증) | 웹, 데스크톱 |
-| 폼 검증과 오류 메시지 불일치 | React Hook Form + Zod 스키마 하나로 검증과 메시지 | 전체 |
-| 키보드·스크린리더 접근성 누락 | Base UI 컴포넌트, jsx-a11y, Playwright + axe, RNTL의 역할 기반 조회 | 전체 |
-| 디자인 일관성 붕괴(하드코딩 색·간격) | Tailwind 테마(2.5)와 등록되지 않은 Tailwind 클래스 금지 | 전체 |
-| 글자와 배경의 대비 부족 | 디자인 시스템 화면을 axe로 검사(색 대비 규칙 포함) | 웹, 데스크톱 |
-| 쓰지 않는 코드·의존성 누적 | Knip | 전체 |
-| 폴더 간 의존이 뒤엉킴 | eslint-plugin-boundaries | 전체 |
-| 악성·취약 패키지 설치 | pnpm 공급망 설정(2.4), OSV-Scanner, Dependabot | 전체 |
-| 비밀 키 커밋 | Betterleaks(커밋 전 + CI), AI의 `.env` 접근 차단 | 전체 |
-| HTML 주입(XSS) | React 기본 이스케이프, `dangerouslySetInnerHTML` 린트 금지, 필요할 때만 DOMPurify | 웹, 데스크톱 |
-| 보안 헤더 누락 | 호스팅 설정 파일에 CSP·HSTS 등 기본 헤더(2.4) | 웹 |
-| 무차별 로그인·가입 스팸 | Supabase Auth 기본 요청 제한, 공개 서비스 가입에 Cloudflare Turnstile | 백엔드 |
-| 한 화면 오류로 앱 전체가 멈춤 | TanStack Router 라우트별 오류 화면, `react-error-boundary` | 전체 |
-| 오류가 나도 모름 | 출시 시점에 Sentry(웹·데스크톱) 또는 Expo Observe·Sentry(모바일) | 전체 |
-| 느린 화면 | React Compiler, 라우트 단위 자동 코드 분할, `expo-image`, 공개 웹은 Lighthouse CI 기준값 | 전체 |
-| SEO 누락 | 공개 페이지 정적 생성, 라우트별 `head`, 정적 sitemap·robots, `schema-dts`로 타입이 있는 JSON-LD, E2E에서 메타 태그 확인 | 웹(공개) |
-| 라이브러리 업그레이드 부담 | `npx skills sync`로 패키지 스킬 갱신, `expo-upgrade` 스킬과 `npx expo install --fix`, Dependabot 묶음 갱신 | 전체 |
-| 기능 회귀 | 티켓의 기대 결과를 E2E로 작성, 고른 시안을 기준으로 주요 화면 스크린샷 비교(`toHaveScreenshot`) | 전체 |
-| "내 컴퓨터에서는 되는데" | 실행 환경 고정, CI의 `pnpm install --frozen-lockfile` | 전체 |
-| Electron 권한 탈출 | Fuses, 컨텍스트 격리·샌드박스 기본값, IPC 데이터 Zod 검증과 보낸 쪽 확인, `file://` 대신 커스텀 프로토콜 | 데스크톱 |
-| 모바일 로그인 토큰 노출 | `expo-secure-store`를 Supabase 인증 저장소로 사용 | 모바일 |
-| 앱스토어 심사 탈락(계정 삭제 없음) | 계정을 만드는 앱은 앱 안 계정 삭제를 기본 제공(Supabase Edge Function) | 모바일 |
-| 방침에 없는 개인정보 수집·제3자 제공 | `data-inventory.md`와 설치된 SDK·DB 스키마를 비교하는 검사(2.8), 불일치하면 CI 실패 | 전체 |
-| 예상치 못한 비용(호출 폭주, 트래픽, 파일) | 서비스 쪽 상한과 앱 쪽 제한(요청 한도, 업로드 크기, 사용자별 AI 호출 한도), `costs.md` 검사(2.9) | 전체 |
-| 앱과 서버의 요청·응답 타입 불일치 | `packages/contracts`의 Zod 스키마를 앱과 API가 함께 사용(2.7) | 서버 있음(2단계) |
-| 서버 API의 인증·입력 검증 누락 | 전역 기본 거부 인증 가드, `nestjs-zod` 검증, 인증 없는 경로는 명시 표시(2.4, 2.7) | 서버 있음(2단계) |
+웹 예제에는 화면과 개발 흐름에 공통으로 필요한 스킬을 미리 포함한다.
 
-### 2.4 보안 기본 설정
+- 기획과 사용자 흐름: `product-context`, `Superpowers`
+- 화면 설계와 구현: `ui-ux-pro-max`, `frontend-design`, `shadcn`, `composition-patterns`, `vercel-react-best-practices`, `web-design-guidelines`
+- 검토와 검증: `Ponytail`, `systematic-debugging`, `verification-before-completion`, `web-quality-audit`, `code-review-and-quality`, `differential-review`, `security-and-hardening`, `performance-optimization`, `insecure-defaults`, `supply-chain-risk-auditor`, `security-baseline`, `release-readiness`
+- 개인정보·비용 관련 기능은 해당 기능이 확정된 프로젝트에만 `privacy-and-legal`, `cost-guard`를 추가한다.
 
-**공급망**
+기능별 스킬은 해당 기능을 구현할 때만 추가한다. 로그인, 권한 또는 별도 계정이 필요한 플러그인과 MCP는 예제에 인증 정보를 넣지 않는다. 해당 기능이 확정되고 연결 권한을 받은 뒤 사용한다.
 
-- pnpm 11 이상의 기본값을 유지한다. 새로 배포된 버전은 하루 뒤에 설치하고(`minimumReleaseAge`), 간접 의존성이 Git·URL 출처를 쓰지 못하게 막는다(`blockExoticSubdeps`). 추가로 `trustPolicy: no-downgrade`를 켜서 이전보다 신뢰 수준이 낮아진 배포를 거부한다([pnpm 공급망 보안](https://pnpm.io/supply-chain-security)).
-- 의존성 설치 스크립트는 기본 차단하고, 필요한 패키지만 `allowBuilds`에 허용한다. pnpm 11부터 이 설정들은 `pnpm-workspace.yaml`에 둔다.
-- CI에서 OSV-Scanner와 `pnpm audit`을 실행한다. Dependabot 경보와 보안 업데이트를 켠다.
-- 설치 시점의 악성 패키지 차단은 [Socket Firewall Free](https://docs.socket.dev/docs/socket-firewall-free)(`sfw pnpm install`, 확인된 악성만 차단)를 후보로 실험한다.
-
-**비밀 정보**
-
-- `.env*`는 Git에서 제외하고 `.env.example`만 커밋한다.
-- [Betterleaks](https://github.com/betterleaks/betterleaks)를 커밋 전 hook과 CI에서 실행한다. 비공개 저장소는 GitHub의 비밀 정보 검사가 유료라서 로컬 검사가 필요하다.
-- AI는 hooks와 권한 설정으로 `.env*`를 읽거나 쓰지 못한다.
-
-**웹**
-
-- 단일 페이지 앱의 화면 코드는 모두 공개된다. 권한 검사는 화면이 아니라 Supabase RLS와 Edge Functions에서만 한다.
-- 보안 헤더(CSP, HSTS, `frame-ancestors`, `X-Content-Type-Options`)는 호스팅 설정 파일로 적용한다. Vite 빌드 결과에 인라인 스크립트가 없으면 CSP를 `script-src 'self'`로 단순하게 유지할 수 있다. 다크 모드 깜빡임 방지 같은 인라인 스크립트가 필요하면 해시로 허용한다.
-
-**모바일**: 토큰은 `expo-secure-store`에 저장하고, 공개 환경 변수에 비밀을 넣지 않는다. OTA 업데이트는 fingerprint 기반 런타임 버전으로 호환되지 않는 업데이트를 막는다.
-
-**데스크톱**: Electron 보안 점검표를 따른다. 템플릿의 Fuses 설정을 유지하고, 렌더러에는 `contextBridge`로 좁힌 API만 노출한다. 외부 링크는 허용 목록을 거쳐 `shell.openExternal`로만 연다. 페이지 탐색과 새 창 생성을 막는다.
-
-**Supabase**: 노출된 스키마의 모든 테이블에 RLS를 켠다. 앱에는 공개용 키만 넣고, 비밀 키는 Edge Functions에만 둔다. 뷰는 `security_invoker`를 쓴다. 마이그레이션마다 advisors를 실행한다. 공개 서비스는 가입에 CAPTCHA를 켠다.
-
-**서버가 있을 때 (NestJS, 2단계)**: 모든 경로는 기본적으로 로그인이 필요하고(전역 가드), 로그인 없이 열 경로는 명시적으로 표시한다. 입력은 `nestjs-zod`로 검증하고, 보안 헤더(helmet), 허용 출처 목록 CORS, 요청 제한(`@nestjs/throttler`)을 기본으로 켠다. Nest가 서비스 권한으로 DB에 접근하면 Supabase RLS가 적용되지 않으므로, 데이터 권한은 서비스 코드에서 검사하고 테스트로 확인한다(`backend-conventions`). 로그에 토큰과 개인정보를 남기지 않는다.
-
-**저장소와 CI**: GitHub Actions는 커밋 SHA로 고정하고 `permissions: contents: read`를 기본으로 둔다. 워크플로 보안은 [zizmor](https://github.com/zizmorcore/zizmor)로 검사한다. CodeQL은 공개 저장소에서만 무료이므로 비공개 저장소에서는 위 로컬 검사로 보완한다(SPEC의 "사용할 수 없으면 이유를 알린다" 유지).
-
-### 2.5 디자인 시스템 생성
-
-디자인 시스템은 새로 만든 도구 대신 널리 쓰이는 디자인 시스템 스킬과 의존성을 조합해, 기획 답변을 바탕으로 만든다.
-
-| 단계 | 사용하는 것 | 입력과 결과 |
-| --- | --- | --- |
-| 1. 디자인 규칙 생성 | `ui-ux-pro-max`의 `--design-system --persist` | 입력: 대상·문제·기능(제품 유형), 무드 사진·색·직접 설명. 슬라이더 `--variance`·`--motion`·`--density`는 무드와 기능 성격에서 정한다. 결과: `design-system/<slug>/MASTER.md`(패턴, 스타일, 색, 글꼴, 효과, 피할 것) |
-| 2. 시안 확인 | 기획의 `elements` 단계 | 시안이 MASTER.md를 따르고, 색·모서리·글꼴을 shadcn/ui 변수 이름(`--background`, `--primary` 등)의 CSS 변수로만 쓴다. 사용자가 승인한 MASTER.md와 시안이 원본이 된다 |
-| 3. 웹·데스크톱 테마 | `shadcn` 공식 스킬의 "DESIGN.md로 디자인 시스템 만들기" 절차 | MASTER.md를 DESIGN.md로 삼아 `:root`·`.dark` 변수와 Tailwind 4 `@theme inline`에 연결하고, 컴포넌트를 설치한 뒤 디자인 시스템 화면을 만든다 |
-| 4. 모바일 테마 | Expo `expo-design-system`, `expo-native-ui` 스킬 | 같은 CSS 변수를 Uniwind의 `global.css`에 두고, 네이티브 관례는 `expo-native-ui`를 따른다 |
-| 5. 자동 검증 | axe, Playwright 스크린샷, `eslint-plugin-better-tailwindcss` | 디자인 시스템 화면의 색 대비를 axe로 검사하고, 그 화면을 스크린샷 기준으로 삼는다. 테마에 없는 값은 린트가 막는다 |
-
-- **기획 단계 보완**: `elements` 단계에서 `--design-system --persist`를 세션 폴더에 실행하고, 시안 CSS를 shadcn 변수 이름으로 쓰도록 SKILL.md의 시안 지침과 `prepare_design`을 고친다. 승인되면 `design_path`에 MASTER.md도 함께 저장한다.
-- **화면별 규칙**: 티켓에서 특정 화면을 만들 때는 같은 명령의 `--page`로 `pages/<화면>.md`를 추가한다. MASTER.md는 바꾸지 않는다. AGENTS.md 색인에서 "화면을 만들 때 MASTER.md와 해당 page 파일을 읽는다"고 안내한다.
-- **쓰지 않는 것**: UI UX Pro Max 묶음의 `design-system` 스킬은 Tailwind 3 설정 파일(`tailwind.config.ts`)을 출력하므로 쓰지 않는다. 초기 제품에는 DTCG 토큰 파일과 변환 도구도 두지 않는다. 세 형태가 같은 CSS 변수를 공유하는 것으로 충분하다.
-- **모바일 시안의 한계**: 모바일 시안 미리보기는 지금 웹(Base UI)으로 렌더링되어 실제 모바일 화면과 다르다. 모바일은 MASTER.md와 CSS 변수만 이어받고, 첫 기능 티켓의 시안 단계에서 실제 화면으로 다시 확인한다.
-- **Storybook**: Storybook 10의 MCP 애드온은 아직 미리보기 단계이고 React만 지원한다([Storybook AI 문서](https://storybook.js.org/docs/ai/mcp/overview)). 기본 구성에는 넣지 않고, 컴포넌트가 늘어난 프로젝트에서 다시 검토한다.
-
-### 2.6 테스트와 완료 기준
-
-티켓 하나를 완료로 표시하려면 다음을 모두 통과해야 한다.
-
-1. `pnpm check` 통과
-2. 티켓의 기대 결과를 담은 E2E(웹·데스크톱 Playwright, 모바일 Maestro) 통과
-3. 웹 화면은 axe 검사와 넓은 화면·좁은 화면 스크린샷 확인
-4. `security-baseline` 점검에서 해당 항목 확인
-5. 사용자에게 할 수 있게 된 일과 확인 방법을 쉬운 말로 보고
-
-CI(GitHub Actions)는 1~2와 공급망·비밀 정보 검사를 실행한다. 실패하면 완료로 표시하지 않는다(SPEC 유지).
-
-### 2.7 서버가 필요할 때
-
-서버가 필요한지는 AI가 기획의 핵심 기능에서 판단하고, 이유를 `docs/agent/backend.md`에 기록한다. 사용자에게 기술 선택을 묻지 않는다.
-
-| 단계 | 조건 | 구성 |
-| --- | --- | --- |
-| 0 | 기기 안에서만 동작 | 서버 없음 |
-| 1 (기본) | 저장, 로그인, 파일, 결제 웹훅·이메일 발송 같은 요청-응답 수준의 서버 로직 | Supabase(DB, 인증, 파일, RLS) + Edge Functions. 앱이 Supabase에 직접 연결(SPEC 기존 결정) |
-| 2 | Edge Functions의 한계를 넘는 서버 로직, 또는 여러 앱이 공유하는 규칙을 RLS로 표현하기 어려운 경우 | Turborepo 모노레포 + NestJS API |
-| 2의 예외 | 공개 웹이면서 사용자가 만든 콘텐츠가 개별 주소로 검색에 노출돼야 함(동적 SEO) | Next.js 한 앱에 화면과 서버. 웹 전용 |
-
-Edge Functions의 한계는 메모리 256MB, 작업자당 CPU 시간 2초, 요청 대기 150초다([Supabase 제한](https://supabase.com/docs/guides/functions/limits)). Supabase에 Cron과 Queues도 있으므로, 예약 작업이나 큐만 필요하다고 2단계로 올리지 않는다.
-
-**Next.js를 예외로 좁힌 이유**: 웹만 있는 제품이면 Next.js 한 앱으로 화면과 서버를 함께 만들 수 있다. 그러나 이 제품은 모바일과 데스크톱도 만든다. 이 앱들에는 웹 프레임워크의 서버와 무관한 API가 필요하고, 서버가 웹 배포에 묶이면 형태를 추가할 때 구조를 다시 짜야 할 수 있다. 서버 렌더링이 꼭 필요한 동적 SEO에만 Next.js를 쓰고, 이 경우에도 모바일·데스크톱 앱을 함께 만들면 2단계 구성을 쓴다.
-
-**2단계 구성**
-
-```text
-apps/api            NestJS 서버
-apps/web            Vite + React (만드는 형태에 따라 apps/mobile, apps/desktop)
-packages/contracts  Zod 스키마와 API 타입: 앱과 서버가 같은 파일을 사용
-packages/config     tsconfig, ESLint 공통 설정
-```
-
-- **작업 실행**: Turborepo(`turbo run check`)로 바뀐 패키지만 검사한다. 로컬 캐시는 git worktree 사이에 공유된다([Turborepo AI 가이드](https://turborepo.dev/docs/guides/ai)).
-- **계약**: API의 입력·출력은 `packages/contracts`의 Zod 스키마 하나로 정의한다. 서버는 `nestjs-zod`로 검증하고, 앱은 같은 스키마로 응답을 검증한다.
-- **DB와 인증**: Supabase를 DB와 인증 호스팅으로 유지해 SPEC의 Supabase MCP·CLI·스킬을 재사용한다. Nest는 Supabase 로그인 토큰을 검증하는 가드로 로그인을 확인한다. 스키마와 마이그레이션의 원본은 Supabase CLI의 SQL 한 곳이다. Nest의 DB 접근 도구는 Drizzle이 후보다.
-- **권한 경계**: Nest가 서비스 권한으로 DB에 접근하면 RLS가 적용되지 않는다. 데이터 권한은 Nest 서비스 코드에서 검사하고 통합 테스트로 확인한다(2.4).
-- **테스트**: Nest의 기본 테스트 도구는 Jest다. SPEC의 Vitest를 쓸 수 있는지(데코레이터 메타데이터 처리)는 실험 E10에서 확인하고, 안 되면 Nest는 Jest를 쓴다.
-- **확인이 필요한 점**: `nestjs-zod`의 Zod 4 지원, Expo를 모노레포에 넣을 때의 번들러 설정, Drizzle과 Supabase 마이그레이션의 공존. 모두 E10에서 확인한다.
-
-### 2.8 개인정보·약관 등 법률 문서
-
-공개 서비스를 출시하려면 개인정보처리방침과 이용약관이 필요하다. 한국에서는 개인정보를 처리하면서 방침이 없으면 개인정보 보호법 제30조 위반이라는 설명이 있다([법률 상담 사례](https://www.lawtalk.co.kr/posts/163300), 과태료 수준은 법령 원문으로 확인한다). AI는 법률 자문을 하지 않는다. **초안과 근거, AI가 둔 가정의 목록**을 만든다. 사용자에게 법적 판단이나 입력을 요구하지 않고, 최종 보고에서 공개 서비스는 게시 전 전문가 검토를 권한다고 한 줄로 알린다(AI가 쓴 법률 문서가 틀릴 수 있다는 위험 고지다).
-
-1. **원본은 수집 항목 목록이다**: `docs/legal/data-inventory.md`에 수집하는 정보, 목적, 저장 위치, 보관 기간, 제3자(Supabase, Sentry, PostHog 등), 국외 이전 여부를 적는다. AI가 코드(설치된 SDK, DB 스키마, 입력 폼)와 연결한 서비스에서 만들고, 기능이 바뀔 때마다 갱신한다.
-2. **문서는 원본에서 쓴다**: 방침과 약관 초안은 이 목록으로 쓴다. 목록에 없는 내용은 쓰지 않는다. 보관 기간처럼 정해야 하는 내용은 AI가 일반적인 기본값(예: 계정 삭제 시까지)을 정하고, 목록 맨 아래 "가정"에 기록한 뒤 최종 보고에서 알린다. 사용자에게 묻지 않는다.
-3. **이용자 지역은 AI가 추론한다**: 사용자가 쓴 언어, 대상 설명, 서비스 형태로 판단한다. 판단할 근거가 없으면 한국 이용자를 기준으로 하고, 대상 설명에 해외 이용자가 있으면 해당 법령도 확인한다. 이 가정도 "가정"에 기록해 알린다. 사용자에게 지역을 묻지 않는다.
-4. **연락처와 사업자 정보는 요약 직전 단계에서 선택으로 받는다**: 방침에 들어가는 전화번호, 이메일, 주소, 사업자 정보는 AI가 만들어낼 수 없다. 용도가 공개 서비스일 때만 요약 직전에 전용 단계(SPEC 8단계)를 띄워 선택 입력으로 받고, 개인용·조직용은 이 단계를 건너뛴다. 요약에는 이 정보도 함께 보여준다. 요약 필드가 9개에서 최대 13개가 되므로 `flow.ts`의 카드당 필드 수 한도와 답변 항목 수 한도를 10에서 30(`maxFields`)으로 올렸다. 이 한도는 설계 제약이 아니라 임의로 정한 값이었다. 단계와 요약 표시는 구현되어 있다. 입력값은 프로젝트 생성 때 `docs/legal/operator.md`로 옮겨 법률 문서에만 쓰고, `AGENTS.md`와 외부 서비스에는 넣지 않는다. 비워 두면 자리표시자를 두고, 서비스를 실제로 공개하는 단계(웹 호스팅 연결, 스토어 제출) 직전에 `release-readiness`가 비어 있는 값만 한 번 요청한다. 개발과 프로젝트 생성은 막지 않는다.
-5. **불일치를 자동 검사한다**: `scripts/check-inventory.mjs`가 설치된 서비스 SDK와 DB 컬럼을 목록과 비교한다. 목록에 없는 수집(예: 분석 SDK가 설치됐는데 목록에 없음)이 있으면 CI와 `release-readiness`가 실패한다.
-
-| 용도 | 산출물 |
+| 기능 | 스킬 |
 | --- | --- |
-| 개인용 | 없음. 본인 외의 개인정보를 받지 않는지만 확인 |
-| 조직용 | 구성원에게 알릴 수집 항목 안내 초안 |
-| 공개 서비스 | 개인정보처리방침, 이용약관, 계정 삭제 경로, 유료이면 환불·청약철회 안내, 추적·분석을 쓰면 동의 안내. 웹은 `/privacy`, `/terms` 정적 페이지로 두고 푸터·설정에서 링크 |
+| 결제 | Stripe stripe-best-practices |
+| 이메일 | Resend email-best-practices, react-email |
+| 오류 추적 | Sentry sentry-for-ai |
+| 사용 분석 | PostHog 스킬 |
+| AI 기능 | Anthropic claude-api 등 제공자 공식 API 스킬 |
 
-**앱스토어 요구**(확인함)
+Claude의 security-guidance는 Claude Code 프로젝트에서만 추가한다. Expo·Supabase 같은 공식 플러그인과 MCP는 해당 기술을 쓰는 프로젝트에만 설치한다. 플러그인·MCP는 프로젝트 범위와 고정 버전을 사용하고 같은 서버를 중복 등록하지 않는다. 로그인이나 권한이 필요한 도구는 연결 시 사용자가 직접 처리할 부분과 접근 범위를 알린다.
 
-- Apple: 앱의 개인정보 수집 답변을 App Store Connect에 제출하고, 처리 방식이 바뀌면 갱신한다. 제3자 SDK는 개인정보 매니페스트로 선언한다([Apple 안내](https://developer.apple.com/support/app-privacy-on-the-app-store)).
-- Google Play: Data safety 양식을 작성한다. 계정 생성이 있으면 앱 안 삭제 경로와 웹 링크를 모두 제공해야 하고, 삭제 관련 답변에 문제가 있으면 새 제출과 업데이트가 거절된다([Google 안내](https://support.google.com/googleplay/android-developer/answer/13327111)).
-- `release-readiness`가 데이터 목록으로 두 스토어의 답변 초안을 만든다.
+도구는 역할에 따라 나눈다.
 
-**한국 법령에서 확인할 목록(조사 필요, 아직 검증하지 않음)**: 만 14세 미만 이용자의 보호자 동의, 위치정보 수집 시 신고·고지, 유료 판매 시 전자상거래법의 통신판매 신고와 청약철회 고지, 국외 이전 고지, EU 이용자가 있을 때 GDPR. `privacy-and-legal`이 초안을 쓰기 전에 최신 법령 원문을 직접 확인해 반영한다. 확인하지 못한 항목은 "가정"에 남기고 최종 보고에서 알린다.
-
-**외부 스킬을 쓰지 않는 이유**: 커뮤니티의 약관·GDPR 초안 스킬은 한국 법령을 다루는지와 품질을 확인할 수 없고, 대부분 변호사 검토를 전제로 한다. 그래서 `privacy-and-legal`을 자체 작성한다.
-
-### 2.9 비용 관리
-
-목표는 사용자가 예상하지 못한 청구를 받지 않게 하는 것이다. 비용이 늘 수 있는 곳마다 **서비스 쪽 상한**과 **앱 쪽 제한**을 함께 건다. 서비스가 상한을 제공하지 않는 항목은 앱 쪽 제한이 유일한 방어선이다.
-
-`docs/agent/costs.md`에 서비스, 무료 범위, 비용이 커지는 요인, 상한 설정 여부, 확인한 날짜를 적는다. 가격과 무료 범위는 바뀌므로 숫자를 문서에 고정하지 않고, 연결 시점에 공식 문서로 확인해 기록한다.
-
-**Supabase**(확인함): Pro에서 지출 상한이 기본으로 켜져 있고, 컴퓨트는 상한 대상이 아니다. 항목별 예산이나 임계값 알림은 없고, 할당량을 넘으면 이메일로 알린다. 상한을 끄면 초과분이 청구된다([Supabase 비용 관리](https://supabase.com/docs/guides/platform/spend-cap)). 그래서 파일 업로드 크기·형식 제한, 목록 페이지네이션, 큰 파일 반복 다운로드 방지, 인증 요청 제한을 앱에서 건다.
-
-| 비용 요인 | 기본 가드 |
+| 도구 | 적용 |
 | --- | --- |
-| AI 모델 호출 | 제공자가 지원하면 월 지출 한도 설정, 로그인 필수, 사용자별 일일 호출 한도, 출력 길이 제한, 같은 질문의 응답 캐시 |
-| 파일·이미지 | 업로드 크기·형식 제한, 이미지 크기 변환, 임시 파일 정리 |
-| 외부 API(지도, 문자, 결제) | 호출 전에 서버에서 사용자별 한도 확인, 서비스 쪽 월 한도 |
-| 오류·분석 서비스 | 샘플링 비율과 월 이벤트 한도 설정 |
-| 서버 호스팅(2단계) | 최소 사양으로 시작, 자동 확장 상한 지정 |
-| 스토어·서명 등 고정비 | 4장 표로 사전 안내 |
+| Playwright MCP | 웹·데스크톱 화면을 에이전트가 직접 확인할 때 |
+| Chrome DevTools MCP | 웹·데스크톱의 성능, 네트워크, 콘솔 조사 |
+| Playwright Test와 axe | 저장소에 남기는 웹·데스크톱 흐름 및 접근성 검사 |
+| Maestro | 모바일 시뮬레이터·기기에서 주요 흐름을 자동화하고 직접 실행 확인 |
+| HTTP 클라이언트 또는 API 도구 | Nest 서버 실행 후 주요 API의 정상·오류·권한 동작 확인 |
+| ego lite | 로그인된 외부 대시보드처럼 사용자 브라우저 상태가 필요한 작업 |
+| Supabase 플러그인·MCP·CLI | 프로젝트에 Supabase를 연결할 때 |
+| GitHub Code Scanning | 지원되는 저장소에서 AI가 켜고 결과를 확인한다. 계정·저장소 권한이 필요하면 AI가 현재 GitHub 화면에서 사용자가 할 조작을 정확히 안내한다. |
 
-`cost-guard`는 유료 서비스나 비용이 늘 수 있는 기능을 추가할 때 실행한다. `costs.md`를 갱신하고, 월 예상 범위와 상한 설정을 쉬운 말로 알리며, 비용이 발생하는 설정 변경은 사용자에게 확인받는다(SPEC). `check-inventory.mjs`는 새 유료 서비스 SDK가 `costs.md`에 없으면 실패한다.
+템플릿을 고정하기 전에는 Codex와 Claude Code 양쪽에서 프로젝트 스킬·플러그인·MCP 설치, hooks의 포맷·비밀값 차단, AGENTS.md 100줄 제한과 참조 색인, 개인정보·비용 검사 동작을 확인한다. FSD 검사와 named-effect ESLint 규칙을 CI에서 확인한다. 웹·데스크톱의 shadcn/Base UI 구성과 모바일의 React Native Reusables/Uniwind가 디자인 토큰을 적용하고 실제 플랫폼에서 렌더링되는지도 확인한다. Superpowers가 사용자에게 기술 선택을 요구하지 않는지도 확인한다.
 
-## 3. 생성 절차
+### 클라이언트 디렉터리 아키텍처
 
-1. **사전 확인**: 형태에 맞는 Node를 nvm으로 준비하고 pnpm을 설치한다. 모바일은 Expo Go 또는 EAS로 실행하는 방법을 고르고, 큰 설치(Xcode, Android Studio)는 실제로 필요할 때만 안내한다.
-2. **공식 템플릿 생성**: 웹은 `shadcn init --template vite --base base`, 모바일은 `create-expo-app`, 데스크톱은 `create-electron-app`(Vite 템플릿) 뒤 렌더러에 `shadcn init`을 비대화형 옵션으로 실행한다. 바탕화면 `start-creation/<프로젝트>` 위치와 같은 이름 처리 규칙은 SPEC을 따른다.
-3. **골든 패스 적용**: start-creation 저장소의 `templates/<형태>/`(설정 파일, 스크립트, hooks, AGENTS.md와 참조 문서 생성기)를 적용하고 고정 버전으로 의존성을 설치한다.
-4. **디자인 시스템 적용**: 2.5의 3~5단계
-5. **하네스 설치**: 스킬(잠금 파일, `skills sync`), 플러그인, MCP, hooks. 형태·용도에 맞는 것만
-6. **서버와 서비스 연결**: 2.7의 단계를 정하고 SPEC의 Supabase 절차와 2.4의 설정을 적용한다. 연결한 서비스는 `docs/legal/data-inventory.md`와 `docs/agent/costs.md`에 기록한다(2.8, 2.9)
-7. **검증**: `pnpm verify`, 앱 실행, 브라우저 또는 기기 스크린샷. 실패한 단계는 완료로 표시하지 않고 이유와 다음 행동을 알린다
-8. **저장소**: 첫 커밋, GitHub 비공개 저장소, CI 등록
-9. **보고**: 무엇이 준비됐는지와 다음에 할 일(첫 기능 티켓)을 쉬운 말로 알린다
+FSD는 웹, 모바일 앱, Electron 렌더러에 적용한다. 실제 레퍼런스의 디렉터리와 코드가 배치 기준이며, 구조 설명을 문서에 복제하지 않는다. `pnpm architecture`로 Steiger 검사를 실행한다. NestJS 서버와 Electron main·preload에는 FSD를 적용하지 않는다. Expo Router의 필수 경로 파일은 `src/pages/` 화면으로 연결하는 얇은 어댑터로 둔다.
 
-## 4. 외부 서비스와 비용이 생기는 시점
+Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는 `src/main/`, `src/preload/`에 보안 경계와 IPC 계약에 따라 따로 구성한다.
 
-| 서비스 | 필요한 시점 | 사용자 행동 |
-| --- | --- | --- |
-| GitHub | 시작 | 로그인(SPEC 기존) |
-| Supabase | 백엔드가 필요한 기능 | 계정 생성·로그인, 프로젝트 비용 확인 |
-| 정적 웹 호스팅(Vercel, Cloudflare 등) | 웹을 인터넷에 공개할 때 | 계정 연결 |
-| Expo(EAS) | 모바일 앱 빌드·내부 배포 | 계정 생성 |
-| Apple Developer(연간 유료), Google Play(1회 등록비) | 스토어 출시 | 결제와 본인 확인 |
-| 코드 서명(macOS 공증, Windows 서명) | 데스크톱 앱 배포 | 인증서 구매 또는 서비스 가입 |
-| Sentry, PostHog | 공개 출시 | 계정 연결, 무료 범위 확인 |
-| 서버 호스팅(2단계의 NestJS API) | 서버가 필요한 기능 | 계정 연결, 월 비용과 상한 확인(2.9) |
-| 연락처·사업자 정보 | 기획 흐름의 요약 직전(공개 서비스만, 선택). 비워 두면 공개 직전에 빈 값만 | 법률 문서에 들어갈 정보(2.8). 전문가 검토는 권고 사항 |
+### 디자인 시스템 적용
 
-데스크톱 자동 업데이트의 무료 서비스(update.electronjs.org)는 공개 GitHub 저장소만 지원한다. 비공개 저장소의 업데이트 배포 방법은 출시 계획에서 정한다. 무료 범위와 가격은 바뀌므로 문서에 적지 않고 연결 시점에 확인해 알린다.
+확정 기획의 대상·문제·기능·무드·색·시안 경로를 입력해 ui-ux-pro-max의 `--design-system --persist` 흐름으로 `design-system/{제품}/MASTER.md`를 만든다. MASTER.md에는 원시 값인 primitive, 의미별 semantic, 컴포넌트별 component 토큰과 컴포넌트 상태·변형을 정리한다. 이는 승인된 디자인 규칙의 원본이다.
 
-## 5. 결정 사항 (2026-12-02)
+웹과 Electron 렌더러는 [shadcn/ui](https://ui.shadcn.com/docs/installation/vite)의 Base UI 구성으로 시작한다. shadcn CLI로 실제 쓰는 컴포넌트 소스를 프로젝트에 추가하고, Base UI가 접근성 동작을 맡으며 Tailwind CSS 4와 CSS 변수로 제품 디자인을 입힌다. Base UI는 스타일을 강제하지 않는 접근성 기반 컴포넌트이며 shadcn의 현재 신규 프로젝트 기본 선택이다([Base UI](https://base-ui.com/react/overview/about), [shadcn Base UI 기본값](https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default)). Electron은 Chromium 렌더러가 이 구성을 그대로 쓴다.
 
-| 항목 | 결정 | SPEC |
-| --- | --- | --- |
-| 모바일 테스트 | Vitest 대신 jest-expo와 RNTL, 사용 흐름은 Maestro | 반영함 |
-| 웹 프레임워크 | 기본은 Next.js 없이 Vite + React 단일 페이지 앱과 TanStack Router. 서버 로직이 더 필요하면 Turborepo + NestJS(2.7의 2단계). Next.js는 동적 SEO가 필요한 웹 전용 제품에만 | 반영함 |
-| 스킬 개수 | 상한을 두지 않는다. 같은 일을 하는 스킬만 하나로 한다 | 변경 없음 |
-| 법률 문서 | 수집 항목 목록을 원본으로 방침·약관 초안과 스토어 답변 초안을 만들고, 불일치를 CI로 검사. 법률 자문이 아니며 전문가 검토를 권고. 사용자에게 묻지 않고 AI가 가정을 정해 기록·보고하며, 연락처·사업자 정보는 요약 직전 단계에서 공개 서비스일 때만 선택 입력하고 요약에도 표시(2.8) | 반영함 |
-| 비용 관리 | 서비스 쪽 상한과 앱 쪽 제한을 함께 설정하고 `costs.md`로 기록(2.9) | 반영함 |
-| 브라우저 도구 | SPEC의 도구를 1.7의 역할로 나눈다. 프레임워크 전용 브라우저 도구는 추가하지 않는다 | 변경 없음 |
-| AGENTS.md | 100줄 이하의 핵심 규칙과 참조 색인. 세부는 참조 문서와 스킬 | 변경 없음 |
-| 디자인 시스템 | 널리 쓰이는 스킬(ui-ux-pro-max, shadcn, Expo)과 기존 의존성을 조합. 자체 생성 도구는 만들지 않음 | 변경 없음 |
-| TypeScript 7 | 쓰지 않음. 생태계 지원 후 재검토 | 변경 없음 |
+모바일은 [React Native Reusables](https://reactnativereusables.com/docs/installation/manual)을 사용해 프로젝트 소유 컴포넌트 소스를 넣고, [Uniwind](https://uniwind.dev/)와 Tailwind CSS 4로 MASTER.md의 semantic 토큰을 모바일 테마에 연결한다. React Native Reusables는 shadcn/ui에 영감을 받은 Expo용 구성 요소이며 Uniwind를 지원한다([지원 내역](https://reactnativereusables.com/docs/changelog)). `@expo/ui`는 SwiftUI·Jetpack Compose 방식의 플랫폼 고유 컨트롤이 기획에 필요할 때 보완용으로 쓴다. Expo 문서도 이를 고정된 디자인 키트가 아닌 네이티브 UI 프리미티브로 설명한다([Expo UI](https://docs.expo.dev/versions/latest/sdk/ui/)).
 
-남은 SPEC 정리: 스킬 목록을 1.2~1.6의 형태·용도별 목록으로 바꾸는 일은 6장 실험으로 설치를 확인한 뒤 한다.
+실제 프로젝트는 승인된 기획의 semantic 색상·간격·타이포그래피·모서리 토큰을 기준으로 하되, 웹 CSS 변수와 모바일 테마 표현은 각 플랫폼에 맞게 둔다. 화면별 임의 토큰은 만들지 않는다. 웹과 Electron의 화면은 Tailwind 유틸리티 클래스를 JSX에서 직접 사용하고, CSS 파일에는 디자인 토큰·전역 기본값·폰트 로딩만 둔다. 별도 화면별 CSS 클래스나 `@apply`로 Tailwind를 우회하지 않는다. 한국어 UI의 기본 sans 글꼴은 공식 Pretendard Variable을 로컬 의존성으로 포함하고 Tailwind의 `font-sans` 토큰에 연결한다. 승인된 `design_path`가 다른 글꼴을 지정하면 해당 기준을 따른다([Pretendard 공식 저장소](https://github.com/orioncactus/pretendard)). 형태별 레퍼런스에는 제품 디자인 토큰 대신 이 글꼴과 Tailwind를 쓸 수 있는 기본 설정만 둔다.
 
-## 6. 먼저 할 실험
+대안으로 Material UI는 생산에 바로 쓸 수 있는 성숙한 React 컴포넌트를 제공하지만 Material Design을 기본으로 삼는다([공식 개요](https://mui.com/material-ui/getting-started/)). 이 프로젝트는 기획별 고유한 디자인을 적용하므로 스타일 없는 Base UI와 소스 소유형 shadcn을 선택한다. 모바일에서는 gluestack UI도 복사해 수정하는 범용 후보지만, 각 형태의 UI 코드는 플랫폼별로 두고 semantic 토큰만 공유하므로 Expo용 shadcn 계열인 React Native Reusables를 선택한다([gluestack 소개](https://gluestack.io/ui/docs/home/overview/introduction)).
 
-| 번호 | 확인할 것 | 성공 기준 |
-| --- | --- | --- |
-| E1 | 형태별 골든 패스를 macOS에서 생성. Electron 렌더러의 `shadcn init` 포함 | 세 형태 모두 `pnpm verify` 통과, 앱 실행 |
-| E2 | 스킬·플러그인·MCP를 두 Desktop에 설치 | 프로젝트 범위로 인식되고, 바탕화면 아래에서 MCP가 기동되며, 대표 요청에 맞는 스킬이 선택됨. `skills sync`로 TanStack Router 스킬 연결 |
-| E3 | 저장된 두 기획 세션으로 2.5 실행 | MASTER.md 생성, shadcn 테마 적용, 디자인 시스템 화면 axe 통과, 시안과 눈에 띄는 차이 없음 |
-| E4 | Uniwind와 NativeWind v5 | 같은 CSS 변수로 iOS·Android·웹 렌더링, `expo-doctor` 통과 |
-| E5 | 공개 페이지 정적 생성: TanStack Start SPA 모드와 Vite 정적 생성 플러그인 | 공개 페이지가 JavaScript 없이 내용·메타 태그를 보여주고, 나머지는 단일 페이지 앱으로 동작. 구성이 더 단순한 쪽 채택 |
-| E6 | Electron 테스트 도구와 Chrome DevTools MCP 연결 | 앱 시작과 주요 흐름 자동 검사, 렌더러 검사 가능 여부 |
-| E7 | 두 Desktop의 hooks | 편집 후 포맷, 턴 종료 검사, `.env` 차단 동작. Codex 신뢰 절차에 필요한 사용자 행동 |
-| E8 | Superpowers와 비개발자 흐름 | 사용자에게 기술 질문이 가지 않음 |
-| E9 | 생성된 AGENTS.md와 참조 문서 | 100줄 이하, 대표 작업에서 AI가 색인을 따라 참조 문서를 읽음 |
-| E10 | 2단계 모노레포(Turborepo + NestJS + Vite React, 모바일·데스크톱 포함) | 세 형태 모두 `turbo run verify` 통과, 계약 패키지 공유, Nest에서 Vitest 사용 가능 여부, Expo 모노레포 설정, Supabase 토큰 검증 가드와 권한 테스트 |
-| E11 | 수집 항목·비용 검사 스크립트 | 분석 SDK나 유료 서비스 SDK를 추가하면 CI 실패, 문서 갱신 후 통과. 초안이 목록 밖의 내용을 쓰지 않음 |
+### 시작 환경 준비
 
-## 7. 구현 순서
+프로젝트를 만들기 직전, 확정 기획을 읽은 뒤 한 번에 처리한다. AI가 설치하고 사용자에게는 가입·로그인·권한 화면 조작만 한 번에 하나씩 안내한다. 끝나면 AI가 `--version`과 로그인 상태 명령으로 확인한다. macOS는 Homebrew, Windows는 winget을 기본 설치 경로로 쓰고, 정확한 명령은 각 공식 안내에서 확인한다. 이미 설치·로그인되어 있으면 건너뛴다.
 
-1. **웹 골든 패스**: 템플릿, 품질 도구, `pnpm check`, AGENTS.md와 참조 문서 생성기
-2. **디자인 시스템**: 기획 `elements` 단계 보완과 2.5의 적용 절차
-3. **하네스 설치기**: 스킬 잠금 파일, `skills sync`, 플러그인, MCP, hooks, 자체 작성 스킬
-4. **보안과 CI**: 공급망·비밀 정보 검사, 호스팅 보안 헤더, CI 워크플로
-5. **Supabase 연결**: SPEC 절차와 RLS·advisors 검증
-6. **개인정보·비용**: 수집 항목 목록, `check-inventory.mjs`, `privacy-and-legal`·`cost-guard` 스킬, 운영자 정보 단계와 요약 표시(구현됨: `flow.ts`의 `operator` 단계와 한도 30, `SKILL.md`, `Operator.tsx`)
-7. **서버 2단계 구성**: Turborepo + NestJS 템플릿(2.7)
-8. **모바일 골든 패스**
-9. **데스크톱 골든 패스**
-10. **생성기 CI**: start-creation 저장소에서 매주 세 형태를 생성해 `pnpm verify`를 돌린다. 상위 도구가 바뀌어 생기는 문제를 사용자보다 먼저 발견한다
+**항상 필요한 것**
+
+| 구분 | 항목 |
+| --- | --- |
+| 런타임 | Git(Windows는 Git for Windows와 Git Bash), nvm(Windows는 nvm-windows)과 예제 `.nvmrc`의 Node, corepack으로 고정한 pnpm, Python 3(ui-ux-pro-max 스크립트에 필요). 새 언어를 쓰는 스킬이나 도구를 추가하면 그 런타임도 함께 설치한다. |
+| 계정 | GitHub 가입 후 `gh` 설치와 `gh auth login`(repo·workflow 권한), Supabase 가입 후 Supabase CLI 설치와 `supabase login`. git user.name·user.email도 설정한다. |
+| 검사 도구 | Betterleaks, OSV-Scanner(`pnpm verify`와 Lefthook이 실행한다), Docker 런타임(로컬 Supabase) |
+| 스킬 연결 | `.claude/skills/`는 `.agents/skills/`를 가리키는 심볼릭 링크다. Windows에서 링크가 만들어지지 않아 일반 파일로 내려받아지면, 사용자에게 개발자 모드를 요구하지 않고 `.claude/skills/{스킬}`을 `.agents/skills/{스킬}` 원본의 복사본으로 바꾼다. 스킬을 추가하거나 갱신할 때도 같은 복사를 다시 한다. Codex는 `.agents/skills/`를 직접 읽는다. |
+
+**형태별로 필요한 것**
+
+| 형태 | 항목 |
+| --- | --- |
+| 웹·데스크톱 (클라이언트가 있는 Nest 포함) | Playwright 브라우저, Playwright MCP, Chrome DevTools MCP 프로젝트 범위 등록(Claude `.mcp.json`, Codex `.codex/config.toml`). 같은 서버는 중복 등록하지 않는다. 데스크톱 실행 확인은 Playwright Electron을 쓴다. |
+| 모바일 | Expo 가입과 `eas login`, Android Studio·에뮬레이터·JDK, Maestro CLI. macOS는 Xcode와 iOS 시뮬레이터도 설치한다. Windows에서는 iOS 확인을 생략하고 그 사실을 알린다. |
+| Nest | 클라이언트를 함께 만들면 해당 클라이언트 항목을 모두 적용한다. 테스트에 쓰는 HTTP 클라이언트는 `pnpm`으로 받는다. |
+
+**기획에 따라 판단해 추가하는 것**
+
+| 조건 | 항목 |
+| --- | --- |
+| 서버가 필요함 | Supabase 공식 플러그인·MCP(대상 프로젝트로 제한), `supabase`·`supabase-postgres-best-practices` 스킬, 원격 Supabase 프로젝트 생성·연결(비용을 알리고 확인받은 뒤) |
+| 모바일 | Expo 공식 플러그인, Maestro MCP |
+| 공개 서비스 | 웹 SEO 스킬(seo-audit, schema, ai-seo, site-architecture, copywriting), 모바일 aso 스킬, privacy-and-legal, 가입 CAPTCHA 제공자 |
+| 기능별 | 위 기능별 스킬 표. 해당 기능을 구현할 때 계정과 키를 연결한다. |
+| 비용 발생 | cost-guard 스킬과 `docs/agent/costs.md` |
+| Claude Code | security-guidance |
+
+추가하는 스킬은 `.agents/skills/`에 원본을 두고 `.claude/skills/`에서 연결(Windows는 복사)하며 `skills-lock.json`에 고정한다.
+
+### 기획과 공통 설정을 적용하는 순서
+
+예제 원본은 GitHub의 `https://github.com/nayounsang/start-creation/tree/main/examples/{web|mobile-app|desktop-app|complex-nest-server}`다.
+
+1. 확정 기획에서 페르소나, 사용자 답변, 핵심 기능, 형태와 승인된 `design_path`를 읽는다. 다시 확인이 필요한 단계가 남아 있으면 기획으로 돌아간다.
+2. 기획에 맞는 기준 예제를 고른다. 서버 필요 여부와 복잡도도 기능에서 판단한다.
+3. 위 "시작 환경 준비"를 한 번에 처리한다.
+4. 운영체제의 실제 바탕화면(macOS `~/Desktop`, Windows는 OneDrive로 옮겨진 경우를 포함해 `[Environment]::GetFolderPath('Desktop')`) 아래에 새 프로젝트 폴더를 만든다. 기존 폴더는 덮어쓰지 않고 다른 이름을 정해 알린다. GitHub 저장소는 기본 비공개로 만든다.
+5. GitHub에서 해당 예제 경로만 받아(sparse checkout) 프로젝트 시작점으로 쓴다. Nest는 서버 예제를 받고, 확정 형태의 클라이언트 예제를 `apps/{형태}/`에 넣는다. 클라이언트의 스킬·`skills-lock.json`·Lefthook·CI·`.github` 설정은 루트 하나로 합친다.
+6. 프로젝트 이름과 식별자(`package.json`의 name, Expo `app.json`의 name·slug·bundleIdentifier·package, Electron productName)를 확정한 이름으로 바꾼다.
+7. 예제의 `PROJECT_CONTENTS.md`를 읽고, 확정된 단계별 답변으로 제품 문서·기능 티켓과 디자인 시스템을 만든다. 승인된 `design_path` 시안을 `design-system/{제품}/preview/`로 복사하고 `MASTER.md`를 만든다. 기획 세션 파일은 프로젝트의 `.start-creation/state.json`으로 옮긴다. 생성한 내용을 검토한 뒤 이 안내 파일을 새 프로젝트에서 삭제한다.
+8. 예제에 포함된 스킬을 사용한다. "기획에 따라 판단해 추가하는 것"을 AI가 설치·연결한다. 서버와 외부 서비스는 필요한 경우에만 연결하고, 비용과 권한이 생기는 단계는 연결 직전에 공식 정보를 확인한다.
+9. 확정 티켓 순서로 기능을 구현하고, 페르소나가 실제로 보는 흐름과 화면을 만든다.
+10. 정해 둔 검증 명령과 플랫폼 도구를 AI가 직접 실행한다. 실패하면 원인을 수정하고 다시 실행한다. 사용자가 직접 해야 하는 조작이 남을 때만 현재 화면 기준의 정확한 순서를 안내한다.
+11. 제출 전 AI가 변경 내용과 실행 결과를 확인한다. 첫 커밋을 만들어 GitHub 저장소로 올리고, Dependabot과 지원되는 저장소의 Code Scanning을 켠다. 사용자에게는 실행 중인 프로그램에서 할 수 있는 일과 첫 작업 목록을 쉬운 말로 알린다.
+
+### 용도별 적용
+
+- 개인용: 로그인·분석·SEO를 기본으로 넣지 않고 검색 수집을 막는다.
+- 조직용: 초대와 조직 단위 권한이 필요하면 사용자·조직 경계를 RLS로 강제하고 검색 수집을 막는다.
+- 공개 서비스: 공개 페이지에는 SEO·공유 미리보기·구조화 데이터가 필요할 때 적용한다. 가입에는 CAPTCHA를 검토한다. 수집 항목에 맞춰 개인정보처리방침·약관 초안을 준비하고, 계정 생성 기능에는 계정 삭제 경로를 둔다. 분석·오류 추적은 출시 시점에 연결한다.
+
+개인정보 목록은 실제 수집 코드와 연결된 서비스에서 만든다. 방침·약관은 목록에 없는 수집을 쓰지 않는다. AI가 판단해야 하는 보관 기간·이용 지역은 가정으로 기록해 알린다. 공개 서비스의 연락처·사업자 정보는 기획에서 선택으로 받은 값만 쓴다. 개인정보 관련 법률 내용은 초안으로 제공하며 게시 전에 전문가 검토를 권한다.
+
+비용이 생길 수 있는 기능에는 서비스 쪽 상한과 앱 쪽 사용 제한을 함께 둔다. 파일 크기·요청 빈도·사용자별 AI 호출량 등을 제한하고, 가격·무료 범위는 변할 수 있으므로 연결할 때 공식 자료로 확인한다.
+
+## 웹
+
+### 만드는 방법과 기본 구성
+
+shadcn의 Vite 템플릿으로 React SPA를 만든다. 기본값은 Next.js가 아니라 Vite + React + React Router다. React Router의 Declarative mode로 경로를 구성하고, 서버 데이터 상태는 TanStack Query가 맡는다. 웹과 Electron 렌더러가 화면 구성을 공유하고, 초기 제품의 서버 기능은 Supabase에 둔다. 공통 설정을 적용한 뒤 라우트, UI 컴포넌트, 환경 변수, 테스트 파일을 제품 기능에 맞게 만든다. 공개 사용자 콘텐츠를 개별 주소로 검색 노출해야 하는 웹 전용 서비스만 Next.js 서버 렌더링 예외를 검토한다. React Router의 [mode 안내](https://reactrouter.com/start/modes)를 따른다.
+
+| 역할 | 설치 구성 |
+| --- | --- |
+| 앱·라우팅 | Vite, React, TypeScript, React Router Declarative mode |
+| 화면·스타일 | Tailwind CSS 4, shadcn/ui의 Base UI 컴포넌트, 앱에 포함한 Pretendard Variable |
+| 서버 데이터·HTTP | TanStack Query 5와 Axios. Query는 요청 상태·캐시를 관리하고 Axios는 Nest·외부 REST API 전송을 맡는다. Supabase는 supabase-js를 사용한다. |
+| 폼·검증 | React Hook Form, Zod |
+| 환경 변수 | @t3-oss/env-core, VITE_ 공개 접두사 검사 |
+| 알림 | sonner. |
+| 선택 의존성 | 아이콘(lucide-react), 애니메이션(motion), 날짜(date-fns), 유틸(es-toolkit)은 기획 기능이 필요할 때만 추가한다. |
+
+공식 Vite 템플릿의 실행 설정을 유지하고, FSD 구조는 레퍼런스와 `pnpm architecture`로 확인한다. Axios 인스턴스와 Supabase 클라이언트는 실제 기능이 연결될 때 기존 공통 설정을 사용한다. shadcn CLI는 프로젝트 UI 경로를 alias로 받아 Base UI 컴포넌트 소스를 추가한다.
+
+정확한 버전은 공식 템플릿과 프레임워크·린트 도구의 호환성을 확인한 뒤 고정한다.
+
+### 웹 전용 스킬과 검사
+
+- shadcn 공식 스킬로 컴포넌트와 테마를 적용한다.
+- react-best-practices, web-design-guidelines를 웹 화면 작업과 검토에 사용한다.
+- web-quality-audit 및 접근성·성능·Core Web Vitals·SEO·모범 사례 스킬을 적용한다.
+- Vitest, Testing Library, Playwright Test, axe, MSW로 단위·흐름·접근성·API 시나리오를 확인한다.
+- 공개 페이지가 있는 서비스는 정적 HTML, 메타 태그, 사이트맵, robots, JSON-LD와 Lighthouse 기준을 확인한다. 정적 사전 렌더링이 필요하면 Vite SPA와 호환되는 방법을 별도로 검증하고, 사용자별 동적 페이지의 SEO가 요구될 때만 Next.js 예외를 적용한다.
+- 공개 서비스의 웹 페이지에는 seo-audit, schema, ai-seo, site-architecture, copywriting 스킬을 추가한다. 공개 페이지를 검색에 노출하지 않으면 SEO 도구는 넣지 않는다.
+
+### 웹 보안과 디자인
+
+브라우저 코드는 공개된다고 가정한다. 권한 검사는 화면에서 하지 않고 서버의 RLS와 Edge Functions에서 처리한다. 비밀 키는 브라우저 번들에 넣지 않는다. 호스팅에는 CSP, HSTS, frame-ancestors, X-Content-Type-Options를 설정한다. dangerouslySetInnerHTML은 금지하고 필요한 HTML 변환에만 검토된 정화 도구를 쓴다.
+
+기획의 MASTER.md를 shadcn의 :root·.dark CSS 변수와 Tailwind 4 @theme inline에 연결한다. 테마 외 색상·간격을 임의로 추가하지 않는다. 디자인 시스템 화면은 axe와 넓은 화면·좁은 화면 스크린샷으로 확인한다. 공개 서비스의 공개 페이지를 검색에 노출해야 할 때만 SEO 구성을 추가한다.
+
+웹 화면과 동작은 승인 기획에서 정한 사용자 흐름으로 구현한다. 실행 확인에는 Playwright MCP를, 화면 오류와 요청 확인에는 Chrome DevTools MCP를 사용한다.
+
+## 앱: 모바일·데스크톱
+
+### 모바일 앱
+
+create-expo-app 공식 템플릿으로 Expo 앱을 만든다. Expo SDK와 Expo Router 버전은 템플릿이 지원하는 안정 조합을 확인해 고정한다.
+
+- UI 컴포넌트는 React Native Reusables를 프로젝트에 복사해 사용한다.
+- 라우팅은 Expo Router를 사용한다.
+- 데이터·HTTP 통신에는 TanStack Query와 Axios를 쓴다. Supabase 연동에는 supabase-js를 쓴다.
+- 폼은 React Hook Form과 Zod를 쓴다. EXPO_PUBLIC_ 환경 변수는 Zod로 검사한다.
+- 아이콘은 expo-symbols, 이미지에는 expo-image, 애니메이션은 Expo 템플릿과 호환되는 Reanimated를 쓴다.
+- 인증을 사용하는 경우 토큰은 expo-secure-store에 저장한다.
+- 스타일과 디자인 토큰은 Uniwind + Tailwind CSS 4로 적용한다. 플랫폼 고유 컨트롤이 기획에 필요할 때만 @expo/ui를 추가한다.
+
+create-expo-app이 만든 실행 설정을 유지한다. FSD 디렉터리는 레퍼런스와 Steiger로 확인한다. React Native Reusables CLI의 UI alias를 설정하고, Axios와 Supabase 연결은 실제 기능에서 공통 설정을 사용한다.
+
+Expo 공식 스킬은 플랫폼 동작과 SDK 사용에 적용한다. React Native Reusables의 컴포넌트 CLI와 doctor로 구성 요소와 프로젝트 설정을 확인한다. react-native-skills는 목록·이미지·애니메이션 성능에 적용하고, Maestro는 앱의 주요 흐름에 적용한다. Expo Agent CLI는 SDK와 호환성이 검증될 때만 채택한다.
+
+검증에는 jest-expo, React Native Testing Library, Expo Doctor, iOS·Android의 Maestro 흐름을 사용한다. 테스트 통과 뒤 에뮬레이터나 기기에서 앱을 열어 핵심 흐름을 직접 실행한다. 계정을 만드는 앱에는 앱 내 계정 삭제 기능을 포함한다. 공개 앱 출시에는 aso 스킬을 추가한다. 스토어 등록·서명·EAS 비용은 실제 출시나 배포가 필요할 때 확인한다.
+
+### 데스크톱 앱
+
+Electron Forge의 Vite 템플릿에 React 렌더러를 구성한다. 렌더러에는 웹 프로젝트와 같은 React Router Declarative mode, FSD, 스타일·데이터·폼 의존성을 적용한다. Axios는 Nest·외부 REST API 통신에, supabase-js는 Supabase에 사용한다. 비밀이 필요한 작업은 Edge Functions 또는 Nest 서버로 보낸다. 메인·렌더러 통신은 타입이 있는 좁은 IPC API로 제한하고 IPC 입력은 Zod로 검증한다.
+
+Electron Forge의 Vite 템플릿과 shadcn CLI의 Base UI 구성을 사용한다. 렌더러 구조는 레퍼런스와 Steiger로 확인한다. IPC 경계와 입력 검증은 Electron 구성 및 정적 검사 도구로 확인하고 기존 Fuses 설정을 유지한다.
+
+보안 기준은 다음과 같다.
+
+- Electron Fuses와 템플릿의 보안 설정을 유지한다.
+- 컨텍스트 격리와 샌드박스를 켜고 contextBridge로 필요한 API만 노출한다.
+- 페이지 이동과 임의 새 창을 막는다. 외부 링크는 허용 목록을 거쳐 운영체제 브라우저로 연다.
+- file:// 대신 제한된 커스텀 프로토콜을 사용한다.
+- CSP와 탐색·권한 경계를 확인한다.
+
+electron-security 자체 스킬을 설치한다. 웹 공통 스킬과 FSD 검사를 적용한다. 앱 실행·주요 흐름 자동화와 접근성 검사는 **Playwright Electron(`_electron`)과 axe 하나로 정했다**. 웹과 같은 도구라 예제가 이미 `pnpm e2e`로 통과하고 IPC 제한·접근성까지 확인한다. WebdriverIO의 Electron 서비스는 패키징한 앱에 테스트용 훅을 넣어야 하고 실행 시 Chromedriver를 내려받아 Fuses·샌드박스 보안 기준과 공급망 기준에 맞지 않아 쓰지 않는다. 두 도구를 함께 설치하지 않는다. Playwright의 Electron 지원은 실험 기능이므로 Playwright를 올릴 때 `pnpm e2e`로 다시 확인한다. Chrome DevTools MCP는 Electron 렌더러 연결을 확인한 뒤 적용한다. 자동 검사 뒤 실제 앱을 실행해 주요 흐름과 IPC 동작을 확인한다.
+
+## 서버: Supabase
+
+기기 안에서만 끝나는 기능에는 서버를 만들지 않는다. 서버가 필요하면 가능한 한 Supabase를 기본값으로 삼는다. PostgreSQL, Auth와 RLS, Storage, Realtime, Database Functions, Edge Functions, Cron, Queues로 요구를 충족할 수 있는 동안 NestJS를 추가하지 않는다. Edge Functions는 HTTP 엔드포인트·웹훅·외부 서비스 연동·WebSocket을 처리할 수 있다. 데이터와 같은 트랜잭션 안에서 끝나는 규칙은 Database Functions와 트리거에 두고, 요청 단위 서버 로직은 Edge Functions에 둔다. [Edge Functions](https://supabase.com/docs/guides/functions), [Database Functions](https://supabase.com/docs/guides/database/functions), [Auth와 RLS](https://supabase.com/docs/guides/auth), [WebSockets](https://supabase.com/docs/guides/functions/websockets)
+
+| 포함 항목 | 구성 |
+| --- | --- |
+| 데이터·인증·파일 | Supabase Database, Auth, Storage와 RLS |
+| HTTP API·웹훅·외부 연동 | Supabase Edge Functions. Deno 호환 런타임과 실행 한도 안에서 처리한다. |
+| 데이터와 함께 실행할 규칙 | PostgreSQL Functions와 트리거. 데이터 변경과 원자적으로 처리할 규칙에 사용한다. |
+| 실시간 연결 | Supabase Realtime 또는 Edge Functions WebSocket. 연결 방식과 인증을 검증한다. |
+| 예약·비동기 작업 | Supabase Cron과 Queues를 우선 사용하고, Edge Functions로 처리 가능한 크기로 작업을 나눈다. |
+| 앱 연결 | 각 클라이언트에는 공개 키와 supabase-js만 둔다. 서버 권한 키는 Edge Functions 또는 Nest를 쓰는 경우 해당 서버의 비밀값 저장소에만 둔다. |
+| 개발 기록 | SQL 마이그레이션과 생성 타입을 저장소에 둔다. CI에서 타입 생성 결과가 최신인지 확인한다. |
+| 도구 | Supabase 공식 플러그인/MCP와 프로젝트 범위 CLI |
+| 스킬 | 공식 supabase, supabase-postgres-best-practices |
+| 검사 | supabase db advisors, pgTAP RLS 테스트, 인증·권한·함수 통합 테스트 |
+
+저장소에는 supabase/config.toml, supabase/migrations/, supabase/functions/와 생성 타입을 둔다. 생성 타입은 CI에서 최신 상태를 검사한다. AI가 공식 Supabase 플러그인으로 프로젝트 범위 MCP와 작업 스킬을 연결하고, CLI는 로컬 개발·마이그레이션·타입 생성에 사용한다. 기존 MCP 연결이 있으면 중복 등록하지 않는다. MCP와 CLI의 OAuth 로그인이나 권한 허용만 사용자가 직접 한다. AI는 현재 로그인 화면에서 앱·페이지·버튼 이름을 확인해 조작을 한 번에 하나씩 안내하고, 사용자가 돌아오면 연결과 권한을 확인해 계속 진행한다. CLI 명령과 스크립트는 AI가 실행한다. 인증 정보는 문서·저장소에 기록하지 않는다.
+
+연결 전 대상 계정·조직·프로젝트를 식별하고 MCP 접근을 해당 프로젝트로 제한한다. 대상이 불명확하거나 비용이 생기는 선택만 사용자에게 묻는다. 새 프로젝트를 위한 원격 설정은 적용 후 결과를 알린다. 기존 데이터 변경·삭제 등 되돌리기 어렵거나 비용이 발생하는 원격 작업은 대상과 영향을 설명하고 먼저 확인받는다.
+
+로컬 Supabase가 필요하면 AI가 정해 둔 Docker 런타임을 설치하고 실행한다. 운영체제 권한이나 약관 동의처럼 사용자만 할 수 있는 조작은 현재 화면 기준으로 정확히 안내한다. 설치·연결·접근이 실패하면 AI가 원인을 확인하고 Docker 설정을 바로잡아 다시 실행한다. 사용자 조작만 남았을 때는 그 조작을 마친 뒤 이어서 진행할 수 있게 안내한다.
+
+노출된 모든 테이블에 RLS를 켠다. 뷰는 security_invoker를 사용하고 SECURITY DEFINER 함수와 user_metadata를 통한 권한 판단을 금지한다. 공개 서비스 가입에는 CAPTCHA를 둔다. 업로드 크기, 요청 빈도와 목록 페이지네이션을 제한하고 서비스 비용 상한도 확인한다.
+
+예약 실행과 큐가 필요하다는 이유만으로 Nest를 추가하지 않는다. Supabase Cron은 SQL·Database Function·HTTP 요청을 실행할 수 있고, Queues는 메시지를 저장하고 소비자에게 전달한다. Edge Function은 제한 시간 안에 끝나는 작업의 소비자로 쓸 수 있다. 작업만으로 조건을 충족하는지 먼저 확인한다. [Cron](https://supabase.com/docs/guides/cron), [Queues](https://supabase.com/docs/guides/queues), [Edge Function 소비자 예시](https://supabase.com/docs/guides/queues/consuming-messages-with-edge-functions)
+
+## NestJS를 쓰는 기준과 구성
+
+### 언제 쓰는가
+
+NestJS는 기본 백엔드 선택지가 아니라, Supabase 기능으로 충족할 수 없는 **검증된 런타임 요구에 대한 예외**다. 선택 전에 `docs/agent/backend.md`에 필요한 기능, Supabase에서 이를 처리할 제품(예: Edge Functions, Database Functions, Cron, Queues), 제외하는 구체적 이유와 검증 결과를 기록한다. 짧은 작업 분할·큐잉·지원되는 런타임 대체로 해결할 수 있으면 Supabase 안에서 구현한다. 한 기능의 런타임만 부족하다면 그 부분만 Nest에 두고 데이터·인증·파일 등 나머지는 Supabase에 유지한다. NestJS는 프레임워크이므로, 해당 부하를 실제로 감당할 호스팅 런타임도 함께 확인한다.
+
+다음 중 하나가 실제 요구와 맞고 Supabase 기능으로 우회할 수 없을 때만 NestJS API 또는 worker를 추가한다.
+
+- **Edge Runtime에서 실행 불가**: 제품 기능이 Web Worker API, Node `vm`, 네이티브 멀티스레딩처럼 Edge Runtime이 지원하지 않는 런타임 기능이나 바이너리를 반드시 요구하고, 지원되는 대체 라이브러리·외부 서비스가 없다. [Edge 제한](https://supabase.com/docs/guides/functions/limits)
+- **작업의 필수 자원 초과**: 작업을 나누거나 큐에 넣어도 단일 작업이 실제 사용 플랜의 CPU·메모리·실행 시간 상한을 넘는다. 현재 공식 호스팅 한도 예시는 함수 worker당 CPU 2초, 메모리 256MB, wall-clock 시간 무료 150초·유료 400초, 요청 idle timeout 150초다. 수치는 플랜과 시점에 따라 바뀔 수 있으므로 선택 시 공식 한도를 다시 확인하고, 레퍼런스에서 작업 부하를 측정한다. [Edge 제한](https://supabase.com/docs/guides/functions/limits)
+- **지속 실행 프로세스 필요**: 요청이 끝난 뒤에도 계속 돌아야 하는 자체 프로세스가 필수이고, Supabase Queues/Cron과 제한된 Edge worker 조합으로 제품이 요구하는 프로세스 수명·동시성·재시도 보장을 만들 수 없다. 이때 Nest를 상시 실행 API/worker로 배포한다.
+
+다음은 단독으로 Nest를 선택할 이유가 아니다: 여러 클라이언트가 같은 API를 사용함, REST API나 명시적 계약이 필요함, 도메인 규칙이 복잡함, 인증·권한·웹훅·결제·이메일·AI 연동이 필요함, 예약 작업이나 큐가 필요함. Supabase는 HTTP 엔드포인트·Auth/RLS·Edge Function·Cron·Queues로 이 요구를 처리할 수 있다. WebSocket도 Edge Functions가 지원하므로 WebSocket 요구만으로 Nest를 추가하지 않는다. [Edge Functions](https://supabase.com/docs/guides/functions), [Queues](https://supabase.com/docs/guides/queues), [WebSockets](https://supabase.com/docs/guides/functions/websockets)
+
+Supabase의 리전·호스팅·규정 준수·서비스 한도 자체가 요구사항을 충족하지 못한다면 Nest를 덧붙이는 것으로 해결되지 않는다. Supabase를 DB로 계속 쓰면 그 데이터 계층은 여전히 Supabase 제약을 받으므로, 이 경우에는 백엔드 플랫폼 선택을 다시 검토한다.
+
+### 포함할 것
+
+Nest 기준은 Turborepo 모노레포다. Turborepo는 workspace의 앱과 공유 패키지 작업을 구성한다. 루트에는 pnpm-workspace.yaml, turbo.json, package.json, 잠금 파일과 공통 TypeScript·ESLint 구성을 둔다. [Nest 공식 모듈 구조](https://docs.nestjs.com/modules)에 따라 서버 코드는 도메인별 module·controller·provider로 나눈다.
+
+| 경로 | 역할 |
+| --- | --- |
+| apps/api/src/main.ts, app.module.ts | NestJS 부트스트랩과 루트 모듈 |
+| apps/api/src/{domain}/ | 도메인별 `{domain}.module.ts`, controller, service, schema 및 테스트 |
+| apps/api/test/ | API 통합·E2E 테스트 |
+| apps/worker/ | API와 독립 배포·확장이 필요한 지속 실행 작업자가 실제 요구일 때만 추가한다. Supabase Queues 메시지를 소비할 수 있다. |
+| packages/contracts/src/ | 서버와 생성된 클라이언트가 공유하는 Zod 요청·응답 스키마와 타입 |
+| packages/config/ | TypeScript·ESLint 공통 설정 |
+| apps/{web,mobile-app,desktop-app}/ | 클라이언트가 필요한 실제 제품에서만 추가한다. LLM이 확정 기획에 맞는 `examples/` 레퍼런스를 가져와 적용하고 API 계약에 연결한다. |
+
+레퍼런스 `examples/complex-nest-server/`에는 API와 공유 패키지만 둔다. `apps/`의 클라이언트 앱은 비워 둔다. 클라이언트 앱이나 시안을 이 레퍼런스에서 미리 고르거나 구현하지 않는다.
+
+요청은 Nest의 내장 [StandardSchemaValidationPipe](https://docs.nestjs.com/techniques/validation)로 검증하고 Zod 스키마를 `packages/contracts`와 공유한다. 별도 `nestjs-zod` 어댑터는 추가하지 않는다. 환경 변수는 `@nestjs/config`에서 읽고 스키마로 검증한다. 인증 가드는 Supabase 로그인 토큰을 검증하고 기본적으로 모든 경로에 인증을 요구하며 공개 경로만 명시한다. `helmet`, 허용 출처 CORS, 요청 제한을 설정한다. 외부 서비스로 나가는 HTTP 요청이 있을 때는 Nest의 `@nestjs/axios`를 추가한다. 서비스 권한 키로 DB에 접근하면 Supabase RLS가 적용되지 않으므로 Nest 서비스에서 데이터 권한을 확인하고 테스트한다. 로그에 토큰·개인정보를 남기지 않는다. 관련 기준은 Nest의 [인증](https://docs.nestjs.com/security/authentication), [구성](https://docs.nestjs.com/techniques/configuration), [보안 헤더](https://docs.nestjs.com/security/helmet), [요청 제한](https://docs.nestjs.com/security/rate-limiting) 문서를 따른다.
+
+Supabase를 DB·인증·마이그레이션 원본으로 유지한다. 데이터베이스 접근 ORM은 아직 확정하지 않았으며, Supabase SQL 마이그레이션과 함께 사용할 후보를 검증한 뒤 고른다. 앱과 API는 packages/contracts의 같은 Zod 스키마를 사용한다.
+
+테스트는 `@nestjs/testing`과 Supertest를 사용해 인증, 입력 검증, 권한, 데이터 접근을 확인한다. 테스트 러너는 공통 도구인 Vitest를 적용하고, 레퍼런스 검증 때 Nest 모듈·테스트 유틸리티 호환성을 확인한다. Nest 문서가 제공하는 testing module과 provider override 방식을 기준으로 한다([Nest testing](https://docs.nestjs.com/fundamentals/testing)). CI 명령은 `turbo run verify`다. 실행 중인 서버에도 정상 입력, 잘못된 입력, 미인증 요청, 권한 경계 요청을 보내 결과를 직접 확인한다.
+
+서버 전용 지침은 자체 `backend-conventions` 스킬로 관리하고 Nest·Turborepo의 공식 문서를 기준으로 유지한다. 출처와 유지 상태를 확인하지 않은 커뮤니티 Nest 스킬은 기본 설치 대상에 포함하지 않는다.
+
+Nest 레퍼런스를 고정하기 전에 다음을 검증한다.
+
+- Turborepo workspace 안에서 Nest API와 공유 패키지가 독립 실행·빌드되는지
+- Nest 내장 Standard Schema 검증이 공유 Zod 계약과 타입을 유지하는지
+- 앱 클라이언트를 추가할 때 web·Expo·Electron 빌드와 workspace 경계가 동작하는지
+- 공유 contracts 타입이 실제 앱과 API 빌드에서 유지되는지
+- Supabase 토큰 검증, 서버 권한 검사와 데이터 접근 테스트
+- Drizzle 등 DB 접근 도구와 Supabase CLI 마이그레이션의 공존 여부

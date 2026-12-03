@@ -1,35 +1,19 @@
-# Generated project documents
+# 생성 프로젝트 문서
 
-Use this guide once, while creating a project from this example. Create the documents and tickets from the accepted planning result. Do not copy the conversation transcript or invent missing decisions.
+이 안내는 예제에서 새 프로젝트를 만들 때 한 번 사용한다. 확정 기획의 응답을 사용하고, 대화를 그대로 복사하거나 정하지 않은 내용을 만들지 않는다.
 
 ## `docs/agent/product.md`
 
-Record the final accepted answers from the planning steps:
-
-- Chosen use and intended users or persona
-- User's problem and confirmed core features
-- Selected mood and feedback on the example screen elements
-- Project name, app type, and intended use
-- Approved `design_path` and final confirmed summary
-
-Keep the user's meaning. If the AI summarized an answer, include the version the user accepted. Put public operator details only in `docs/legal/operator.md` when that document is required; do not copy them into product notes or tickets.
+기획에서 최종 승인한 사용자와 페르소나, 해결할 문제, 확정 기능, 선택한 분위기와 화면 요소 의견, 프로젝트 이름과 형태, 승인된 `design_path`, 최종 요약을 기록한다. 사용자가 고친 답변은 승인된 표현으로 남긴다. 공개 운영자 정보는 필요한 경우에만 `docs/legal/operator.md`에 기록한다.
 
 ## `tickets/`
 
-Create one ticket for each confirmed core feature. Write each ticket for the selected persona and describe:
+확정 기능마다 티켓 하나를 만든다. 사용자가 언제 시작하고, 화면에서 무엇을 선택하거나 입력하며, 어떤 결과를 받는지 쓴다. 끝난 것을 화면에서 확인하는 방법도 적는다. 짧고 익숙한 말로 쓰고, 기획에서 정하지 않은 기능을 더하지 않는다.
 
-- When the user starts the flow
-- What the user does
-- What the interface shows or lets the user choose
-- What result the user gets
-- How to tell from the interface that the flow is complete
+## 다른 문서
 
-Use short sentences and familiar words. Follow the user's language and the ASD-STE100 writing approach. Avoid development, IT, and product-domain terms. Keep implementation choices in code. Do not add features that were not confirmed.
+- 승인된 `design_path`에서 `design-system/{project}/MASTER.md`를 만든다.
+- 필요한 제품에서만 `docs/agent/backend.md`, `docs/agent/costs.md`, `docs/legal/data-inventory.md`를 만든다.
+- 폴더 설명이나 도구가 검사하는 내용을 문서로 복제하지 않는다. `pnpm architecture`와 `pnpm verify`를 실행한다.
 
-## Other documents
-
-- Create `design-system/{project}/MASTER.md` from the approved `design_path`; do not reuse a design document from this example.
-- Create `docs/agent/backend.md`, `docs/agent/costs.md`, or `docs/legal/data-inventory.md` only when the generated project needs them. Record decisions and project-specific facts there.
-- Do not create folder maps or descriptions of checks that existing code and tools already provide. Run `pnpm architecture` and `pnpm verify` instead.
-
-After generating and reviewing the project documents and tickets, delete this file from the generated project before implementation and submission.
+문서와 티켓을 만든 뒤 검토를 마치면, 구현을 시작하기 전에 생성된 프로젝트에서 이 파일을 삭제한다.
