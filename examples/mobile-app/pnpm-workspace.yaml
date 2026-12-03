@@ -1,0 +1,39 @@
+allowBuilds:
+  "@parcel/watcher": true
+  lefthook: false
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+peerDependencyRules:
+  allowedVersions:
+    # Expo SDK 58 ships TypeScript 6; tsconfck has not updated its peer range yet.
+    "tsconfck>typescript": "~6.0.3"
+    # The named-effect-only config does not use the React Native accessibility peer.
+    "eslint-plugin-react-native-a11y>eslint": "^9.39.5"
+overrides:
+  # Steiger 0.10.0 still resolves Chokidar 4 without provenance; v5 keeps its watcher API.
+  "steiger>chokidar": 5.0.0
+  ua-parser-js: 2.0.10
+minimumReleaseAgeExclude:
+  - "@expo/cli@58.1.23"
+  - "@expo/metro-config@58.0.25"
+  - "@expo/metro-file-map@58.0.8"
+  - "@expo/metro-runtime@58.0.18"
+  - "@expo/router-server@58.0.25"
+  - "@expo/ui@58.1.0"
+  - "@noxcturnal/noxcturnal-darwin-arm64@0.2.2"
+  - "@noxcturnal/noxcturnal-darwin-x64@0.2.2"
+  - "@noxcturnal/noxcturnal-linux-arm64-gnu@0.2.2"
+  - "@noxcturnal/noxcturnal-linux-arm64-musl@0.2.2"
+  - "@noxcturnal/noxcturnal-linux-x64-gnu@0.2.2"
+  - "@noxcturnal/noxcturnal-linux-x64-musl@0.2.2"
+  - "@noxcturnal/noxcturnal-win32-arm64-msvc@0.2.2"
+  - "@noxcturnal/noxcturnal-win32-x64-msvc@0.2.2"
+  - babel-preset-expo@58.0.28
+  - expo-file-system@58.0.16
+  - expo-modules-core@58.2.1
+  - expo-router@58.0.34
+  - expo-server@58.1.1
+  - expo@58.1.1
+  - noxcturnal@0.2.2

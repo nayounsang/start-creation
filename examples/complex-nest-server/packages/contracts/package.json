@@ -1,0 +1,23 @@
+{
+  "name": "@reference/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "format:check": "prettier --check src package.json tsconfig.json",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check",
+    "verify": "pnpm check && pnpm build"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

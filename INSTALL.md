@@ -2,7 +2,7 @@
 
 이 문서는 사용자의 AI(Codex 또는 Claude Code Desktop)가 읽고 설치합니다. 사용자가 설치를 요청했을 때만 진행하고, 바꾼 내용은 마지막에 알립니다. 위에서 아래로 실행하고, 각 단계의 확인이 통과해야 다음으로 넘어갑니다. 설정 파일은 이 문서의 명령으로만 고칩니다. 파일 전체를 다시 쓰거나 다른 서버 항목을 지우지 않습니다.
 
-macOS 기준입니다. 사용하는 앱의 항목만 등록하고, 둘 다 쓰면 둘 다 등록합니다.
+1~7단계는 macOS 기준입니다. Windows는 맨 아래 "Windows" 절의 같은 번호 단계를 대신 따릅니다. 사용하는 앱의 항목만 등록하고, 둘 다 쓰면 둘 다 등록합니다.
 
 ## 1. 준비 확인
 
@@ -88,15 +88,17 @@ Claude에서 카드로 입력하고 제출하려면 반드시 이 설정 파일�
 ```sh
 for dir in ~/.codex/skills ~/.claude/skills; do
   mkdir -p "$dir"
-  if [ -e "$dir/start-creation" ] && [ ! -L "$dir/start-creation" ]; then
-    echo "$dir/start-creation 은 링크가 아닌 기존 폴더입니다. 덮어쓰지 말고 사용자에게 알리세요."
-  else
-    ln -sfn ~/.start-creation/skills/start-creation "$dir/start-creation"
-  fi
+  for skill in start-creation create-project; do
+    if [ -e "$dir/$skill" ] && [ ! -L "$dir/$skill" ]; then
+      echo "$dir/$skill 은 링크가 아닌 기존 폴더입니다. 덮어쓰지 말고 사용자에게 알리세요."
+    else
+      ln -sfn ~/.start-creation/skills/$skill "$dir/$skill"
+    fi
+  done
 done
 ```
 
-사용하지 않는 앱의 폴더는 만들지 않아도 됩니다. 확인: `ls -l`로 링크가 `~/.start-creation/skills/start-creation`을 가리켜야 합니다.
+사용하지 않는 앱의 폴더는 만들지 않아도 됩니다. 확인: `ls -l`로 두 링크가 `~/.start-creation/skills/start-creation`과 `~/.start-creation/skills/create-project`를 가리켜야 합니다.
 
 ## 6. UI UX Pro Max
 
@@ -160,7 +162,129 @@ cd ~/.start-creation/app && source ~/.nvm/nvm.sh && nvm install && nvm use && np
 
 ```sh
 codex mcp remove start-creation
-rm -v -- ~/.codex/skills/start-creation ~/.claude/skills/start-creation ~/.codex/skills/ui-ux-pro-max ~/.claude/skills/ui-ux-pro-max
+rm -v -- ~/.codex/skills/start-creation ~/.claude/skills/start-creation ~/.codex/skills/create-project ~/.claude/skills/create-project ~/.codex/skills/ui-ux-pro-max ~/.claude/skills/ui-ux-pro-max
 ```
 
 Claude Desktop은 `claude_desktop_config.json`의 `mcpServers`에서 `start-creation` 항목만 지우고 앱을 재시작합니다. `~/.start-creation`과 세션 데이터(`~/Desktop/start-creation`)는 사용자가 확인한 뒤에만 지웁니다.
+
+## Windows
+
+PowerShell에서 실행합니다. 번호는 위 단계와 같고, 이 절의 단계가 위 단계를 대신합니다. 이 절의 명령은 macOS에서 실행해 검증하지 못했습니다. 각 단계의 확인이 실패하면 원인을 찾아 고치고, 다른 방법으로 바꾸지 않습니다. nvm-windows는 `.nvmrc`를 읽지 않고 `nvm use`가 관리자 권한을 요구할 수 있으므로, 아래는 `nvm use` 없이 Node 경로를 직접 씁니다.
+
+### W1. 준비 확인
+
+```powershell
+git --version
+nvm version
+```
+
+없으면 `winget install Git.Git`, `winget install CoreyButler.NVMforWindows`로 설치한 뒤 새 PowerShell 창에서 다시 확인합니다.
+
+### W2. 코드 받기와 빌드
+
+```powershell
+if (Test-Path "$HOME\.start-creation") { git -C "$HOME\.start-creation" pull --ff-only } else { git clone https://github.com/nayounsang/start-creation "$HOME\.start-creation" }
+$ver = (Get-Content "$HOME\.start-creation\app\.nvmrc").Trim().TrimStart('v')
+nvm install $ver
+$nodeDir = Join-Path $env:NVM_HOME "v$ver"
+$env:Path = "$nodeDir;$env:Path"
+Set-Location "$HOME\.start-creation\app"
+npm ci
+npm run build
+```
+
+확인: `node --version`이 `v$ver`이고 아래가 `ok`를 출력해야 합니다.
+
+```powershell
+if ((Test-Path dist\server\server.js) -and (Test-Path dist\client\flow.html)) { 'ok' }
+```
+
+### W3. Node와 서버 경로
+
+```powershell
+$NODE = Join-Path $nodeDir 'node.exe'
+$SERVER = (Resolve-Path dist\server\server.js).Path
+$NODE; $SERVER
+```
+
+확인: 두 경로가 모두 존재해야 합니다(`Test-Path`).
+
+### W4. 서버 등록
+
+Codex:
+
+```powershell
+codex mcp remove start-creation 2>$null
+codex mcp add start-creation -- $NODE $SERVER
+codex mcp get start-creation
+```
+
+Claude Desktop은 `%APPDATA%\Claude\claude_desktop_config.json`의 `mcpServers`에 이 서버만 추가합니다. 기존 파일은 `.bak`으로 백업하고, JSON이 깨져 있으면 실패하며 파일을 건드리지 않습니다. Microsoft Store로 설치한 앱은 파일 위치가 다를 수 있으므로, 사용자에게 앱의 설정 > 개발자 > 구성 편집을 눌러 열리는 파일 위치를 확인받아 `$cfg`를 그 경로로 바꿉니다.
+
+```powershell
+$cfg = Join-Path $env:APPDATA 'Claude\claude_desktop_config.json'
+$js = @'
+const fs = require("fs"), path = require("path");
+const [node, server, p] = process.argv.slice(2);
+fs.mkdirSync(path.dirname(p), { recursive: true });
+let c = {};
+if (fs.existsSync(p)) { fs.copyFileSync(p, p + ".bak"); c = JSON.parse(fs.readFileSync(p, "utf8")); }
+c.mcpServers = { ...c.mcpServers, "start-creation": { command: node, args: [server] } };
+fs.writeFileSync(p, JSON.stringify(c, null, 2) + "\n");
+console.log(JSON.stringify(c.mcpServers["start-creation"]));
+'@
+$tmp = Join-Path $env:TEMP 'start-creation-register.js'
+Set-Content -Path $tmp -Value $js -Encoding ascii
+& $NODE $tmp $NODE $SERVER $cfg
+Remove-Item -LiteralPath $tmp
+```
+
+확인: 출력된 `command`와 `args`가 `$NODE`와 `$SERVER`여야 합니다. Claude의 카드 제출은 위 4단계와 같이 이 설정 파일 등록이 필요합니다.
+
+### W5. 스킬 연결
+
+디렉터리 junction은 관리자 권한이나 개발자 모드 없이 만들 수 있으므로 심볼릭 링크 대신 씁니다.
+
+```powershell
+foreach ($dir in "$HOME\.codex\skills", "$HOME\.claude\skills") {
+  New-Item -ItemType Directory -Force $dir | Out-Null
+  foreach ($skill in 'start-creation', 'create-project') {
+    $link = Join-Path $dir $skill
+    $item = Get-Item -LiteralPath $link -ErrorAction SilentlyContinue
+    if ($item -and -not $item.LinkType) { "$link 은 링크가 아닌 기존 폴더입니다. 덮어쓰지 말고 사용자에게 알리세요."; continue }
+    if ($item) { cmd /c rmdir "$link" }
+    New-Item -ItemType Junction -Path $link -Target "$HOME\.start-creation\skills\$skill" | Out-Null
+  }
+}
+```
+
+확인: `Get-Item "$HOME\.claude\skills\create-project" | Select LinkType, Target`이 `Junction`과 위 대상을 보여줘야 합니다.
+
+### W6. UI UX Pro Max
+
+Python 3이 필요합니다(`py -3 --version`). 없으면 `winget install Python.Python.3.12`로 설치합니다. 설치기는 `$HOME\.start-creation\vendor` 안에서만 실행하고 `--global`은 쓰지 않습니다.
+
+```powershell
+$vendor = "$HOME\.start-creation\vendor\ui-ux-pro-max"
+New-Item -ItemType Directory -Force $vendor | Out-Null
+Set-Location $vendor
+npx --yes ui-ux-pro-max-cli@2.15.0 init --ai universal --force
+$src = "$vendor\.agents\skills\ui-ux-pro-max"
+if (Test-Path "$src\SKILL.md") { 'ok' }
+foreach ($dir in "$HOME\.codex\skills", "$HOME\.claude\skills") {
+  New-Item -ItemType Directory -Force $dir | Out-Null
+  $link = Join-Path $dir 'ui-ux-pro-max'
+  $item = Get-Item -LiteralPath $link -ErrorAction SilentlyContinue
+  if ($item -and -not $item.LinkType) { "$link 은 링크가 아닌 기존 폴더입니다. 덮어쓰지 말고 사용자에게 알리세요."; continue }
+  if ($item) { cmd /c rmdir "$link" }
+  New-Item -ItemType Junction -Path $link -Target $src | Out-Null
+}
+```
+
+### W7. 재시작과 확인
+
+앱을 완전히 종료한 뒤 다시 실행합니다. Claude Desktop은 서버 로그(`%APPDATA%\Claude\logs\mcp-server-start-creation.log`)에서 `started and connected`가 보이는지 확인합니다. 새 세션에서 Codex는 `$start-creation`, Claude는 `/start-creation`을 실행합니다. Claude에서는 카드의 "계속" 뒤 입력창에 채워진 메시지를 Enter로 보내야 다음 단계가 진행됩니다.
+
+### Windows 업데이트와 제거
+
+업데이트는 W2를 다시 실행합니다. 제거는 `codex mcp remove start-creation`을 실행하고, 각 junction은 `cmd /c rmdir "<경로>"`로 지웁니다(`start-creation`, `create-project`, `ui-ux-pro-max`를 `$HOME\.codex\skills`와 `$HOME\.claude\skills`에서). Claude Desktop은 설정 파일의 `start-creation` 항목만 지우고 재시작합니다. 세션 데이터는 바탕화면의 `start-creation` 폴더이며, 사용자가 확인한 뒤에만 지웁니다.

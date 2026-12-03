@@ -1,0 +1,9 @@
+node_modules/
+coverage/
+dist/
+.expo/
+uniwind-types.d.ts
+assets/expo.icon/
+pnpm-lock.yaml
+.agents/skills/**
+.claude/skills/**

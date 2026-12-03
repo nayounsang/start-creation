@@ -1,0 +1,6 @@
+$ pnpm typecheck && pnpm lint && pnpm format:check
+$ tsc -p tsconfig.json --noEmit
+$ eslint src
+$ prettier --check src package.json tsconfig.json
+Checking formatting...
+All matched files use Prettier code style!
