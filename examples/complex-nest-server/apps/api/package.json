@@ -1,0 +1,43 @@
+{
+  "name": "@reference/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nest build",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:prod": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test",
+    "format": "prettier --write src test *.json *.ts",
+    "format:check": "prettier --check src test *.json *.ts",
+    "test:run": "vitest run --config vitest.config.e2e.ts",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check",
+    "verify": "pnpm check && pnpm test:run && pnpm build"
+  },
+  "dependencies": {
+    "@reference/contracts": "workspace:*",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/config": "12.1.1",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "@nestjs/throttler": "6.8.0",
+    "helmet": "8.3.0",
+    "jose": "6.2.19",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "12.0.15",
+    "@nestjs/schematics": "12.0.0",
+    "@nestjs/testing": "12.6.3",
+    "@types/express": "5.0.0",
+    "@types/node": "26.6.11",
+    "@types/supertest": "7.2.1",
+    "supertest": "7.3.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

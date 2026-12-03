@@ -1,0 +1,19 @@
+$ pnpm check && pnpm test:run && pnpm build
+$ pnpm typecheck && pnpm lint && pnpm format:check
+$ tsc --noEmit
+$ eslint src test
+$ prettier --check src test *.json *.ts
+Checking formatting...
+All matched files use Prettier code style!
+$ vitest run --config vitest.config.e2e.ts
+
+ RUN  v5.1.2 /Users/nayunsang/Desktop/untitle/etc/start-creation/examples/complex-nest-server/apps/api
+
+ ✓ test/app.e2e-spec.ts (3 tests) 106ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  17:48:58
+   Duration  537ms (import 71%, tests 23%, transform 4%, setup 1%, worker 1%)
+
+$ nest build
