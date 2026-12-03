@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": [
+    "steiger.config.js",
+    "src/shared/api/index.ts",
+    "src/shared/config/env.ts",
+    "src/shared/lib/cn.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx,css}", "*.config.{js,cjs,ts}"],
+  "ignoreDependencies": [
+    "@hookform/resolvers",
+    "class-variance-authority",
+    "expo-image",
+    "expo-updates",
+    "react-hook-form"
+  ]
+}
