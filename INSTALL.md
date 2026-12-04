@@ -51,12 +51,16 @@ echo "$NODE"; echo "$SERVER"
 ### Codex
 
 ```sh
-codex mcp remove start-creation 2>/dev/null || true
-codex mcp add start-creation -- "$NODE" "$SERVER"
-codex mcp get start-creation
+CODEX=$(command -v codex || echo /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex)
+"$CODEX" --version
+"$CODEX" mcp remove start-creation 2>/dev/null || true
+"$CODEX" mcp add start-creation -- "$NODE" "$SERVER"
+"$CODEX" mcp get start-creation
 ```
 
-`remove`가 서버를 찾을 수 없다는 메시지를 내면 처음 등록하는 것이므로 무시합니다. 확인: `codex mcp get`이 위 `NODE`와 `SERVER`를 그대로 보여줘야 합니다.
+`codex` 명령은 ChatGPT 앱과 따로 설치하는 프로그램이라, 앱만 설치했다면 PATH에 없을 수 있습니다. 그때는 앱 안에 들어 있는 같은 프로그램(위 기본 경로)을 씁니다. 둘 다 같은 `~/.codex/config.toml`에 등록하므로 앱이 그대로 읽습니다. `--version`이 실패하면(앱을 다른 곳에 설치한 경우 등) `npm install -g @openai/codex`로 설치하고 `CODEX=$(command -v codex)`로 다시 정한 뒤 나머지 줄을 실행합니다.
+
+`remove`가 서버를 찾을 수 없다는 메시지를 내면 처음 등록하는 것이므로 무시합니다. 확인: `"$CODEX" mcp get`이 위 `NODE`와 `SERVER`를 그대로 보여줘야 합니다.
 
 ### Claude Desktop
 
@@ -161,7 +165,8 @@ cd ~/.start-creation/app && source ~/.nvm/nvm.sh && nvm install && nvm use && np
 ## 제거
 
 ```sh
-codex mcp remove start-creation
+CODEX=$(command -v codex || echo /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex)
+"$CODEX" mcp remove start-creation
 rm -v -- ~/.codex/skills/start-creation ~/.claude/skills/start-creation ~/.codex/skills/create-project ~/.claude/skills/create-project ~/.codex/skills/ui-ux-pro-max ~/.claude/skills/ui-ux-pro-max
 ```
 
@@ -214,10 +219,19 @@ $NODE; $SERVER
 Codex:
 
 ```powershell
-codex mcp remove start-creation 2>$null
-codex mcp add start-creation -- $NODE $SERVER
-codex mcp get start-creation
+$CODEX = (Get-Command codex -ErrorAction SilentlyContinue).Source
+if (-not $CODEX) {
+  $NPM = Join-Path (Split-Path $NODE) 'npm.cmd'
+  & $NPM install -g '@openai/codex'
+  $CODEX = Join-Path (& $NPM prefix -g) 'codex.cmd'
+}
+& $CODEX --version
+& $CODEX mcp remove start-creation 2>$null
+& $CODEX mcp add start-creation -- $NODE $SERVER
+& $CODEX mcp get start-creation
 ```
+
+`codex` 명령은 ChatGPT 앱과 따로 설치하는 프로그램이라 앱만 설치했다면 없을 수 있습니다. 앱 안의 프로그램 경로는 Windows에서 확인하지 못해, 없으면 npm으로 설치합니다.
 
 Claude Desktop은 `%APPDATA%\Claude\claude_desktop_config.json`의 `mcpServers`에 이 서버만 추가합니다. 기존 파일은 `.bak`으로 백업하고, JSON이 깨져 있으면 실패하며 파일을 건드리지 않습니다. Microsoft Store로 설치한 앱은 파일 위치가 다를 수 있으므로, 사용자에게 앱의 설정 > 개발자 > 구성 편집을 눌러 열리는 파일 위치를 확인받아 `$cfg`를 그 경로로 바꿉니다.
 
@@ -287,4 +301,4 @@ foreach ($dir in "$HOME\.codex\skills", "$HOME\.claude\skills") {
 
 ### Windows 업데이트와 제거
 
-업데이트는 W2를 다시 실행합니다. 제거는 `codex mcp remove start-creation`을 실행하고, 각 junction은 `cmd /c rmdir "<경로>"`로 지웁니다(`start-creation`, `create-project`, `ui-ux-pro-max`를 `$HOME\.codex\skills`와 `$HOME\.claude\skills`에서). Claude Desktop은 설정 파일의 `start-creation` 항목만 지우고 재시작합니다. 세션 데이터는 바탕화면의 `start-creation` 폴더이며, 사용자가 확인한 뒤에만 지웁니다.
+업데이트는 W2를 다시 실행합니다. 제거는 W4의 첫 줄로 `$CODEX`를 정한 뒤 `& $CODEX mcp remove start-creation`을 실행하고, 각 junction은 `cmd /c rmdir "<경로>"`로 지웁니다(`start-creation`, `create-project`, `ui-ux-pro-max`를 `$HOME\.codex\skills`와 `$HOME\.claude\skills`에서). Claude Desktop은 설정 파일의 `start-creation` 항목만 지우고 재시작합니다. 세션 데이터는 바탕화면의 `start-creation` 폴더이며, 사용자가 확인한 뒤에만 지웁니다.

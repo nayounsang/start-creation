@@ -112,7 +112,7 @@ AI는 초안을 읽기 쉬운 형태로 렌더링해 보여준다. 사용자가 
 - [ ] 두 Desktop의 내장 브라우저에서 이미지 첨부와 시안의 특정 영역 피드백 및 결과 전달을 확인한다.
 - [x] 웹 채팅에서 시작한 사용자에게 Desktop 설치를 안내하고 작업을 이어가는 방법을 정한다. → `skills/start-creation/DESKTOP.md`의 한 메시지로 안내하고, 사용자가 앱에 붙여 넣은 글을 받은 앱 안의 AI가 `INSTALL.md`로 이어간다. 다운로드 주소와 요금제는 2026-12-04에 공식 문서로 확인했다.
 - [ ] 웹 채팅의 AI가 `DESKTOP.md`를 얻는 방법을 정한다. 지금은 사용자가 GitHub 링크를 주거나 내용을 붙여 넣는다고 가정했다.
-- [ ] ChatGPT 앱만 설치한 사용자는 `codex` 명령이 없을 수 있다. 공식 문서는 Codex CLI를 별도 설치(설치기·npm·Homebrew)로 안내하고, 앱과 CLI가 `~/.codex/config.toml`을 공유하며 앱에서도 설정 > MCP servers로 서버를 추가할 수 있다고 한다(2026-12-04). `INSTALL.md`의 Codex 등록(`codex mcp add`)을 이에 맞게 바꿀 방법(CLI 설치 또는 `config.toml`·앱 설정에 직접 등록)을 정한다.
+- [x] ChatGPT 앱만 설치한 사용자는 `codex` 명령이 PATH에 없을 수 있다. 공식 문서는 CLI를 앱과 별도 설치로 안내하고, 앱과 CLI는 `~/.codex/config.toml`을 공유한다(2026-12-04). → `INSTALL.md`가 `codex`가 없으면 macOS는 앱 안의 같은 프로그램(`ChatGPT.app/Contents/Resources/codex-cli/bin/codex`)으로, 둘 다 안 되면 `npm install -g @openai/codex`로 등록한다. macOS에서 앱 안 프로그램의 `--version`·`mcp list`가 동작하는 것을 확인했다. Windows의 앱 안 경로와 npm 대안은 실행해 보지 못했다.
 - [x] 무드보드 이미지 생성·제공 수단, 비용과 사용 권리를 정한다. → Pexels 무료 라이선스 사진으로 생활 속 분위기를 제시하고 출처를 표시한다. 사진은 사용자가 방향을 고르는 참고 자료이며 서비스에 자동으로 사용하지 않는다.
 - [ ] [PROJECT_CREATION.md](PROJECT_CREATION.md)의 형태별 기준을 네 레퍼런스에 적용하고, 실제 동작·검증 결과를 기록한다.
 - [ ] 레퍼런스에서 의존성·도구·호스트 호환성과 CI 검증을 확인하고, 발견한 기준 변경은 [PROJECT_CREATION.md](PROJECT_CREATION.md)에 반영한다.
