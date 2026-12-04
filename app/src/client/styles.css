@@ -164,6 +164,27 @@ input[type="file"]::file-selector-button {
   opacity: 0.55;
   cursor: default;
 }
+#next {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.feature-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.group-title {
+  margin: 0;
+  font-weight: 650;
+  font-size: 0.94rem;
+  color: var(--text);
+}
+.group-hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
 #status {
   color: var(--muted);
   min-height: 1.5em;

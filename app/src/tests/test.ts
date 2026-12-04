@@ -13,16 +13,17 @@ test('planning answers persist and earlier changes mark later steps for review',
   const client = new Client({ name: 'test', version: '1.0.0' });
   try {
     await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/server/server.js'], env: { ...process.env, FLOW_STATE_DIR: dir } }));
-    const shown = await client.callTool({ name: 'show_step', arguments: { session_id: id, stage: 'audience', title: '누구를 위한 서비스인가요?', description: '', fields: [{ id: 'who', label: '대상', kind: 'text' }] } });
+    const shown = await client.callTool({ name: 'show_step', arguments: { session_id: id, stage: 'audience', title: '누구를 위한 서비스인가요?', description: '', next: '다음은 문제와 핵심 기능을 정해요.', fields: [{ id: 'who', label: '대상', kind: 'text' }] } });
     assert.equal(shown.structuredContent.stage, 'audience');
-    for (const [stage, value] of [['audience', '학생'], ['problem', '시간 부족'], ['audience', '직장인']]) {
+    assert.equal(shown.structuredContent.next, '다음은 문제와 핵심 기능을 정해요.');
+    for (const [stage, value] of [['audience', '학생'], ['features', '시간 부족'], ['audience', '직장인']]) {
       const result = await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage, answers: { answer: value } } });
       assert.notEqual(result.isError, true);
     }
     const result = await client.callTool({ name: 'read_flow', arguments: { session_id: id } });
     const state = JSON.parse(result.content[0].text);
     assert.equal(state.answers.audience.answer, '직장인');
-    assert.deepEqual(state.needs_review, ['problem']);
+    assert.deepEqual(state.needs_review, ['features']);
     const invalid = await client.callTool({ name: 'read_flow', arguments: { session_id: '../../etc/passwd' } });
     assert.equal(invalid.isError, true);
     const html = await readFile('dist/client/flow.html', 'utf8');
@@ -41,7 +42,7 @@ test('operator step may be skipped, other steps may not, and summary cards may h
     await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/server/server.js'], env: { ...process.env, FLOW_STATE_DIR: dir } }));
     const skipped = await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'operator', answers: {} } });
     assert.notEqual(skipped.isError, true);
-    const empty = await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'problem', answers: {} } });
+    const empty = await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'features', answers: {} } });
     assert.equal(empty.isError, true);
     const fields = Array.from({ length: 13 }, (_, n) => ({ id: `item_${n}`, label: `항목 ${n}`, kind: 'text', required: false }));
     const summary = await client.callTool({ name: 'show_step', arguments: { session_id: id, stage: 'summary', title: '요약', description: '', fields } });
@@ -101,10 +102,34 @@ test('development preview serves isolated stage fixtures', async () => {
     assert.ok(operator.fields.every(f => f.required === false));
     const summaryStep = await (await fetch(`${origin}/summary/step`)).json();
     assert.ok(summaryStep.fields.length > 10);
+    const features = await (await fetch(`${origin}/features/step`)).json();
+    assert.deepEqual(features.fields.map(f => f.id), ['problem', 'feature_1', 'feature_2', 'feature_3', 'free_description']);
+    assert.equal(features.fields.find(f => f.id === 'free_description').required, false);
+    assert.equal((await fetch(`${origin}/problem/step`)).status, 404);
+    for (const stage of ['audience', 'features', 'identity', 'mood', 'elements', 'operator', 'summary']) assert.match((await (await fetch(`${origin}/${stage}/step`)).json()).next, /요\.$/, stage);
     const html = await (await fetch(`${origin}/summary/`)).text();
     assert.match(html, /화면 미리보기/);
     assert.match(html, /미리보기에서는 답변을 저장하지 않습니다/);
     assert.equal((await fetch(`${origin}/not-a-stage/`)).status, 404);
+    const setup = await (await fetch(`${origin}/setup/`)).text();
+    assert.match(setup, /<h2[^>]*>GitHub<\/h2>/);
+    assert.doesNotMatch(setup, /class="missing"/);
+    const desktop = await (await fetch(`${origin}/desktop/`)).text();
+    assert.match(desktop, /<h2[^>]*>Claude<\/h2>/);
+    assert.match(desktop, /<h2[^>]*>Codex<\/h2>/);
+    assert.match(desktop, /chatgpt\.com\/download/);
+    assert.match(desktop, /INSTALL\.md/);
+    const claudeOnly = await (await fetch(`${origin}/desktop/?app=Claude&os=Windows`)).text();
+    assert.doesNotMatch(claudeOnly, /<h2[^>]*>Codex<\/h2>/);
+    assert.doesNotMatch(claudeOnly, /platform=mac/);
+    assert.match(claudeOnly, /platform=win-x64/);
+    assert.match(claudeOnly, /platform=win-arm64/);
+    assert.match(claudeOnly, /시스템 유형/);
+    const macOnly = await (await fetch(`${origin}/desktop/?app=Claude&os=macOS`)).text();
+    assert.match(macOnly, /platform=mac/);
+    assert.doesNotMatch(macOnly, /platform=win/);
+    assert.doesNotMatch(macOnly, /시스템 유형/);
+    assert.equal((await fetch(`${origin}/desktop`, { redirect: 'manual' })).status, 302);
   } finally { server.kill(); }
 });
 

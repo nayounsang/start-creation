@@ -3,7 +3,6 @@ import { browser } from "./transport";
 if (!browser) document.documentElement.dataset.host = "mcp";
 import { usePlanner } from "./usePlanner";
 import { AudienceStage } from "./stages/Audience";
-import { ProblemStage } from "./stages/Problem";
 import { FeaturesStage } from "./stages/Features";
 import { MoodStage } from "./stages/Mood";
 import { ElementsStage } from "./stages/Elements";
@@ -15,11 +14,10 @@ import type { StageProps } from "./types";
 
 const stages: Record<string, React.ComponentType<StageProps>> = {
   audience: AudienceStage,
-  problem: ProblemStage,
   features: FeaturesStage,
+  identity: IdentityStage,
   mood: MoodStage,
   elements: ElementsStage,
-  identity: IdentityStage,
   operator: OperatorStage,
   summary: SummaryStage,
 };
@@ -65,6 +63,7 @@ export function App() {
         <button type="submit" disabled={!step || !connected || busy || done}>
           계속
         </button>
+        {step?.next && <p id="next">{step.next}</p>}
       </form>
       <p id="status" role="status" aria-live="polite">
         {status}

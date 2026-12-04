@@ -5,7 +5,7 @@
 
 ## 결정하고 싶은 것
 
-사용자가 Codex Desktop 또는 Claude Code Desktop에서 AI와 대화할 때, 질문과 선택지, 무드보드, 화면 시안을 **대화 안에서 직접 조작**하도록 한다. 대화에 HTML 코드를 텍스트로 출력하는 것이 아니라, Desktop이 제공하는 UI 표시 영역에 HTML 기반 인터페이스를 렌더링해야 한다.
+사용자가 ChatGPT 앱의 Codex 또는 Claude Code Desktop에서 AI와 대화할 때, 질문과 선택지, 무드보드, 화면 시안을 **대화 안에서 직접 조작**하도록 한다. 대화에 HTML 코드를 텍스트로 출력하는 것이 아니라, Desktop이 제공하는 UI 표시 영역에 HTML 기반 인터페이스를 렌더링해야 한다.
 
 **구현 후보는 MCP Apps의 도구 결과 위젯이다.** 스킬이 MCP 도구를 호출하면 Desktop 호스트가 해당 도구에 연결된 UI를 대화 영역의 카드로 표시하고, 사용자의 선택을 MCP 도구에 전달하는 구조다. 단, 아래에서 설명하듯 두 코딩 Desktop에서 실제로 지원하는지는 아직 검증되지 않았다. 따라서 이것은 확정된 호환성 주장이 아니라 우선 검증할 구체적인 설계다.
 
@@ -16,7 +16,7 @@
 - **Codex 내장 브라우저**: OpenAI는 [대화 옆 내장 브라우저에 사이트를 띄우고 화면 요소에 주석을 달아 피드백하는 사용 사례](https://developers.openai.com/blog/how-i-stay-in-the-flow-with-ultrafast)를 소개한다. 화면 시안과 영역 피드백에 적합한 구체적인 Desktop 표면이다. 이 자료는 임의 로컬 페이지의 자동 개방이나 모든 배포 환경을 보장하지 않는다.
 - **Claude Code Desktop Browser pane**: [공식 Desktop 문서](https://code.claude.com/docs/en/desktop#preview-your-app)에 따르면 로컬 세션에서 개발 서버를 열어 실행 중인 웹 앱을 직접 조작할 수 있다. 채팅의 HTML 파일 경로도 열 수 있으며, SSH/WSL에는 별도 제한이 있다. [Anthropic의 데모](https://www.youtube.com/watch?v=UCD7Hnx_THQ)는 미리보기 요소를 선택해 피드백하는 경험도 보여준다.
 - **Claude Code 탭의 MCP Apps**: [Claude Code MCP 문서](https://code.claude.com/docs/en/mcp)는 `ui://`와 MCP Apps HTML을 호스트가 렌더링하는 리소스로 구분한다. 실제 Code 탭에서 위젯은 표시되지만 앱에서 서버로 도구 호출이 실패한 [버그 보고](https://github.com/anthropics/claude-code/issues/106708)가 있다. 이는 Code 탭 렌더링의 실제 사례이지만, 모든 버전·설정의 정상 작동을 보증하지는 않는다.
-- **Codex 대화 내 임베딩**: [MCP Apps 표준](https://apps.extensions.modelcontextprotocol.io/api/documents/overview.html)과 [OpenAI UI 가이드](https://developers.openai.com/plugins/build/chatgpt-ui)는 임베디드 HTML 위젯의 구조를 설명하지만, 후자는 ChatGPT를 명시한다. Codex Desktop에 대한 [렌더링 이슈](https://github.com/openai/codex/issues/28912)와 [앱 도구 이슈](https://github.com/openai/codex/issues/55167)는 버전별 제약을 보여준다.
+- **Codex 대화 내 임베딩**: [MCP Apps 표준](https://apps.extensions.modelcontextprotocol.io/api/documents/overview.html)과 [OpenAI UI 가이드](https://developers.openai.com/plugins/build/chatgpt-ui)는 임베디드 HTML 위젯의 구조를 설명하지만, 후자는 ChatGPT를 명시한다. ChatGPT 앱의 Codex에 대한 [렌더링 이슈](https://github.com/openai/codex/issues/28912)와 [앱 도구 이슈](https://github.com/openai/codex/issues/55167)는 버전별 제약을 보여준다.
 
 **권장 설계**: 대화 안의 MCP Apps 임베딩을 목표로 하되, 시각적으로 큰 무드보드·시안은 각 Desktop의 내장 브라우저 패널도 사용한다. 내장 패널에서 여는 페이지 역시 인터랙티브 HTML이다. 호스트가 위젯 또는 내장 패널의 필수 기능을 지원하지 않을 때만 외부 브라우저를 사용한다. Desktop별 위젯 지원과 열기·제출 동작은 아래 표처럼 구분한다.
 
@@ -24,7 +24,7 @@
 
 | Desktop | 사용하려는 UI | 확인 상태 |
 | --- | --- | --- |
-| Codex Desktop | MCP 도구 결과에 연결된 **대화 내 MCP Apps 위젯**. 간단한 질문은 카드, 시안처럼 공간이 많이 필요하면 호스트가 허용하는 확장 화면을 요청한다. | Codex Desktop에서 임의 MCP Apps의 렌더링과 상호작용을 공식 문서만으로 확정하지 못했다. [렌더링 관련 이슈](https://github.com/openai/codex/issues/28912)와 [앱 제공 도구 관련 이슈](https://github.com/openai/codex/issues/55167)가 있어 대상 버전에서 실험이 필요하다. 이슈는 모든 버전의 현재 지원 상태를 뜻하지 않는다. |
+| ChatGPT 앱의 Codex | MCP 도구 결과에 연결된 **대화 내 MCP Apps 위젯**. 간단한 질문은 카드, 시안처럼 공간이 많이 필요하면 호스트가 허용하는 확장 화면을 요청한다. | ChatGPT 앱의 Codex에서 임의 MCP Apps의 렌더링과 상호작용을 공식 문서만으로 확정하지 못했다. [렌더링 관련 이슈](https://github.com/openai/codex/issues/28912)와 [앱 제공 도구 관련 이슈](https://github.com/openai/codex/issues/55167)가 있어 대상 버전에서 실험이 필요하다. 이슈는 모든 버전의 현재 지원 상태를 뜻하지 않는다. |
 | Claude Code Desktop | 동일하게 **대화 내 MCP Apps 위젯**을 우선 시도한다. | Claude Code 탭에서 위젯이 표시된 [사례](https://github.com/anthropics/claude-code/issues/106708)가 있으나 같은 보고에서 서버 도구 호출 오류도 제기됐다. 대상 버전에서 표시와 제출을 함께 검증한다. |
 
 [MCP Apps 표준](https://apps.extensions.modelcontextprotocol.io/api/documents/overview.html)은 호스트가 UI 리소스를 iframe으로 렌더링하고 UI와 도구가 통신하는 방식을 정의한다. OpenAI의 [UI 가이드](https://developers.openai.com/plugins/build/chatgpt-ui)는 ChatGPT의 MCP Apps UI를 설명한다. 어느 문서도 여기서 요구하는 두 Desktop의 모든 기능을 보장하지는 않는다.
@@ -43,18 +43,20 @@ UI는 공통 MCP Apps 브리지부터 사용한다. 특정 호스트 전용 API,
 
 | 단계 | 사용할 화면 | 사용자에게 보여줄 UI와 행동 |
 | --- | --- | --- |
+| 앱 설치 안내 | **웹 채팅의 대화 메시지** | Codex·Claude Code 밖에서 시작한 사용자에게 두 앱의 설치·요금제·로그인과 시작할 때 붙여 넣을 글을 한 메시지로 안내한다. 안내문은 `DESKTOP.md`가 정한다. |
 | 시작·환경 준비 | **대화와 필요한 경우 Desktop 내장 브라우저** | AI가 기준에 따라 시작 환경을 준비하고 결과를 알린다. 브라우저 로그인과 사용자가 직접 해야 하는 권한만 안내한다. |
 | 대상 | **대화 내 MCP Apps 위젯** | 용도를 선택하고 대상을 입력한다. AI가 대상 설명을 제안해 확인받는다. |
-| 문제 | **대화 내 MCP Apps 위젯** | 질문과 입력 예시를 보고 작성·제출한다. |
-| 핵심 기능 | **대화 내 MCP Apps 위젯** | 유사 서비스 조사 서브스킬이 찾은 확인된 사례의 링크·짧은 설명과 입력 예시를 참고해 해결 방법을 작성·제출한다. |
+| 문제와 핵심 기능 | **대화 내 MCP Apps 위젯** | 문제 입력란, 최대 세 개의 핵심 기능 입력란, 선택 입력인 자유 설명을 한 카드에서 작성·제출한다. 유사 서비스 조사 서브스킬이 찾은 확인된 사례의 링크·짧은 설명과 입력 예시를 참고한다. |
+| 이름·서비스 형태 | **대화 내 MCP Apps 위젯** | 추천 이름이 채워진 입력란과 설명이 있는 선택 카드를 수정·선택한다. |
 | 무드보드 | **Desktop 내장 브라우저의 인터랙티브 HTML** | 최대 6개 이미지 카드와 AI의 추천·이유를 보고 분위기를 선택하거나 텍스트·이미지로 피드백한다. |
 | 기본 화면 요소 | **Desktop 내장 브라우저의 인터랙티브 HTML** | 버튼·입력창 등의 시각적 예시를 확인하거나 피드백한다. |
-| 이름·서비스 형태 | **대화 내 MCP Apps 위젯** | 추천 이름이 채워진 입력란과 설명이 있는 선택 카드를 수정·선택한다. |
 | 운영자 정보(선택) | **대화 내 MCP Apps 위젯** | 용도가 공개 서비스일 때만 요약 직전에 표시. 전화번호·이메일·주소·사업자 정보를 선택으로 입력하거나 비워 둔다. |
-| 전체 기획 확인 | **대화 내 MCP Apps 위젯** | 대상·문제·기능·디자인·이름·형태 요약을 확인하거나 항목을 수정한다. 공개 서비스는 운영자 정보도 함께 보이고 수정할 수 있다. 요약 필드가 9개에서 최대 13개가 되므로 `flow.ts`의 카드당 필드 수·답변 항목 수 한도를 10에서 30(`maxFields`)으로 올렸다. |
+| 전체 기획 확인 | **대화 내 MCP Apps 위젯** | 대상·문제·기능·자유 설명·이름·형태·디자인 요약을 확인하거나 항목을 수정한다. 공개 서비스는 운영자 정보도 함께 보이고 수정할 수 있다. 요약 필드가 10개에서 최대 14개가 되므로 `flow.ts`의 카드당 필드 수·답변 항목 수 한도를 10에서 30(`maxFields`)으로 올렸다. |
 | 기능별 시안 | **Desktop 내장 브라우저의 인터랙티브 HTML** | 최대 3개 시안을 비교·선택하거나 특정 영역을 지정해 피드백한다. |
 | 프로젝트 준비 | **대화와 필요한 경우 Desktop 내장 브라우저** | AI가 [프로젝트 생성 단일 기준](PROJECT_CREATION.md)에 따라 준비하고 결과나 실패한 단계를 알린다. 로그인과 사용자가 직접 해야 하는 권한만 안내한다. |
 | 새 작업 | **대화 내 MCP Apps 위젯** | 조사 서브스킬이 찾은 사례 링크·설명과 이를 참고한 추천안을 보고, 읽기 쉬운 작업 초안을 검토·수정·저장한다. |
+
+입력 카드는 `계속` 버튼 아래에 다음 단계를 알리는 짧은 한 문장(`show_step`의 `next`)을 보여준다.
 
 MCP Apps 위젯은 채팅의 일반 텍스트 출력이 아니라 호스트가 도구 결과에 임베딩하는 HTML이다. 위젯에서 필수 제출 기능이 동작하지 않는 Desktop은 해당 단계도 내장 브라우저 HTML로 처리한다. 내장 브라우저를 사용할 수 없으면 외부 브라우저를 사용한다.
 

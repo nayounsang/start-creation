@@ -14,6 +14,7 @@ export type Step = {
   title: string;
   description: string;
   colors?: string[];
+  next?: string;
   fields: Field[];
 };
 export type StageProps = {
