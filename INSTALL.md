@@ -2,16 +2,66 @@
 
 이 문서는 사용자의 AI(Codex 또는 Claude Code Desktop)가 읽고 설치합니다. 사용자가 설치를 요청했을 때만 진행하고, 바꾼 내용은 마지막에 알립니다. 위에서 아래로 실행하고, 각 단계의 확인이 통과해야 다음으로 넘어갑니다. 설정 파일은 이 문서의 명령으로만 고칩니다. 파일 전체를 다시 쓰거나 다른 서버 항목을 지우지 않습니다.
 
-1~7단계는 macOS 기준입니다. Windows는 맨 아래 "Windows" 절의 같은 번호 단계를 대신 따릅니다. 사용하는 앱의 항목만 등록하고, 둘 다 쓰면 둘 다 등록합니다.
+1~7단계는 macOS 기준입니다. 1단계는 프로젝트와 상관없이 처음에 필요한 기반 도구이고, `start-creation` 스킬이 시작할 때 같은 확인을 다시 합니다. Windows는 맨 아래 "Windows" 절의 같은 번호 단계를 대신 따릅니다. 사용하는 앱의 항목만 등록하고, 둘 다 쓰면 둘 다 등록합니다.
 
-## 1. 준비 확인
+## 1. 기반 도구
+
+프로젝트와 상관없이 처음에 필요한 도구입니다. 확인해서 없는 것만 설치합니다. `start-creation` 스킬도 시작할 때 이 확인을 다시 하고, 빠진 것이 있으면 여기 방법으로 설치합니다. Node는 2단계, pnpm은 3단계, `codex`는 4단계에서 다룹니다. 로그인은 하지 않습니다. 로그인은 프로젝트를 만들 때 `create-project`가 합니다.
+
+먼저 Homebrew를 확인합니다. Homebrew가 없는 Mac에서 `git --version`이나 `python3 --version`을 먼저 실행하면 Xcode 명령줄 도구 설치 창이 갑자기 뜰 수 있으므로, Homebrew가 있다고 확인된 뒤에만 나머지를 확인합니다.
 
 ```sh
-git --version
-source ~/.nvm/nvm.sh && nvm --version
+BREW=$(command -v brew || ls /opt/homebrew/bin/brew /usr/local/bin/brew 2>/dev/null | head -1)
+echo "${BREW:-brew 없음}"
 ```
 
-git이나 nvm이 없으면 먼저 설치합니다. nvm은 [공식 안내](https://github.com/nvm-sh/nvm)를 따릅니다.
+없으면 아래 "Homebrew가 없을 때"를 따릅니다. 있으면 다음을 확인합니다.
+
+```sh
+eval "$("$BREW" shellenv)"
+git --version
+source ~/.nvm/nvm.sh && nvm --version
+python3 --version
+gh --version
+betterleaks --version
+osv-scanner --version
+```
+
+| 도구 | 없으면 |
+| --- | --- |
+| git | `brew install git` |
+| nvm | [공식 안내](https://github.com/nvm-sh/nvm)를 따릅니다. |
+| Python 3 | `brew install python` |
+| gh | `brew install gh` (로그인은 하지 않습니다) |
+| Betterleaks | `brew install betterleaks` |
+| OSV-Scanner | `brew install osv-scanner` |
+
+설치가 하나라도 필요하면 설치하기 전에 아래 메시지를 한 번 보냅니다. `{허용 버튼 이름}`은 지금 화면에 보이는 이름으로 바꿉니다. 모두 있으면 아무 말도 하지 않습니다. 설치한 뒤에는 위 확인을 다시 실행해 모두 통과해야 다음 단계로 넘어갑니다.
+
+````markdown
+필요한 프로그램을 설치할게요. 몇 분 걸려요.
+
+1. 컴퓨터가 허용을 물으면 '{허용 버튼 이름}' 버튼을 눌러 주세요.
+2. 컴퓨터 암호를 물으면 직접 입력해 주세요. 저는 암호를 볼 수 없어요.
+````
+
+### Homebrew가 없을 때
+
+공식 설치 스크립트는 컴퓨터 암호를 묻습니다. AI의 셸에는 입력창이 없어 끝낼 수 없을 수 있으므로, 사용자의 터미널에서 설치하게 합니다. 아래 메시지를 보내고 사용자의 답을 기다립니다. `{터미널 여는 안내}`와 `{붙여넣기 키}`는 `skills/create-project/SETUP.md`의 "Pick the terminal wording" 표에서 사용 중인 앱의 macOS 행을 씁니다. 저장소를 아직 받기 전이면 `https://github.com/nayounsang/start-creation/blob/main/skills/create-project/SETUP.md`를 읽습니다. 사용자가 답하면 `BREW`를 다시 구하고 확인한 뒤, 위 표대로 나머지를 설치합니다. 이 컴퓨터에는 Homebrew가 이미 있어 이 흐름은 깨끗한 Mac에서 시험하지 못했습니다.
+
+````markdown
+프로그램을 설치하는 도구(Homebrew)가 먼저 필요해요. 설치에는 '터미널'이 필요해요. 터미널은 글자만 나오는 창이에요.
+
+1. {터미널 여는 안내}
+2. 아래 한 줄을 복사해서 터미널에 붙여 넣고({붙여넣기 키}) Enter를 눌러 주세요.
+   ```
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+   ```
+3. 컴퓨터 암호를 물으면 직접 입력하고 Enter를 눌러 주세요. 입력해도 화면에 아무것도 안 보이는 게 맞아요.
+4. 설치가 끝날 때까지 몇 분 기다려 주세요.
+
+끝나면 "다 했어요"라고 알려 주세요.
+````
 
 ## 2. 코드 받기와 빌드
 
@@ -45,6 +95,17 @@ echo "$NODE"; echo "$SERVER"
 ```
 
 확인: 각각 한 줄이고, 첫 줄이 `.nvmrc`의 Node(26.x) 경로여야 합니다.
+
+pnpm도 여기서 준비합니다. Node 26에는 corepack이 들어 있지 않아 먼저 설치합니다. pnpm 버전은 각 프로젝트의 `packageManager`가 정하고, corepack이 그 버전을 받습니다.
+
+```sh
+cd ~/.start-creation/app && source ~/.nvm/nvm.sh && nvm use >/dev/null
+npm install -g corepack
+corepack enable
+pnpm --version
+```
+
+확인: `pnpm --version`이 버전을 출력해야 합니다.
 
 ## 4. 서버 등록
 
@@ -106,7 +167,7 @@ done
 
 ## 6. UI UX Pro Max
 
-화면 시안을 만들 때 참고하는 스킬입니다. 검색 스크립트에 Python 3이 필요합니다(`python3 --version`). 없으면 직접 설치하지 말고 사용자에게 설치를 요청한 뒤 이어갑니다.
+화면 시안을 만들 때 참고하는 스킬입니다. 검색 스크립트에 Python 3이 필요합니다(`python3 --version`). 1단계에서 설치합니다. 없으면 1단계로 돌아갑니다.
 
 공식 설치기는 이 스킬 외에 부속 스킬 6개(design, brand, slides 등)를 함께 설치하고, `--global`은 `~/.agents/skills`에 씁니다. 이 경로는 사용자의 개인 스킬 모음으로 이어진 링크일 수 있으므로 `--global`을 쓰지 않습니다. 설치기는 `~/.start-creation/vendor` 안에서만 실행하고, 필요한 `ui-ux-pro-max` 폴더만 연결합니다.
 
@@ -176,14 +237,21 @@ Claude Desktop은 `claude_desktop_config.json`의 `mcpServers`에서 `start-crea
 
 PowerShell에서 실행합니다. 번호는 위 단계와 같고, 이 절의 단계가 위 단계를 대신합니다. 이 절의 명령은 macOS에서 실행해 검증하지 못했습니다. 각 단계의 확인이 실패하면 원인을 찾아 고치고, 다른 방법으로 바꾸지 않습니다. nvm-windows는 `.nvmrc`를 읽지 않고 `nvm use`가 관리자 권한을 요구할 수 있으므로, 아래는 `nvm use` 없이 Node 경로를 직접 씁니다.
 
-### W1. 준비 확인
+### W1. 기반 도구
 
 ```powershell
+winget --version
 git --version
 nvm version
+py -3 --version
+gh --version
+betterleaks --version
+osv-scanner --version
 ```
 
-없으면 `winget install Git.Git`, `winget install CoreyButler.NVMforWindows`로 설치한 뒤 새 PowerShell 창에서 다시 확인합니다.
+없으면 `winget install Git.Git`, `winget install CoreyButler.NVMforWindows`, `winget install Python.Python.3.12`, `winget install GitHub.cli`로 설치합니다. Betterleaks와 OSV-Scanner는 `winget search 이름`으로 ID를 확인해 설치하고, 없으면 각 공식 릴리스 안내를 따릅니다. 이 두 도구의 ID는 확인하지 못했습니다. 설치한 뒤 새 PowerShell 창에서 다시 확인합니다. 로그인은 하지 않습니다.
+
+설치가 하나라도 필요하면 설치하기 전에 1단계의 첫 번째 메시지를 한 번 보냅니다. Windows에는 Homebrew가 없으므로 두 번째 메시지는 쓰지 않습니다.
 
 ### W2. 코드 받기와 빌드
 
@@ -213,6 +281,14 @@ $NODE; $SERVER
 ```
 
 확인: 두 경로가 모두 존재해야 합니다(`Test-Path`).
+
+pnpm도 여기서 준비합니다(W2에서 `$env:Path`에 Node 폴더를 넣은 같은 창에서 실행합니다).
+
+```powershell
+npm install -g corepack
+corepack enable
+pnpm --version
+```
 
 ### W4. 서버 등록
 
