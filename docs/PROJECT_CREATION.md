@@ -128,15 +128,15 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 
 ### 시작 환경 준비
 
-프로젝트를 만들기 직전, 확정 기획을 읽은 뒤 한 번에 처리한다. 이 준비는 프로젝트 생성과 분리된 별도 흐름이며 `create-project` 스킬의 `SETUP.md`가 절차를 정한다. AI가 설치하고 사용자에게는 가입·로그인·권한 화면 조작만 안내한다. 안내는 대화 세 번(설치와 가입, 로그인, 결과)으로 끝내고, 각 안내는 한 메시지에 서비스별 제목과 번호 목록으로 모아 보낸다. 시작 때 사용자에게 연결할 계정과 용도를 한 번 알리고, 로그인은 프로젝트를 만들고 작업하는 동안 필요한 설정이며 지금 하지 않아도 필요할 때 다시 요청드릴 수 있다고 안내한다. 건너뛸 수 있는 것은 로그인뿐이고 설치는 건너뛰지 않는다. 로그인은 입력 터미널이 있어야 되는 도구가 있어(Supabase) 사용 중인 앱(Codex·Claude Code)의 터미널을 열게 하고 AI가 정한 한 줄을 붙여 넣게 안내한다. 이것이 사용자에게 명령을 맡기지 않는다는 원칙의 유일한 예외다. 이 안내 문구는 `SETUP.md`의 P1~P3 메시지를 따른다. 다시 요청하는 시점이나 방식을 약속하지 않는다. 끝나면 AI가 `--version`과 로그인 상태 명령으로 확인한다. macOS는 Homebrew, Windows는 winget을 기본 설치 경로로 쓰고, 정확한 명령은 각 공식 안내에서 확인한다. 이미 설치·로그인되어 있으면 건너뛴다.
+프로젝트와 상관없는 기반 도구(Git, nvm과 Node, pnpm, Python 3, gh, Betterleaks, OSV-Scanner)는 `INSTALL.md` 1~3단계가 처음에 설치하고 스킬을 시작할 때 다시 확인한다. 아래는 프로젝트를 만들기 직전, 확정 기획을 읽은 뒤 한 번에 처리한다. 기반 도구는 `--version`으로 확인만 하고 없는 것만 설치한다. 이 준비는 프로젝트 생성과 분리된 별도 흐름이며 `create-project` 스킬의 `SETUP.md`가 절차를 정한다. AI가 설치하고 사용자에게는 가입·로그인·권한 화면 조작만 안내한다. 안내는 대화 세 번(설치와 가입, 로그인, 결과)으로 끝내고, 각 안내는 한 메시지에 서비스별 제목과 번호 목록으로 모아 보낸다. 시작 때 사용자에게 연결할 계정과 용도를 한 번 알리고, 로그인은 프로젝트를 만들고 작업하는 동안 필요한 설정이며 지금 하지 않아도 필요할 때 다시 요청드릴 수 있다고 안내한다. 건너뛸 수 있는 것은 로그인뿐이고 설치는 건너뛰지 않는다. 로그인은 입력 터미널이 있어야 되는 도구가 있어(GitHub, 서버가 필요하면 Supabase, 모바일이면 Expo) 사용 중인 앱(Codex·Claude Code)의 터미널을 열게 하고 AI가 정한 한 줄을 붙여 넣게 안내한다. 이것이 사용자에게 명령을 맡기지 않는다는 원칙의 유일한 예외다. 이 안내 문구는 `SETUP.md`의 P1~P3 메시지를 따른다. 다시 요청하는 시점이나 방식을 약속하지 않는다. 끝나면 AI가 `--version`과 로그인 상태 명령으로 확인한다. macOS는 Homebrew, Windows는 winget을 기본 설치 경로로 쓰고, 정확한 명령은 각 공식 안내에서 확인한다. 이미 설치·로그인되어 있으면 건너뛴다.
 
 **항상 필요한 것**
 
 | 구분 | 항목 |
 | --- | --- |
-| 런타임 | Git(Windows는 Git for Windows와 Git Bash), nvm(Windows는 nvm-windows)과 예제 `.nvmrc`의 Node, corepack으로 고정한 pnpm, Python 3(ui-ux-pro-max 스크립트에 필요). 새 언어를 쓰는 스킬이나 도구를 추가하면 그 런타임도 함께 설치한다. |
-| 계정 | GitHub 가입 후 `gh` 설치와 `gh auth login`(repo·workflow 권한), Supabase 가입 후 Supabase CLI 설치와 `supabase login`. git user.name·user.email도 설정한다. |
-| 검사 도구 | Betterleaks, OSV-Scanner(`pnpm verify`와 Lefthook이 실행한다), Docker 런타임(로컬 Supabase) |
+| 런타임 (시작 때 설치) | Git(Windows는 Git for Windows와 Git Bash), nvm(Windows는 nvm-windows)과 예제 `.nvmrc`의 Node, corepack으로 고정한 pnpm(Node 26에는 corepack이 없어 `npm install -g corepack`과 `corepack enable`을 먼저 한다), Python 3(ui-ux-pro-max 스크립트에 필요). 새 언어를 쓰는 스킬이나 도구를 추가하면 그 런타임도 함께 설치한다. |
+| 계정 | GitHub 가입 후 `gh auth login`(repo·workflow 권한). `gh` 설치는 시작 때 한다. git user.name·user.email도 GitHub 계정에서 읽어 설정한다. |
+| 검사 도구 (시작 때 설치) | Betterleaks, OSV-Scanner(`pnpm verify`와 Lefthook이 실행한다) |
 | 스킬 연결 | `.claude/skills/`는 `.agents/skills/`를 가리키는 심볼릭 링크다. Windows에서 링크가 만들어지지 않아 일반 파일로 내려받아지면, 사용자에게 개발자 모드를 요구하지 않고 `.claude/skills/{스킬}`을 `.agents/skills/{스킬}` 원본의 복사본으로 바꾼다. 스킬을 추가하거나 갱신할 때도 같은 복사를 다시 한다. Codex는 `.agents/skills/`를 직접 읽는다. |
 
 **형태별로 필요한 것**
@@ -151,7 +151,7 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 
 | 조건 | 항목 |
 | --- | --- |
-| 서버가 필요함 | Supabase 공식 플러그인·MCP(대상 프로젝트로 제한), `supabase`·`supabase-postgres-best-practices` 스킬, 원격 Supabase 프로젝트 생성·연결(비용을 알리고 확인받은 뒤) |
+| 서버가 필요함 | Supabase 가입 후 Supabase CLI 설치와 `supabase login`, Docker 런타임(로컬 Supabase), Supabase 공식 플러그인·MCP(대상 프로젝트로 제한), `supabase`·`supabase-postgres-best-practices` 스킬, 원격 Supabase 프로젝트 생성·연결(비용을 알리고 확인받은 뒤) |
 | 공개 서비스 | 웹 SEO 스킬(seo-audit, schema, ai-seo, site-architecture, copywriting), 모바일 aso 스킬, privacy-and-legal, 가입 CAPTCHA 제공자 |
 | 기능별 | 위 기능별 스킬 표. 해당 기능을 구현할 때 계정과 키를 연결한다. |
 | 비용 발생 | cost-guard 스킬과 `docs/agent/costs.md` |

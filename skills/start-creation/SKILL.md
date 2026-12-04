@@ -5,6 +5,12 @@ description: Run the start-creation planning flow in Codex or Claude Code Deskto
 
 # Start creation planning
 
+## Check the base tools first
+
+Before step 1, check the base tools, silently. Run the checks of `~/.start-creation/INSTALL.md` section 1 (Windows: W1) in one shell command, then the `pnpm --version` check of section 3. Skip `codex`: the app does not need it after the install. If every check passes, say nothing about it and go on to step 1.
+
+For each tool that fails, install it with the method in that section. Send the install message of that section first, once. On a Mac without Homebrew, send the Homebrew message of that section and wait for the user's reply before anything else. Run the checks again after installing and go on only when all pass. Never ask the user to install anything, except that one terminal step.
+
 Run the planning flow through `start-creation` MCP tools. Explain that the project is created right after the plan is confirmed. Generate a new UUID per new idea; preserve it in the conversation. To resume, use the existing ID and `read_flow`. After each submitted screen, call `read_flow` and advance to the next stage. Trust the user's answer: lightly clarify or organize it internally without asking them to approve it again. Show exactly one card per stage; repeat a stage only when the user explicitly requests a change or provides feedback requiring a revised proposal. Never call `audience_confirm` or `features_confirm`.
 
 Follow this order. Every `show_step` and `open_browser_step` call carries `next`: one short sentence that tells the user which step comes after this one. Use exactly the sentence given for the stage.

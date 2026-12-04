@@ -16,7 +16,7 @@ Setup is three conversation turns: P1, P2, P3. Each P is one turn and one messag
 
 ## Build the list first
 
-Read the plan and PROJECT_CREATION.md's "시작 환경 준비" tables. GitHub is always on the list. Supabase only if the plan needs a server. Expo only for mobile. Do not copy the tables here. A service that is not on the list gets no line in P1, no section in P2 and no line in P3.
+Read the plan and PROJECT_CREATION.md's "시작 환경 준비" tables. GitHub is always on the list. Supabase only if the plan needs a server. Expo only for mobile. Do not copy the tables here. A service that is not on the list gets no line in P1, no section in P2 and no line in P3. Git, Node, pnpm, Python 3, `gh`, Betterleaks and OSV-Scanner are already installed at the start (`INSTALL.md` section 1). Check them with `--version` and install only what is missing. The other installs of the plan (the Supabase CLI and Docker for a server, the Expo tools for mobile, the Playwright browsers for web and desktop) belong to P1.
 
 ## Pick the terminal wording
 
