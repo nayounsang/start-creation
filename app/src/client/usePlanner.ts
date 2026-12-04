@@ -48,12 +48,15 @@ export function usePlanner() {
         return;
       }
     }
-    if (step.stage === "features" && !Object.keys(answers).length) {
-      setStatus("해결 방법을 하나 이상 입력해 주세요.");
-      return;
-    }
     if (step.fields.some((f) => f.required !== false && !answers[f.id])) {
       setStatus("필수 항목을 입력해 주세요.");
+      return;
+    }
+    if (
+      step.stage === "features" &&
+      !["feature_1", "feature_2", "feature_3"].some((id) => answers[id])
+    ) {
+      setStatus("핵심 기능을 하나 이상 적어 주세요.");
       return;
     }
     setBusy(true);

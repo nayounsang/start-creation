@@ -9,7 +9,7 @@ import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 
-const stages = ['audience', 'audience_confirm', 'problem', 'features', 'features_confirm', 'mood', 'elements', 'identity', 'operator', 'summary'];
+const stages = ['audience', 'audience_confirm', 'features', 'features_confirm', 'identity', 'mood', 'elements', 'operator', 'summary'];
 const maxFields = 30;
 const session = z.uuid();
 const field = z.object({ id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), label: z.string().min(1).max(200), kind: z.enum(['text', 'textarea', 'choice']), placeholder: z.string().max(300).optional(), value: z.string().max(2000).optional(), required: z.boolean().optional(), options: z.array(z.object({ value: z.string().min(1).max(200), label: z.string().min(1).max(300), photo: z.enum(['cafe', 'beach', 'minimal', 'sunlight', 'city', 'forest']).optional(), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).length(3).optional() })).max(6).optional() }).refine(f => f.kind !== 'choice' || (f.options?.length > 0 && new Set(f.options.map(o => o.value)).size === f.options.length));
@@ -46,9 +46,12 @@ async function save(session_id, stage, answers, image, design) {
 }
 const answerRecord = z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), z.string().trim().min(1).max(2000)).refine(v => Object.keys(v).length <= maxFields);
 const answersSchema = answerRecord.refine(v => Object.keys(v).length > 0);
-const stepSchema = z.object({ session_id: session, stage: z.enum(stages), title: z.string().min(1).max(200), description: z.string().max(4000), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).length(3).optional(), fields: z.array(field).min(1).max(maxFields).refine(fs => new Set(fs.map(f => f.id)).size === fs.length) });
+const stepSchema = z.object({ session_id: session, stage: z.enum(stages), title: z.string().min(1).max(200), description: z.string().max(4000), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).length(3).optional(), next: z.string().max(200).optional(), fields: z.array(field).min(1).max(maxFields).refine(fs => new Set(fs.map(f => f.id)).size === fs.length) });
 const pages = new Map();
 let http;
+const OPEN_NEXT = "NEXT, in this same turn: (1) Open the URL above in the host's in-app browser yourself. Showing the link in the chat is not enough. (2) Call wait_browser_step with this exact URL and call it again each time it returns pending. Do not end your turn until it returns submitted. Details: start-creation skill, Browser steps.";
+const PENDING_NEXT = 'Call wait_browser_step again now with the same url. Do not end your turn and do not ask the user to tell you when they are done.';
+
 async function browserPage(step) {
   if (!http) {
     http = createServer(async (req, res) => {
@@ -121,13 +124,13 @@ export function registerFlow(server) {
     const path = join(designDir, session_id); await mkdir(path, { recursive: true, mode: 0o700 });
     return { content: [{ type: 'text', text: JSON.stringify({ path, build: `${process.execPath} ${fileURLToPath(new URL('../../dist/tools/scripts/build-design.js', import.meta.url))} ${session_id}` }) }] };
   });
-  server.registerTool('open_browser_step', { description: 'Prepare a private local browser page for moodboard or element feedback. Open the returned URL in the Desktop browser and wait for submission.', inputSchema: stepSchema.refine(step => ['mood', 'elements'].includes(step.stage)) }, async step => ({ content: [{ type: 'text', text: await browserPage(step) }] }));
-  server.registerTool('wait_browser_step', { description: 'Wait up to 20 seconds for a browser submission; repeat while pending.', inputSchema: z.object({ url: z.string().url() }) }, async ({ url }) => {
+  server.registerTool('open_browser_step', { description: "Prepare a private local page for the mood or elements step. After this call you must open the returned URL in the host's in-app browser yourself (see the start-creation skill, Browser steps), then call wait_browser_step with that URL until it returns submitted. Do not only show the link. Do not end your turn before the submission.", inputSchema: stepSchema.refine(step => ['mood', 'elements'].includes(step.stage)) }, async step => ({ content: [{ type: 'text', text: await browserPage(step) }, { type: 'text', text: OPEN_NEXT }] }));
+  server.registerTool('wait_browser_step', { description: "Wait up to 20 seconds for the user's browser submission. While it returns pending, call it again immediately with the same url. Never end your turn while waiting.", inputSchema: z.object({ url: z.string().url() }) }, async ({ url }) => {
     const token = new URL(url).pathname.split('/')[1], entry = pages.get(token);
     if (!entry || new URL(url).origin !== `http://127.0.0.1:${http?.address()?.port}`) throw new Error('화면을 찾을 수 없습니다.');
     const end = Date.now() + 20000;
     while (!entry.done && Date.now() < end) await new Promise(resolve => setTimeout(resolve, 250));
-    return { content: [{ type: 'text', text: entry.done ? JSON.stringify({ status: 'submitted', session_id: entry.step.session_id, stage: entry.step.stage }) : JSON.stringify({ status: 'pending' }) }] };
+    return { content: [{ type: 'text', text: entry.done ? JSON.stringify({ status: 'submitted', session_id: entry.step.session_id, stage: entry.step.stage, next: 'Call read_flow with this session_id.' }) : JSON.stringify({ status: 'pending', next: PENDING_NEXT }) }] };
   });
   server.registerTool('read_flow', { description: 'Read saved answers and steps requiring reconfirmation for a planning session.', inputSchema: z.object({ session_id: session }) }, async ({ session_id }) => ({ content: [{ type: 'text', text: JSON.stringify(await read(session_id)) }] }));
   registerAppResource(server, 'flow', uri, { mimeType: RESOURCE_MIME_TYPE }, async () => ({ contents: [{ uri, mimeType: RESOURCE_MIME_TYPE, text: await readFile(new URL('../../dist/client/flow.html', import.meta.url), 'utf8') }] }));

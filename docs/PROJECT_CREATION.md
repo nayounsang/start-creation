@@ -116,7 +116,7 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 
 ### 디자인 시스템 적용
 
-확정 기획의 대상·문제·기능·무드·색·시안 경로를 입력해 ui-ux-pro-max의 `--design-system --persist` 흐름으로 `design-system/{제품}/MASTER.md`를 만든다. MASTER.md에는 원시 값인 primitive, 의미별 semantic, 컴포넌트별 component 토큰과 컴포넌트 상태·변형을 정리한다. 이는 승인된 디자인 규칙의 원본이다.
+`design-system/{제품}/MASTER.md`는 승인된 `design_path` 시안이 실제로 쓰는 값을 옮겨 적은 기록이다. 모든 값은 시안과 확정 기획에서 가져온다. ui-ux-pro-max는 기획 단계에서 시안을 만들 때 이미 사용했으므로 생성 단계에서 `--persist` 생성기를 다시 실행하지 않는다. 범용 팔레트가 승인된 시안과 어긋나기 때문이다. 섹션은 출처, 원시 값인 primitive 토큰, 의미별 semantic 토큰, 컴포넌트별 component 토큰과 상태·변형, 타이포그래피, 접근성 순서로 고정해 프로젝트마다 같은 모양이 되게 한다. 시안에 없는 상태는 semantic 토큰에서 유도하고 '유도'로 표시한다. 이는 승인된 디자인 규칙의 원본이다.
 
 웹과 Electron 렌더러는 [shadcn/ui](https://ui.shadcn.com/docs/installation/vite)의 Base UI 구성으로 시작한다. shadcn CLI로 실제 쓰는 컴포넌트 소스를 프로젝트에 추가하고, Base UI가 접근성 동작을 맡으며 Tailwind CSS 4와 CSS 변수로 제품 디자인을 입힌다. Base UI는 스타일을 강제하지 않는 접근성 기반 컴포넌트이며 shadcn의 현재 신규 프로젝트 기본 선택이다([Base UI](https://base-ui.com/react/overview/about), [shadcn Base UI 기본값](https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default)). Electron은 Chromium 렌더러가 이 구성을 그대로 쓴다.
 
@@ -128,7 +128,7 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 
 ### 시작 환경 준비
 
-프로젝트를 만들기 직전, 확정 기획을 읽은 뒤 한 번에 처리한다. AI가 설치하고 사용자에게는 가입·로그인·권한 화면 조작만 한 번에 하나씩 안내한다. 끝나면 AI가 `--version`과 로그인 상태 명령으로 확인한다. macOS는 Homebrew, Windows는 winget을 기본 설치 경로로 쓰고, 정확한 명령은 각 공식 안내에서 확인한다. 이미 설치·로그인되어 있으면 건너뛴다.
+프로젝트를 만들기 직전, 확정 기획을 읽은 뒤 한 번에 처리한다. 이 준비는 프로젝트 생성과 분리된 별도 흐름이며 `create-project` 스킬의 `SETUP.md`가 절차를 정한다. AI가 설치하고 사용자에게는 가입·로그인·권한 화면 조작만 안내한다. 안내는 대화 세 번(설치와 가입, 로그인, 결과)으로 끝내고, 각 안내는 한 메시지에 서비스별 제목과 번호 목록으로 모아 보낸다. 시작 때 사용자에게 연결할 계정과 용도를 한 번 알리고, 로그인은 프로젝트를 만들고 작업하는 동안 필요한 설정이며 지금 하지 않아도 필요할 때 다시 요청드릴 수 있다고 안내한다. 건너뛸 수 있는 것은 로그인뿐이고 설치는 건너뛰지 않는다. 로그인은 입력 터미널이 있어야 되는 도구가 있어(Supabase) 사용 중인 앱(Codex·Claude Code)의 터미널을 열게 하고 AI가 정한 한 줄을 붙여 넣게 안내한다. 이것이 사용자에게 명령을 맡기지 않는다는 원칙의 유일한 예외다. 이 안내 문구는 `SETUP.md`의 P1~P3 메시지를 따른다. 다시 요청하는 시점이나 방식을 약속하지 않는다. 끝나면 AI가 `--version`과 로그인 상태 명령으로 확인한다. macOS는 Homebrew, Windows는 winget을 기본 설치 경로로 쓰고, 정확한 명령은 각 공식 안내에서 확인한다. 이미 설치·로그인되어 있으면 건너뛴다.
 
 **항상 필요한 것**
 
@@ -143,8 +143,8 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 
 | 형태 | 항목 |
 | --- | --- |
-| 웹·데스크톱 (클라이언트가 있는 Nest 포함) | Playwright 브라우저, Playwright MCP, Chrome DevTools MCP 프로젝트 범위 등록(Claude `.mcp.json`, Codex `.codex/config.toml`). 같은 서버는 중복 등록하지 않는다. 데스크톱 실행 확인은 Playwright Electron을 쓴다. |
-| 모바일 | Expo 가입과 `eas login`, Android Studio·에뮬레이터·JDK, Maestro CLI. macOS는 Xcode와 iOS 시뮬레이터도 설치한다. Windows에서는 iOS 확인을 생략하고 그 사실을 알린다. |
+| 웹·데스크톱 (클라이언트가 있는 Nest 포함) | Playwright 브라우저. Playwright MCP와 Chrome DevTools MCP는 예제의 `.mcp.json`(Claude)과 `.codex/config.toml`(Codex)에 서버 이름 `playwright`, `chrome-devtools`로 들어 있다. 같은 서버는 중복 등록하지 않는다. 데스크톱 실행 확인은 Playwright Electron을 쓴다. |
+| 모바일 | Expo 가입과 `eas login`, Expo 공식 플러그인(Claude Code `claude plugin install expo@claude-plugins-official --scope project`, Codex `codex plugin add expo@openai-curated`), Android Studio·에뮬레이터·JDK, Maestro CLI. Maestro MCP(`maestro mcp`)는 예제의 `.mcp.json`과 `.codex/config.toml`에 `maestro`로 들어 있다. macOS는 Xcode와 iOS 시뮬레이터도 설치한다. Windows에서는 iOS 확인을 생략하고 그 사실을 알린다. |
 | Nest | 클라이언트를 함께 만들면 해당 클라이언트 항목을 모두 적용한다. 테스트에 쓰는 HTTP 클라이언트는 `pnpm`으로 받는다. |
 
 **기획에 따라 판단해 추가하는 것**
@@ -152,7 +152,6 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 | 조건 | 항목 |
 | --- | --- |
 | 서버가 필요함 | Supabase 공식 플러그인·MCP(대상 프로젝트로 제한), `supabase`·`supabase-postgres-best-practices` 스킬, 원격 Supabase 프로젝트 생성·연결(비용을 알리고 확인받은 뒤) |
-| 모바일 | Expo 공식 플러그인, Maestro MCP |
 | 공개 서비스 | 웹 SEO 스킬(seo-audit, schema, ai-seo, site-architecture, copywriting), 모바일 aso 스킬, privacy-and-legal, 가입 CAPTCHA 제공자 |
 | 기능별 | 위 기능별 스킬 표. 해당 기능을 구현할 때 계정과 키를 연결한다. |
 | 비용 발생 | cost-guard 스킬과 `docs/agent/costs.md` |
@@ -168,9 +167,9 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 2. 기획에 맞는 기준 예제를 고른다. 서버 필요 여부와 복잡도도 기능에서 판단한다.
 3. 위 "시작 환경 준비"를 한 번에 처리한다.
 4. 운영체제의 실제 바탕화면(macOS `~/Desktop`, Windows는 OneDrive로 옮겨진 경우를 포함해 `[Environment]::GetFolderPath('Desktop')`) 아래에 새 프로젝트 폴더를 만든다. 기존 폴더는 덮어쓰지 않고 다른 이름을 정해 알린다. GitHub 저장소는 기본 비공개로 만든다.
-5. GitHub에서 해당 예제 경로만 받아(sparse checkout) 프로젝트 시작점으로 쓴다. Nest는 서버 예제를 받고, 확정 형태의 클라이언트 예제를 `apps/{형태}/`에 넣는다. 클라이언트의 스킬·`skills-lock.json`·Lefthook·CI·`.github` 설정은 루트 하나로 합친다.
+5. GitHub에서 해당 예제를 받아 통째로 프로젝트 시작점으로 쓴다. 받기는 `gh`(sparse checkout) 또는 웹 fetch(저장소 아카이브에서 해당 경로만 추출)만 쓰고, 이 컴퓨터의 로컬 사본이나 캐시는 쓰지 않는다. 실패하면 원인(네트워크 권한, `gh` 미설치·미로그인, 차단된 주소)을 찾아 사용자 화면 기준으로 해결 방법을 안내하고 다시 받는다. 이후에는 확정 기획과 승인된 디자인 시스템만 적용하고 예제의 코드·설정·스크립트·규칙·테스트·CI·스킬과 `AGENTS.md` 본문은 그대로 둔다. `AGENTS.md`에는 `product.md`·`MASTER.md`·`tickets/` 참조만 덧붙인다. Nest는 서버 예제를 받고, 확정 형태의 클라이언트 예제를 `apps/{형태}/`에 넣는다. 클라이언트의 스킬·`skills-lock.json`·Lefthook·CI·`.github` 설정은 루트 하나로 합친다.
 6. 프로젝트 이름과 식별자(`package.json`의 name, Expo `app.json`의 name·slug·bundleIdentifier·package, Electron productName)를 확정한 이름으로 바꾼다.
-7. 예제의 `PROJECT_CONTENTS.md`를 읽고, 확정된 단계별 답변으로 제품 문서·기능 티켓과 디자인 시스템을 만든다. 승인된 `design_path` 시안을 `design-system/{제품}/preview/`로 복사하고 `MASTER.md`를 만든다. 기획 세션 파일은 프로젝트의 `.start-creation/state.json`으로 옮긴다. 생성한 내용을 검토한 뒤 이 안내 파일을 새 프로젝트에서 삭제한다.
+7. 예제의 `PROJECT_CONTENTS.md`를 읽고, 확정된 단계별 답변으로 제품 문서·기능 티켓과 디자인 시스템을 만든다. 승인된 `design_path` 시안을 `design-system/{제품}/preview/`로 복사하고, 시안의 값을 옮겨 `MASTER.md`를 만든다. 기획 세션 파일은 내용을 바꾸지 않고 그대로 프로젝트의 `.start-creation/state.json`으로 복사한다. 생성한 내용을 검토한 뒤 이 안내 파일을 새 프로젝트에서 삭제한다.
 8. 예제에 포함된 스킬을 사용한다. "기획에 따라 판단해 추가하는 것"을 AI가 설치·연결한다. 서버와 외부 서비스는 필요한 경우에만 연결하고, 비용과 권한이 생기는 단계는 연결 직전에 공식 정보를 확인한다.
 9. 확정 티켓 순서로 기능을 구현하고, 페르소나가 실제로 보는 흐름과 화면을 만든다.
 10. 정해 둔 검증 명령과 플랫폼 도구를 AI가 직접 실행한다. 실패하면 원인을 수정하고 다시 실행한다. 사용자가 직접 해야 하는 조작이 남을 때만 현재 화면 기준의 정확한 순서를 안내한다.

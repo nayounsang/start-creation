@@ -1,7 +1,7 @@
 node_modules/
 dist/
 coverage/
-turbo/
+.turbo/
 pnpm-lock.yaml
 .agents/skills/**
 .claude/skills/**
