@@ -180,6 +180,61 @@ input[type="file"]::file-selector-button {
   font-size: 0.94rem;
   color: var(--text);
 }
+.add-feature {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px dashed var(--accent);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.add-feature:hover {
+  background: var(--accent-soft);
+}
+.summary-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+.summary-group:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.summary-title {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+.summary-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.progress {
+  max-width: 48rem;
+  height: 6px;
+  margin-bottom: 24px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill {
+    transition: none;
+  }
+}
 .group-hint {
   margin: 4px 0 0;
   color: var(--muted);
@@ -211,33 +266,63 @@ body[data-stage="mood"] fieldset label {
   padding: 12px;
 }
 body[data-stage="mood"] fieldset label input {
-  grid-row: 2;
+  grid-row: 1;
   margin: 0 0 0 2px;
 }
 body[data-stage="mood"] .option-text {
-  grid-row: 2;
+  grid-row: 1;
   font-weight: 650;
 }
-.mood-gallery {
+.mood-board {
   grid-column: 1/-1;
+  grid-row: 2;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
-.mood-gallery > span {
+.mood-photos {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
   min-width: 0;
 }
 .mood-photo {
   display: block;
   width: 100%;
-  aspect-ratio: 4/3;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 16/9;
   object-fit: cover;
   border-radius: 7px;
 }
-.mood-photo + a {
-  display: block;
+.mood-sample {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 7px;
+}
+.mood-sample strong {
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+.mood-sample > span:not(.mood-button) {
+  font-size: 0.95rem;
+}
+.mood-button {
+  margin-top: 8px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.mood-credits {
+  grid-column: 1/-1;
   overflow: hidden;
-  margin-top: 5px;
   font-size: 0.7rem;
   color: var(--muted);
   text-overflow: ellipsis;
@@ -415,8 +500,15 @@ body[data-stage="mood"] .option-text {
   body[data-stage="mood"] fieldset {
     grid-template-columns: 1fr;
   }
+  .mood-board {
+    grid-template-columns: 1fr;
+  }
+  .mood-photos {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+  }
   .mood-photo {
-    aspect-ratio: 16/10;
+    aspect-ratio: 4/3;
   }
   #form > button {
     width: 100%;

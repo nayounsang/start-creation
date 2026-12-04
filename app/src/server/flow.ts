@@ -1,6 +1,6 @@
 import { registerAppTool, registerAppResource, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
 import { z } from 'zod';
-import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
@@ -10,9 +10,10 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 
 const stages = ['audience', 'audience_confirm', 'features', 'features_confirm', 'identity', 'mood', 'elements', 'operator', 'summary'];
+const flowStages = ['audience', 'features', 'identity', 'mood', 'elements', 'operator', 'summary'];
 const maxFields = 30;
 const session = z.uuid();
-const field = z.object({ id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), label: z.string().min(1).max(200), kind: z.enum(['text', 'textarea', 'choice']), placeholder: z.string().max(300).optional(), value: z.string().max(2000).optional(), required: z.boolean().optional(), options: z.array(z.object({ value: z.string().min(1).max(200), label: z.string().min(1).max(300), photo: z.enum(['cafe', 'beach', 'minimal', 'sunlight', 'city', 'forest']).optional(), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).length(3).optional() })).max(6).optional() }).refine(f => f.kind !== 'choice' || (f.options?.length > 0 && new Set(f.options.map(o => o.value)).size === f.options.length));
+const field = z.object({ id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), label: z.string().min(1).max(200), kind: z.enum(['text', 'textarea', 'choice']), placeholder: z.string().max(300).optional(), value: z.string().max(2000).optional(), required: z.boolean().optional(), group: z.string().max(60).optional(), options: z.array(z.object({ value: z.string().min(1).max(200), label: z.string().min(1).max(300), photo: z.enum(['cafe', 'minimal', 'nature', 'blue', 'soft', 'city']).optional(), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).length(3).optional() })).max(6).optional() }).refine(f => f.kind !== 'choice' || (f.options?.length > 0 && new Set(f.options.map(o => o.value)).size === f.options.length));
 function desktopDir() {
   if (process.platform === 'win32') {
     try {
@@ -43,6 +44,13 @@ async function save(session_id, stage, answers, image, design) {
   const path = join(dir, `${session_id}.json`), temp = `${path}.${randomUUID()}.tmp`;
   await writeFile(temp, JSON.stringify(state, null, 2), { mode: 0o600 });
   await rename(temp, path);
+}
+// Rough position of a step in the flow for the progress bar. The operator step exists only for public services.
+async function withProgress(step) {
+  const purpose = (await read(step.session_id)).answers.audience?.purpose;
+  const list = flowStages.filter(key => key !== 'operator' || purpose === 'public');
+  const index = list.indexOf(step.stage);
+  return index < 0 ? step : { ...step, progress: { index: index + 1, total: list.length } };
 }
 const answerRecord = z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), z.string().trim().min(1).max(2000)).refine(v => Object.keys(v).length <= maxFields);
 const answersSchema = answerRecord.refine(v => Object.keys(v).length > 0);
@@ -104,7 +112,7 @@ async function browserPage(step) {
     }
     catch { throw new Error('화면 시안이 없습니다. prepare_design으로 준비하고 시안을 빌드해 주세요.'); }
   }
-  const token = randomBytes(24).toString('hex'); pages.set(token, { step, done: false, preview: designFiles?.['preview.html'], designFiles, revision: randomUUID() });
+  const token = randomBytes(24).toString('hex'); pages.set(token, { step: await withProgress(step), done: false, preview: designFiles?.['preview.html'], designFiles, revision: randomUUID() });
   return `http://127.0.0.1:${http.address().port}/${token}/`;
 }
 export function registerFlow(server) {
@@ -112,7 +120,7 @@ export function registerFlow(server) {
     description: 'Show one planning step. Use read_flow after the user submits.',
     inputSchema: stepSchema,
     _meta: { ui: { resourceUri: uri } },
-  }, async args => ({ content: [{ type: 'text', text: '사용자의 제출을 기다려 주세요.' }], structuredContent: args }));
+  }, async args => ({ content: [{ type: 'text', text: '사용자의 제출을 기다려 주세요.' }], structuredContent: await withProgress(args) }));
   server.registerTool('submit_step', {
     description: 'Save a planning step submitted by the widget.',
     inputSchema: z.object({ session_id: session, stage: z.enum(stages), answers: answerRecord }).refine(({ stage, answers }) => stage === 'operator' || Object.keys(answers).length > 0),
@@ -131,6 +139,18 @@ export function registerFlow(server) {
     const end = Date.now() + 20000;
     while (!entry.done && Date.now() < end) await new Promise(resolve => setTimeout(resolve, 250));
     return { content: [{ type: 'text', text: entry.done ? JSON.stringify({ status: 'submitted', session_id: entry.step.session_id, stage: entry.step.stage, next: 'Call read_flow with this session_id.' }) : JSON.stringify({ status: 'pending', next: PENDING_NEXT }) }] };
+  });
+  server.registerTool('list_flows', { description: 'List saved planning sessions, newest first, so an earlier idea can be continued in a new conversation. Each entry has session_id, updated, the audience and name answers when present, the answered stages, needs_review and done (the summary was confirmed).', inputSchema: z.object({}) }, async () => {
+    const files = await readdir(dir).catch(error => { if (error.code === 'ENOENT') return []; throw error; });
+    const flows = [];
+    for (const file of files.filter(name => /^[0-9a-f-]{36}\.json$/.test(name))) {
+      try {
+        const id = file.slice(0, -5), state = await read(id), { mtime } = await stat(join(dir, file));
+        flows.push({ session_id: id, updated: mtime.toISOString(), audience: state.answers.audience?.audience, name: state.answers.identity?.name, answered: Object.keys(state.answers), needs_review: state.needs_review, done: Boolean(state.answers.summary) });
+      } catch {}
+    }
+    flows.sort((a, b) => b.updated.localeCompare(a.updated));
+    return { content: [{ type: 'text', text: JSON.stringify(flows.slice(0, 10)) }] };
   });
   server.registerTool('read_flow', { description: 'Read saved answers and steps requiring reconfirmation for a planning session.', inputSchema: z.object({ session_id: session }) }, async ({ session_id }) => ({ content: [{ type: 'text', text: JSON.stringify(await read(session_id)) }] }));
   registerAppResource(server, 'flow', uri, { mimeType: RESOURCE_MIME_TYPE }, async () => ({ contents: [{ uri, mimeType: RESOURCE_MIME_TYPE, text: await readFile(new URL('../../dist/client/flow.html', import.meta.url), 'utf8') }] }));

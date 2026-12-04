@@ -198,7 +198,19 @@ done
    grep -E "started and connected|disconnected|Operation not permitted" ~/Library/Logs/Claude/mcp-server-start-creation.log | tail -5
    ```
 
-3. 새 세션에서 스킬을 실행합니다. Codex는 `$start-creation`, Claude는 `/start-creation`입니다.
+3. 사용자에게 아래 메시지를 한 번 보냅니다. 새 세션은 사용자가 엽니다. `{시작 글}`은 Claude면 `/start-creation {아이디어}`, Codex면 `$start-creation {아이디어}`입니다. `{아이디어}`는 사용자가 설치를 요청한 글의 `내 아이디어:` 뒤 내용을 그대로 쓰고, 없으면 지워서 `/start-creation` 또는 `$start-creation`만 씁니다. 메시지에는 사용자가 해야 할 일과 막힐 수 있는 일만 적고, 다른 설명을 붙이지 않습니다.
+
+````markdown
+설치를 마쳤어요. 아래 순서로 시작해 주세요.
+
+1. 앱을 완전히 종료한 뒤 다시 열어 주세요.
+2. 새 대화를 시작해 주세요. 작업할 폴더를 고르라고 하면 '바탕화면'(Desktop) 폴더를 골라 주세요.
+3. 아래 글을 복사해서 입력창에 붙여 넣고 Enter를 눌러 주세요.
+   ```
+   {시작 글}
+   ```
+4. 컴퓨터가 폴더 접근을 물으면 허용해 주세요.
+````
 
 macOS가 "데스크탑 폴더에 접근하려 합니다"라는 허용 창을 처음 한 번 띄울 수 있습니다. 허용하기 전까지 첫 세션이 약 3분 지연된 적이 있습니다. 이 창은 AI의 화면 캡처에 보이지 않을 수 있으니, 시작이 오래 걸리면 사용자에게 허용 창을 확인해 달라고 요청합니다.
 
@@ -373,7 +385,7 @@ foreach ($dir in "$HOME\.codex\skills", "$HOME\.claude\skills") {
 
 ### W7. 재시작과 확인
 
-앱을 완전히 종료한 뒤 다시 실행합니다. Claude Desktop은 서버 로그(`%APPDATA%\Claude\logs\mcp-server-start-creation.log`)에서 `started and connected`가 보이는지 확인합니다. 새 세션에서 Codex는 `$start-creation`, Claude는 `/start-creation`을 실행합니다. Claude에서는 카드의 "계속" 뒤 입력창에 채워진 메시지를 Enter로 보내야 다음 단계가 진행됩니다.
+앱을 완전히 종료한 뒤 다시 실행합니다. Claude Desktop은 서버 로그(`%APPDATA%\Claude\logs\mcp-server-start-creation.log`)에서 `started and connected`가 보이는지 확인합니다. 사용자에게 macOS 7단계의 메시지에서 4번 줄을 뺀 것을 한 번 보냅니다. `{시작 글}`은 같은 방식으로 채웁니다. 새 세션은 사용자가 엽니다. Claude에서는 카드의 "계속" 뒤 입력창에 채워진 메시지를 Enter로 보내야 다음 단계가 진행됩니다.
 
 ### Windows 업데이트와 제거
 

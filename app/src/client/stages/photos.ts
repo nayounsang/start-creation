@@ -7,21 +7,29 @@ export const photos: Record<string, [string, string, string][]> = {
     ],
     ["35089135", "Feyza Altun", "morning-coffee-in-cozy-sunlit-living-room"],
   ],
-  beach: [
-    ["35598817", "Kate L", "serene-beach-scene-at-sunset-in-florida"],
-    ["27136996", "Richard Frazier", "beach-along-calm-ocean"],
-  ],
   minimal: [
-    ["36962663", "Luk Sauvage", "cozy-minimalist-interior-with-natural-light"],
-    ["15655823", "Ece Karadağ", "sun-shining-through-the-window-into-a-room"],
+    ["35459388", "Budget Bizar", "minimalist-urban-architecture-in-monochrome"],
+    ["28242314", "Jan van der Wolf", "a-stainless-steel-railing-on-a-white-wall"],
   ],
-  sunlight: [
-    ["15059953", "Anne van der Valk", "room-in-sunlight"],
+  nature: [
     [
-      "34942071",
-      "Nazlı Gaylan Azili",
-      "cozy-cafe-corner-with-sunlight-and-coffee",
+      "13782618",
+      "Markus Winkler",
+      "close-up-of-bright-green-leaves-of-a-plant",
     ],
+    ["31794306", "Sergej", "peaceful-green-pathway-in-sunlit-forest"],
+  ],
+  blue: [
+    [
+      "30227710",
+      "Matthew Jesús",
+      "minimalist-modern-architecture-against-blue-sky",
+    ],
+    ["10612154", "Vlado Paunovic", "modern-facade-against-clear-sky"],
+  ],
+  soft: [
+    ["3905885", "Polina Tankilevitch", "pastel-colored-balloons"],
+    ["14005784", "Olga Kalmazan", "close-up-of-pink-balloons"],
   ],
   city: [
     ["17438116", "An Vuong", "street-in-city-at-night"],
@@ -30,9 +38,5 @@ export const photos: Record<string, [string, string, string][]> = {
       "Mika Salazar",
       "vibrant-city-street-reflects-neon-lights-at-night",
     ],
-  ],
-  forest: [
-    ["40353619", "Gaetan THURIN", "serene-forest-pathway-on-a-sunny-day"],
-    ["31794306", "Sergej", "peaceful-green-pathway-in-sunlit-forest"],
   ],
 };
