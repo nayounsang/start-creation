@@ -10,6 +10,7 @@ import { IdentityStage } from "./stages/Identity";
 import { OperatorStage } from "./stages/Operator";
 import { SummaryStage } from "./stages/Summary";
 import { Fields } from "./components/Fields";
+import { Progress } from "./components/Progress";
 import type { StageProps } from "./types";
 
 const stages: Record<string, React.ComponentType<StageProps>> = {
@@ -37,6 +38,7 @@ export function App() {
   const Stage = step && (stages[step.stage] || Fields);
   return (
     <>
+      {step?.progress && <Progress {...step.progress} />}
       <h1 id="title">
         {done && browser
           ? "답변을 저장했어요"

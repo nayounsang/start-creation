@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { moodPresets } from '../client/stages/moods.ts';
 
 test('planning answers persist and earlier changes mark later steps for review', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'flow-test-'));
@@ -32,6 +33,44 @@ test('planning answers persist and earlier changes mark later steps for review',
     const checked = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: script });
     assert.equal(checked.status, 0, checked.stderr.toString());
   } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
+});
+
+test('steps report progress, summary fields accept groups, and saved sessions can be listed', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'flow-progress-'));
+  const id = '5c576984-7502-48ed-9f2e-eb33d214b723', other = '9d7f5f4e-3a1b-4c5d-8e2f-1a2b3c4d5e6f';
+  const connect = async state => { const client = new Client({ name: 'test', version: '1.0.0' }); await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/server/server.js'], env: { ...process.env, FLOW_STATE_DIR: state } })); return client; };
+  const empty = await connect(join(dir, 'missing'));
+  try { assert.deepEqual(JSON.parse((await empty.callTool({ name: 'list_flows', arguments: {} })).content[0].text), []); } finally { await empty.close(); }
+  const client = await connect(dir);
+  try {
+    const show = stage => client.callTool({ name: 'show_step', arguments: { session_id: id, stage, title: '제목', description: '', fields: [{ id: 'a', label: 'A', kind: 'text', group: '누가 쓰나요' }] } });
+    const first = (await show('audience')).structuredContent;
+    assert.deepEqual(first.progress, { index: 1, total: 6 });
+    assert.equal(first.fields[0].group, '누가 쓰나요');
+    assert.deepEqual((await show('summary')).structuredContent.progress, { index: 6, total: 6 });
+    await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'audience', answers: { purpose: 'public', audience: '직장인' } } });
+    assert.deepEqual((await show('operator')).structuredContent.progress, { index: 6, total: 7 });
+    assert.deepEqual((await show('summary')).structuredContent.progress, { index: 7, total: 7 });
+    await client.callTool({ name: 'submit_step', arguments: { session_id: other, stage: 'identity', answers: { name: '하루 한 걸음' } } });
+    await client.callTool({ name: 'submit_step', arguments: { session_id: other, stage: 'summary', answers: { ok: '예' } } });
+    const flows = JSON.parse((await client.callTool({ name: 'list_flows', arguments: {} })).content[0].text);
+    assert.deepEqual(flows.map(f => f.session_id).sort(), [id, other].sort());
+    const open = flows.find(f => f.session_id === id), done = flows.find(f => f.session_id === other);
+    assert.equal(open.audience, '직장인');
+    assert.equal(open.done, false);
+    assert.equal(done.name, '하루 한 걸음');
+    assert.equal(done.done, true);
+  } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
+});
+
+test('the mood styles in the skill match the presets the card draws', async () => {
+  const skill = await readFile('../skills/start-creation/SKILL.md', 'utf8');
+  const rows = [...skill.matchAll(/^\| `(\w+)` \| (.+?) \| (#[0-9a-f]{6}) (#[0-9a-f]{6}) (#[0-9a-f]{6}) \|$/gm)].map(m => [m[1], m[2], [m[3], m[4], m[5]]]);
+  assert.deepEqual(rows.map(row => row[0]), Object.keys(moodPresets));
+  for (const [photo, name, colors] of rows) {
+    assert.equal(moodPresets[photo].name, name, photo);
+    assert.deepEqual(moodPresets[photo].colors, colors, photo);
+  }
 });
 
 test('operator step may be skipped, other steps may not, and summary cards may hold more than ten fields', async () => {
@@ -97,11 +136,17 @@ test('development preview serves isolated stage fixtures', async () => {
     const step = await (await fetch(`${origin}/mood/step`)).json();
     assert.equal(step.stage, 'mood');
     assert.ok(step.fields[0].options.every(option => option.photo));
+    assert.deepEqual(step.fields[0].options.map(option => option.photo), Object.keys(moodPresets));
     const operator = await (await fetch(`${origin}/operator/step`)).json();
     assert.deepEqual(operator.fields.map(f => f.id), ['operator_email', 'operator_phone', 'operator_address', 'business_info']);
     assert.ok(operator.fields.every(f => f.required === false));
     const summaryStep = await (await fetch(`${origin}/summary/step`)).json();
     assert.ok(summaryStep.fields.length > 10);
+    assert.deepEqual(summaryStep.progress, { index: 7, total: 7 });
+    assert.deepEqual([...new Set(summaryStep.fields.map(f => f.group))], ['누가 쓰나요', '문제와 핵심 기능', '이름과 형태', '분위기', '운영자 정보']);
+    const audienceStep = await (await fetch(`${origin}/audience/step`)).json();
+    assert.deepEqual(audienceStep.progress, { index: 1, total: 7 });
+    assert.match(audienceStep.description, /마지막 확인 화면에서 바꿀 수 있어요\./);
     const features = await (await fetch(`${origin}/features/step`)).json();
     assert.deepEqual(features.fields.map(f => f.id), ['problem', 'feature_1', 'feature_2', 'feature_3', 'free_description']);
     assert.equal(features.fields.find(f => f.id === 'free_description').required, false);
@@ -119,6 +164,7 @@ test('development preview serves isolated stage fixtures', async () => {
     assert.match(desktop, /<h2[^>]*>Codex<\/h2>/);
     assert.match(desktop, /chatgpt\.com\/download/);
     assert.match(desktop, /INSTALL\.md/);
+    assert.match(desktop, /내 아이디어: 퇴근 후 5분/);
     const claudeOnly = await (await fetch(`${origin}/desktop/?app=Claude&os=Windows`)).text();
     assert.doesNotMatch(claudeOnly, /<h2[^>]*>Codex<\/h2>/);
     assert.doesNotMatch(claudeOnly, /platform=mac/);

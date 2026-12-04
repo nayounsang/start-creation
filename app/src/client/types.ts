@@ -1,4 +1,9 @@
-export type Option = { value: string; label: string; photo?: string };
+export type Option = {
+  value: string;
+  label: string;
+  photo?: string;
+  colors?: string[];
+};
 export type Field = {
   id: string;
   label: string;
@@ -6,6 +11,7 @@ export type Field = {
   value?: string;
   placeholder?: string;
   required?: boolean;
+  group?: string;
   options?: Option[];
 };
 export type Step = {
@@ -15,6 +21,7 @@ export type Step = {
   description: string;
   colors?: string[];
   next?: string;
+  progress?: { index: number; total: number };
   fields: Field[];
 };
 export type StageProps = {

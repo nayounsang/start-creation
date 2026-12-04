@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ImageInput, TextField } from "../components/Fields";
 import type { StageProps } from "../types";
-import { photos } from "./photos";
+import { MoodBoard } from "../components/MoodBoard";
+import { moodPresets } from "./moods";
 
 export function MoodStage({
   step,
@@ -34,30 +35,12 @@ export function MoodStage({
                       setCustom(false);
                     }}
                   />
-                  {option.photo && photos[option.photo] && (
-                    <span className="mood-gallery">
-                      {photos[option.photo].map(([id, author, slug]) => (
-                        <span key={id}>
-                          <img
-                            className="mood-photo"
-                            alt={`${option.label} 분위기 사진`}
-                            loading="lazy"
-                            src={`https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=600`}
-                            onError={(e) => {
-                              e.currentTarget.alt =
-                                "사진을 불러오지 못했습니다.";
-                            }}
-                          />
-                          <a
-                            href={`https://www.pexels.com/photo/${slug}-${id}/`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            사진: {author} / Pexels
-                          </a>
-                        </span>
-                      ))}
-                    </span>
+                  {option.photo && moodPresets[option.photo] && (
+                    <MoodBoard
+                      photo={option.photo}
+                      label={option.label}
+                      colors={option.colors}
+                    />
                   )}
                   <span className="option-text">{option.label}</span>
                 </label>
