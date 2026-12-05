@@ -4,7 +4,7 @@ import { ChoiceField, Hint, ImageInput, TextField } from "../components/Fields";
 import { loadOption } from "../transport";
 import type { StageProps } from "../types";
 
-// Up to three UI options for one ticket. One option is shown at a time under tabs. "좋아요" picks the option on screen;
+// Up to three UI options for one ticket. One option is shown at a time under tabs. "좋아요" picks the option on screen (the label names it, "B안이 좋아요");
 // "맘에 드는 게 없어요" opens one opinion box, as on the elements card; the user names the options in it.
 export function TicketDesignStage({
   step,
@@ -24,8 +24,17 @@ export function TicketDesignStage({
     [step, activeId],
   );
   const decision = field("decision");
+  // The label names the option on screen, so it is clear which one is accepted.
+  const decisionField = decision && {
+    ...decision,
+    options: decision.options?.map((o) =>
+      o.value === "accept"
+        ? { ...o, label: `${(activeId ?? "").toUpperCase()}안이 좋아요` }
+        : o,
+    ),
+  };
   const feedback = field("feedback");
-  if (!active || !decision) return null;
+  if (!active || !decisionField) return null;
   return (
     <>
       <div className="ticket-tabs" role="tablist" aria-label="시안 고르기">
@@ -68,7 +77,7 @@ export function TicketDesignStage({
         />
       </div>
       <ChoiceField
-        field={decision}
+        field={decisionField}
         value={values.decision}
         update={update}
       />

@@ -91,7 +91,7 @@ function ticketStep(args) {
   // Option A is the one the AI recommends most: it comes first and is selected when the card opens.
   const options = [...args.options].sort((x, y) => x.id.localeCompare(y.id));
   return { ...args, options, title: '어떤 화면으로 구현할까요?', description: `${args.title} 기능의 화면이에요.`, stage: 'ticket_design', fields: [
-    { id: 'decision', label: '시안', kind: 'choice', value: 'accept', options: [{ value: 'accept', label: '좋아요' }, { value: 'change', label: '맘에 드는 게 없어요' }] },
+    { id: 'decision', label: '시안', kind: 'choice', value: 'accept', options: [{ value: 'accept', label: '지금 선택한 안이 좋아요' }, { value: 'change', label: '맘에 드는 게 없어요' }] },
     // `choice` is used only when the user accepts. For "맘에 드는 게 없어요" it is dropped: the open tab says nothing about which options the opinion is about.
     { id: 'choice', label: '고른 안', kind: 'choice', required: false, value: 'a', options: options.map(option => ({ value: option.id, label: option.name })) },
     { id: 'feedback', label: '의견을 알려주세요', kind: 'textarea', required: false, hint: '특정 안만 말하려면 "A안"처럼 적어 주세요. 안을 적지 않으면 모든 안에 대한 의견으로 받아요.' }] };
