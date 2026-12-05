@@ -114,7 +114,8 @@ Check every service on the list as described above. Then send exactly one of the
 - Supabase: 연결됐어요.
 - Expo: 연결됐어요.
 
-이제 프로젝트를 만들게요.
+이제 프로젝트를 만들게요. 몇 분 걸려요.
+기능을 만들 때 화면 시안을 보여 드리려고 다시 부를게요.
 ````
 
 For a skipped service, write its line as `- {서비스 이름}: 지금은 건너뛰었어요. ({P1에 쓴 용도 한 줄}) 필요할 때 다시 요청드릴 수 있어요.` instead of "연결됐어요".

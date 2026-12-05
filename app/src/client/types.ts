@@ -27,6 +27,15 @@ export type Step = {
   next?: string;
   progress?: { index: number; total: number };
   fields: Field[];
+  // Ticket design card only: the ticket number and the options (a, b, c) to compare.
+  ticket?: string;
+  options?: TicketOption[];
+};
+export type TicketOption = {
+  id: string;
+  name: string;
+  summary: string;
+  revised?: boolean;
 };
 export type StageProps = {
   step: Step;

@@ -42,8 +42,14 @@ export function usePlanner() {
     const shown = step.fields.filter((f) => isVisible(f, values));
     for (const f of step.fields) if (!shown.includes(f)) delete answers[f.id];
     if (step.stage === "mood" && answers.mood) delete answers.custom_mood;
-    if (step.stage === "elements" && answers.decision !== "change")
+    if (
+      (step.stage === "elements" || step.stage === "ticket_design") &&
+      answers.decision !== "change"
+    )
       delete answers.feedback;
+    // The tab that was open says nothing about which options an opinion is about.
+    if (step.stage === "ticket_design" && answers.decision !== "accept")
+      delete answers.choice;
     if (step.stage === "mood" && !answers.mood && !answers.custom_mood) {
       if (image) answers.custom_mood = "첨부 이미지를 참고해 주세요.";
       else {
@@ -53,6 +59,15 @@ export function usePlanner() {
     }
     if (shown.some((f) => f.required !== false && !answers[f.id])) {
       setStatus("필수 항목을 입력해 주세요.");
+      return;
+    }
+    if (
+      step.stage === "ticket_design" &&
+      answers.decision === "change" &&
+      !image &&
+      !answers.feedback
+    ) {
+      setStatus("바꾸고 싶은 점을 적거나 이미지를 첨부해 주세요.");
       return;
     }
     if (
@@ -70,7 +85,8 @@ export function usePlanner() {
         step,
         answers,
         (step.stage === "mood" && answers.mood) ||
-          (step.stage === "elements" && answers.decision !== "change")
+          ((step.stage === "elements" || step.stage === "ticket_design") &&
+            answers.decision !== "change")
           ? undefined
           : image,
       );

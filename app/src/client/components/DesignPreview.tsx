@@ -8,30 +8,49 @@ const escapeAttribute = (value: string) =>
 // document is fetched and embedded through srcdoc instead. srcdoc frames get no response headers,
 // so the server's CSP header is read here and re-applied as a <meta> tag. If either piece is
 // missing, nothing is rendered: the preview never runs without its policy.
-async function loadPreview() {
-  const response = await fetch("preview");
-  if (!response.ok) throw new Error(`preview ${response.status}`);
-  const policy = response.headers.get("content-security-policy");
+type Loaded = { html: string; policy: string | null };
+
+async function loadPreview(load: () => Promise<Loaded>) {
+  const { html, policy } = await load();
   if (!policy) throw new Error("preview has no content security policy");
-  const html = await response.text();
   const meta = `<meta http-equiv="Content-Security-Policy" content="${escapeAttribute(policy)}">`;
   if (!/<head[^>]*>/i.test(html)) throw new Error("preview has no <head>");
   return html.replace(/<head[^>]*>/i, (head) => head + meta);
 }
 
-export function DesignPreview() {
+const loadOwnPreview = async (): Promise<Loaded> => {
+  const response = await fetch("preview");
+  if (!response.ok) throw new Error(`preview ${response.status}`);
+  return {
+    html: await response.text(),
+    policy: response.headers.get("content-security-policy"),
+  };
+};
+
+// Renders one preview. Give `load` a new identity (or a new `key`) to show another one.
+export function DesignPreview({
+  load = loadOwnPreview,
+  title = "생성된 화면 요소 미리보기",
+  className = "design-preview",
+}: {
+  load?: () => Promise<Loaded>;
+  title?: string;
+  className?: string;
+}) {
   const [doc, setDoc] = useState<string>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let current = true;
-    loadPreview().then(
+    setDoc(undefined);
+    setFailed(false);
+    loadPreview(load).then(
       (html) => current && setDoc(html),
       () => current && setFailed(true),
     );
     return () => {
       current = false;
     };
-  }, []);
+  }, [load]);
   if (failed)
     return (
       <p role="alert">
@@ -42,8 +61,8 @@ export function DesignPreview() {
   if (!doc) return null;
   return (
     <iframe
-      className="design-preview"
-      title="생성된 화면 요소 미리보기"
+      className={className}
+      title={title}
       srcDoc={doc}
       sandbox="allow-scripts"
     />

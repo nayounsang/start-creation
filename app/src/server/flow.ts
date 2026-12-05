@@ -41,6 +41,9 @@ async function save(session_id, stage, answers, image, design, file) {
   if (design) state.answers[stage].design_path = design;
   if (file) state.answers[stage].file_path = file;
   state.needs_review = state.needs_review.filter(key => key !== stage);
+  await write(session_id, state);
+}
+async function write(session_id, state) {
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const path = join(dir, `${session_id}.json`), temp = `${path}.${randomUUID()}.tmp`;
   await writeFile(temp, JSON.stringify(state, null, 2), { mode: 0o600 });
@@ -65,6 +68,53 @@ async function storeFile(session_id, dataUrl, pdf) {
   const path = join(folder, `${randomUUID()}.${kind}`); await writeFile(path, bytes, { mode: 0o600, flag: 'wx' });
   return path;
 }
+// Ticket designs: up to three built options (a, b, c) per ticket, each in its own folder under .generated.
+const ticketId = z.string().regex(/^\d{3}$/);
+const optionIds = ['a', 'b', 'c'] as const;
+const previewPolicy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https:; font-src data: https:";
+const ticketStepSchema = z.object({ session_id: session, ticket: ticketId, title: z.string().min(1).max(200), next: z.string().max(200).optional(), options: z.array(z.object({ id: z.enum(optionIds), name: z.string().min(1).max(60), summary: z.string().min(1).max(200), revised: z.boolean().optional() })).min(1).max(3).refine(list => new Set(list.map(option => option.id)).size === list.length).refine(list => list.some(option => option.id === 'a')) });
+// Reads a built preview folder and checks that the build matches its sources.
+async function loadBuild(folder) {
+  const files = Object.fromEntries(await Promise.all(['Preview.tsx', 'preview.css', 'preview.html', 'preview.sha256'].map(async name => [name, await readFile(join(folder, name))])));
+  const hash = createHash('sha256').update(files['Preview.tsx']).update(files['preview.css']).digest('hex');
+  if (hash !== files['preview.sha256'].toString().trim()) throw new Error('시안을 다시 빌드해 주세요.');
+  delete files['preview.sha256'];
+  return files;
+}
+async function ticketBuild(session_id, ticket, option) {
+  try { return await loadBuild(join(designDir, session_id, `ticket-${ticket}`, option)); }
+  catch (error) { throw error.code === 'ENOENT' ? new Error(`${option.toUpperCase()}안 시안이 없습니다. prepare_ticket_design으로 준비하고 시안을 빌드해 주세요.`) : error; }
+}
+// The card's fields: the decision, the option being looked at, and one opinion box (the user names the options in it).
+function ticketStep(args) {
+  // `title` is the feature the ticket is about. The card always asks the same question and names that feature.
+  // Option A is the one the AI recommends most: it comes first and is selected when the card opens.
+  const options = [...args.options].sort((x, y) => x.id.localeCompare(y.id));
+  return { ...args, options, title: '어떤 화면으로 구현할까요?', description: `${args.title} 기능의 화면이에요.`, stage: 'ticket_design', fields: [
+    { id: 'decision', label: '시안', kind: 'choice', value: 'accept', options: [{ value: 'accept', label: '지금 선택한 안이 좋아요' }, { value: 'change', label: '맘에 드는 게 없어요' }] },
+    // `choice` is used only when the user accepts. For "맘에 드는 게 없어요" it is dropped: the open tab says nothing about which options the opinion is about.
+    { id: 'choice', label: '고른 안', kind: 'choice', required: false, value: 'a', options: options.map(option => ({ value: option.id, label: option.name })) },
+    { id: 'feedback', label: '의견을 알려주세요', kind: 'textarea', required: false, hint: '특정 안만 말하려면 "A안"처럼 적어 주세요. 안을 적지 않으면 모든 안에 대한 의견으로 받아요.' }] };
+}
+function checkTicketAnswers(answers, hasImage) {
+  if (Object.keys(answers).some(key => !/^(decision|choice|feedback)$/.test(key))) throw new Error('입력 항목이 올바르지 않습니다.');
+  if (!['accept', 'change'].includes(answers.decision) || (answers.decision === 'accept' && !optionIds.includes(answers.choice))) throw new Error('선택 항목이 올바르지 않습니다.');
+  if (answers.decision === 'change' && !hasImage && !answers.feedback) throw new Error('의견을 적거나 이미지를 첨부해 주세요.');
+}
+// Saves the decision under answers.tickets[ticket]. Accepting copies the chosen option's sources and build to a new revision folder.
+async function submitTicket(session_id, ticket, answers, image) {
+  checkTicketAnswers(answers, Boolean(image));
+  let design;
+  if (answers.decision === 'accept') {
+    const files = await ticketBuild(session_id, ticket, answers.choice);
+    design = join(dir, session_id, 'design', `ticket-${ticket}`, randomUUID());
+    await mkdir(design, { recursive: true, mode: 0o700 });
+    for (const [name, contents] of Object.entries(files)) await writeFile(join(design, name), contents as Buffer, { mode: 0o600 });
+  }
+  const state = await read(session_id);
+  state.answers.tickets = { ...state.answers.tickets, [ticket]: { decision: answers.decision, ...(answers.decision === 'accept' ? { choice: answers.choice } : {}), ...(answers.decision === 'change' && answers.feedback ? { feedback: answers.feedback } : {}), ...(image ? { image_path: image } : {}), ...(design ? { design_path: design } : {}) } };
+  await write(session_id, state);
+}
 const answerRecord = z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), z.string().trim().min(1).max(2000)).refine(v => Object.keys(v).length <= maxFields);
 const answersSchema = answerRecord.refine(v => Object.keys(v).length > 0);
 const stepSchema = z.object({ session_id: session, stage: z.enum(stages), title: z.string().min(1).max(200), description: z.string().max(4000), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).length(3).optional(), next: z.string().max(200).optional(), fields: z.array(field).min(1).max(maxFields).refine(fs => new Set(fs.map(f => f.id)).size === fs.length) });
@@ -82,7 +132,8 @@ async function browserPage(step) {
       const route = parts[2] || '';
       try {
         if (req.method === 'GET' && !route) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'no-referrer' }); res.end(await readFile(new URL('../../dist/client/browser.html', import.meta.url))); return; }
-        if (req.method === 'GET' && route === 'preview' && entry.preview) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https:; font-src data: https:" }); res.end(entry.preview); return; }
+        if (req.method === 'GET' && route === 'preview' && entry.options && Object.hasOwn(entry.options, parts[3] || '')) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': previewPolicy }); res.end(entry.options[parts[3]]); return; }
+        if (req.method === 'GET' && route === 'preview' && entry.preview) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': previewPolicy }); res.end(entry.preview); return; }
         if (req.method === 'GET' && route === 'step') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(entry.step)); return; }
         if (req.method !== 'POST' || route !== 'submit' || entry.done || req.headers.origin !== `http://127.0.0.1:${http.address().port}` || !req.headers['content-type']?.startsWith('application/json')) { res.writeHead(403).end(); return; }
         let body = ''; for await (const chunk of req) { body += chunk; if (body.length > 8_000_000) { res.writeHead(413).end(); return; } }
@@ -93,30 +144,30 @@ async function browserPage(step) {
         }
         if (Object.keys(answers).some(key => !entry.step.fields.some(field => field.id === key))) throw new Error('입력 항목이 올바르지 않습니다.');
         const image = data.image ? await storeFile(entry.step.session_id, data.image, false) : undefined;
-        let design;
-        if (entry.preview && answers.decision === 'accept') {
-          const designPath = join(dir, entry.step.session_id, 'design', entry.revision);
-          await mkdir(designPath, { recursive: true, mode: 0o700 });
-          for (const [name, contents] of Object.entries(entry.designFiles)) await writeFile(join(designPath, name), contents as Buffer, { mode: 0o600 });
-          design = designPath;
+        if (entry.step.stage === 'ticket_design') await submitTicket(entry.step.session_id, entry.step.ticket, answers, image);
+        else {
+          let design;
+          if (entry.preview && answers.decision === 'accept') {
+            const designPath = join(dir, entry.step.session_id, 'design', entry.revision);
+            await mkdir(designPath, { recursive: true, mode: 0o700 });
+            for (const [name, contents] of Object.entries(entry.designFiles)) await writeFile(join(designPath, name), contents as Buffer, { mode: 0o600 });
+            design = designPath;
+          }
+          await save(entry.step.session_id, entry.step.stage, answers, image, design, undefined);
         }
-        await save(entry.step.session_id, entry.step.stage, answers, image, design, undefined); entry.done = true;
+        entry.done = true;
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ok: true }));
       } catch (error) { res.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.message })); }
     });
     http.listen(0, '127.0.0.1'); await once(http, 'listening'); http.unref();
   }
-  let designFiles;
+  let designFiles, options;
   if (step.stage === 'elements') {
-    try {
-      designFiles = Object.fromEntries(await Promise.all(['Preview.tsx', 'preview.css', 'preview.html', 'preview.sha256'].map(async name => [name, await readFile(join(designDir, step.session_id, name))])));
-      const hash = createHash('sha256').update(designFiles['Preview.tsx']).update(designFiles['preview.css']).digest('hex');
-      if (hash !== designFiles['preview.sha256'].toString().trim()) throw new Error('시안을 다시 빌드해 주세요.');
-      delete designFiles['preview.sha256'];
-    }
+    try { designFiles = await loadBuild(join(designDir, step.session_id)); }
     catch { throw new Error('화면 시안이 없습니다. prepare_design으로 준비하고 시안을 빌드해 주세요.'); }
   }
-  const token = randomBytes(24).toString('hex'); pages.set(token, { step: await withProgress(step), done: false, preview: designFiles?.['preview.html'], designFiles, revision: randomUUID() });
+  if (step.stage === 'ticket_design') options = Object.fromEntries(await Promise.all(step.options.map(async option => [option.id, (await ticketBuild(step.session_id, step.ticket, option.id))['preview.html']])));
+  const token = randomBytes(24).toString('hex'); pages.set(token, { step: await withProgress(step), done: false, preview: designFiles?.['preview.html'], designFiles, options, revision: randomUUID() });
   return `http://127.0.0.1:${http.address().port}/${token}/`;
 }
 export function registerFlow(server) {
@@ -127,8 +178,13 @@ export function registerFlow(server) {
   }, async args => ({ content: [{ type: 'text', text: '사용자의 제출을 기다려 주세요.' }], structuredContent: await withProgress(args) }));
   server.registerTool('submit_step', {
     description: 'Save a planning step submitted by the widget.',
-    inputSchema: z.object({ session_id: session, stage: z.enum(stages), answers: answerRecord, file: z.string().max(7_000_000).optional() }).refine(({ stage, answers }) => stage === 'operator' || Object.keys(answers).length > 0).refine(({ stage, file }) => !file || stage === 'features' || stage === 'mood'),
-  }, async ({ session_id, stage, answers, file }) => {
+    inputSchema: z.object({ session_id: session, stage: z.enum([...stages, 'ticket_design']), ticket: ticketId.optional(), answers: answerRecord, file: z.string().max(7_000_000).optional() }).refine(({ stage, answers }) => stage === 'operator' || Object.keys(answers).length > 0).refine(({ stage, file }) => !file || stage === 'features' || stage === 'mood' || stage === 'ticket_design').refine(({ stage, ticket }) => (stage === 'ticket_design') === Boolean(ticket)),
+  }, async ({ session_id, stage, ticket, answers, file }) => {
+    if (stage === 'ticket_design') {
+      checkTicketAnswers(answers, Boolean(file));
+      await submitTicket(session_id, ticket, answers, file ? await storeFile(session_id, file, false) : undefined);
+      return { content: [{ type: 'text', text: '저장했습니다.' }] };
+    }
     // The features card takes a reference file (image or PDF); the mood card takes one image.
     const reference = stage === 'features';
     const stored = file ? await storeFile(session_id, file, reference) : undefined;
@@ -139,13 +195,38 @@ export function registerFlow(server) {
     const path = join(designDir, session_id); await mkdir(path, { recursive: true, mode: 0o700 });
     return { content: [{ type: 'text', text: JSON.stringify({ path, build: `${process.execPath} ${fileURLToPath(new URL('../../dist/tools/scripts/build-design.js', import.meta.url))} ${session_id}` }) }] };
   });
+  registerAppTool(server, 'show_ticket_design', {
+    description: 'Show up to three built UI options for one ticket as a card in the chat. Use read_flow after the user submits: answers.tickets[ticket] holds the decision (accept or change), the chosen option (only when accepted), feedback (one text; the user names the options in it, none named means all options), image_path, and design_path when accepted.',
+    inputSchema: ticketStepSchema,
+    _meta: { ui: { resourceUri: uri } },
+  }, async args => {
+    const step = ticketStep(args);
+    for (const option of step.options) await ticketBuild(step.session_id, step.ticket, option.id);
+    return { content: [{ type: 'text', text: '사용자의 제출을 기다려 주세요.' }], structuredContent: step };
+  });
+  // Called by the card to load one option. The built HTML is large, so the model never sees it.
+  registerAppTool(server, 'read_ticket_option', {
+    description: 'Used by the ticket design card to load one built option. Not for the model.',
+    inputSchema: z.object({ session_id: session, ticket: ticketId, option: z.enum(optionIds) }),
+    _meta: { ui: { resourceUri: uri, visibility: ['app'] } },
+  }, async ({ session_id, ticket, option }) => ({ content: [{ type: 'text', text: JSON.stringify({ html: (await ticketBuild(session_id, ticket, option))['preview.html'].toString(), policy: previewPolicy }) }] }));
+  server.registerTool('prepare_ticket_design', { description: 'Prepare one folder per option (a, b, c; at most three) for a ticket. Write Preview.tsx and preview.css in each folder, then run that option\'s build command and inspect it before show_ticket_design. To revise an option, edit its files in place and build again.', inputSchema: z.object({ session_id: session, ticket: ticketId, options: z.array(z.enum(optionIds)).min(1).max(3).refine(list => new Set(list).size === list.length) }) }, async ({ session_id, ticket, options }) => {
+    const script = fileURLToPath(new URL('../../dist/tools/scripts/build-design.js', import.meta.url));
+    const result = {};
+    for (const option of options) {
+      const path = join(designDir, session_id, `ticket-${ticket}`, option); await mkdir(path, { recursive: true, mode: 0o700 });
+      result[option] = { path, build: `${process.execPath} ${script} ${session_id} ticket-${ticket}/${option}` };
+    }
+    return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+  });
+  server.registerTool('open_browser_ticket_design', { description: "Fallback for hosts where the show_ticket_design card does not appear or cannot submit. Same arguments as show_ticket_design. Prepares a private local page, then follow the Browser steps procedure of the start-creation skill: open the URL in the in-app browser yourself and call wait_browser_step until it returns submitted.", inputSchema: ticketStepSchema }, async args => ({ content: [{ type: 'text', text: await browserPage(ticketStep(args)) }, { type: 'text', text: OPEN_NEXT }] }));
   server.registerTool('open_browser_step', { description: "Prepare a private local page for the elements step. After this call you must open the returned URL in the host's in-app browser yourself (see the start-creation skill, Browser steps), then call wait_browser_step with that URL until it returns submitted. Do not only show the link. Do not end your turn before the submission.", inputSchema: stepSchema.refine(step => ['mood', 'elements'].includes(step.stage)) }, async step => ({ content: [{ type: 'text', text: await browserPage(step) }, { type: 'text', text: OPEN_NEXT }] }));
   server.registerTool('wait_browser_step', { description: "Wait up to 20 seconds for the user's browser submission. While it returns pending, call it again immediately with the same url. Never end your turn while waiting.", inputSchema: z.object({ url: z.string().url() }) }, async ({ url }) => {
     const token = new URL(url).pathname.split('/')[1], entry = pages.get(token);
     if (!entry || new URL(url).origin !== `http://127.0.0.1:${http?.address()?.port}`) throw new Error('화면을 찾을 수 없습니다.');
     const end = Date.now() + 20000;
     while (!entry.done && Date.now() < end) await new Promise(resolve => setTimeout(resolve, 250));
-    return { content: [{ type: 'text', text: entry.done ? JSON.stringify({ status: 'submitted', session_id: entry.step.session_id, stage: entry.step.stage, next: 'Call read_flow with this session_id.' }) : JSON.stringify({ status: 'pending', next: PENDING_NEXT }) }] };
+    return { content: [{ type: 'text', text: entry.done ? JSON.stringify({ status: 'submitted', session_id: entry.step.session_id, stage: entry.step.stage, ticket: entry.step.ticket, next: 'Call read_flow with this session_id.' }) : JSON.stringify({ status: 'pending', next: PENDING_NEXT }) }] };
   });
   server.registerTool('list_flows', { description: 'List saved planning sessions, newest first, so an earlier idea can be continued in a new conversation. Each entry has session_id, updated, the audience and name answers when present, the answered stages, needs_review and done (the summary was confirmed).', inputSchema: z.object({}) }, async () => {
     const files = await readdir(dir).catch(error => { if (error.code === 'ENOENT') return []; throw error; });

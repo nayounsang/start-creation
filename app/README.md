@@ -38,7 +38,7 @@ npm run build
 - `src/dev/`: 로컬 화면 미리보기 서버
 - `src/scripts/`: 앱과 사용자 시안 빌드 스크립트
 - `src/tests/`: MCP 및 미리보기 흐름 테스트
-- `design-example/`: 화면 요소 미리보기 예시
+- `design-example/`: 화면 요소 미리보기 예시. `ticket/a`·`b`·`c`는 기능별 시안 카드의 한 화면짜리 예시
 - `tsconfig/`: 앱, 서버, 도구별 TypeScript 설정과 Vite 설정
 
 화면 요소 단계에서 `prepare_design`이 세션별 작업 폴더와 빌드 명령을 제공합니다. `Preview.tsx`와 `preview.css`로 시안을 만든 뒤 안내된 명령으로 빌드하면, 사용자가 확인하고 선택한 시안이 기획 세션에 저장됩니다.
