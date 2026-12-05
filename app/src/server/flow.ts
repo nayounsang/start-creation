@@ -72,7 +72,7 @@ async function storeFile(session_id, dataUrl, pdf) {
 const ticketId = z.string().regex(/^\d{3}$/);
 const optionIds = ['a', 'b', 'c'] as const;
 const previewPolicy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https:; font-src data: https:";
-const ticketStepSchema = z.object({ session_id: session, ticket: ticketId, title: z.string().min(1).max(200), description: z.string().max(4000), next: z.string().max(200).optional(), options: z.array(z.object({ id: z.enum(optionIds), name: z.string().min(1).max(60), summary: z.string().min(1).max(200), revised: z.boolean().optional() })).min(1).max(3).refine(list => new Set(list.map(option => option.id)).size === list.length) });
+const ticketStepSchema = z.object({ session_id: session, ticket: ticketId, title: z.string().min(1).max(200), next: z.string().max(200).optional(), options: z.array(z.object({ id: z.enum(optionIds), name: z.string().min(1).max(60), summary: z.string().min(1).max(200), revised: z.boolean().optional() })).min(1).max(3).refine(list => new Set(list.map(option => option.id)).size === list.length) });
 // Reads a built preview folder and checks that the build matches its sources.
 async function loadBuild(folder) {
   const files = Object.fromEntries(await Promise.all(['Preview.tsx', 'preview.css', 'preview.html', 'preview.sha256'].map(async name => [name, await readFile(join(folder, name))])));
@@ -87,7 +87,8 @@ async function ticketBuild(session_id, ticket, option) {
 }
 // The card's fields: the decision, the option being looked at, and one opinion box (the user names the options in it).
 function ticketStep(args) {
-  return { ...args, stage: 'ticket_design', fields: [
+  // `title` is the feature the ticket is about. The card always asks the same question and names that feature.
+  return { ...args, title: '어떤 화면으로 구현할까요?', description: `${args.title} 기능의 화면이에요.`, stage: 'ticket_design', fields: [
     { id: 'decision', label: '시안', kind: 'choice', value: 'accept', options: [{ value: 'accept', label: '좋아요' }, { value: 'change', label: '바꾸고 싶어요' }] },
     { id: 'choice', label: '고른 안', kind: 'choice', value: args.options[0].id, options: args.options.map(option => ({ value: option.id, label: option.name })) },
     { id: 'feedback', label: '의견을 알려주세요', kind: 'textarea', required: false }] };

@@ -324,7 +324,7 @@ test('ticket designs take at most three built options and save the decision per 
   const design = join(process.cwd(), '.generated', id);
   const client = new Client({ name: 'test', version: '1.0.0' });
   const option = (key: string) => ({ id: key, name: `안 ${key}`, summary: '요약' });
-  const show = { session_id: id, ticket: '001', title: '목록 화면', description: '', options: [option('a'), option('b')] };
+  const show = { session_id: id, ticket: '001', title: '할 일 기록하기', options: [option('a'), option('b')] };
   const tool = async (name: string, args: object) => client.callTool({ name, arguments: args });
   const submit = (answers: Record<string, string>, ticket = '001') => tool('submit_step', { session_id: id, stage: 'ticket_design', ticket, answers });
   try {
