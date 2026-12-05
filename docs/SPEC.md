@@ -114,6 +114,7 @@ AI는 초안을 읽기 쉬운 형태로 렌더링해 보여준다. 사용자가 
 - [ ] 두 Desktop의 대화 카드에서 무드보드 사진이 보이고 이미지 첨부가 전달되는지 확인한다. → Codex(ChatGPT 앱)는 2026-12-05에 확인했다. 위젯 리소스에 `images.pexels.com`을 허용해야 사진이 보이고, 첨부한 PNG가 원본과 같게 저장됐다. Claude Code Desktop은 확인하지 못했다.
 - [ ] 두 Desktop의 대화 위젯에서 자유 설명의 파일 첨부가 열리고 전달되는지 확인한다. → Codex(ChatGPT 앱)는 2026-12-05에 확인했다. 파일 선택 창이 열리고 4.9MB PDF가 원본과 같게 저장됐다. Claude Code Desktop은 확인하지 못했다.
 - [x] 웹 채팅에서 시작한 사용자에게 Desktop 설치를 안내하고 작업을 이어가는 방법을 정한다. → `skills/start-creation/DESKTOP.md`의 한 메시지로 안내하고, 사용자가 앱에서 다시 보낸 같은 메시지를 받은 앱 안의 AI가 `INSTALL.md`로 이어간다. 다운로드 주소와 요금제는 2026-12-04에 공식 문서로 확인했다.
+- [ ] 두 Desktop의 대화 카드에서 기능별 시안 카드(`show_ticket_design`)의 `srcdoc` 미리보기가 렌더링되고, 탭 전환과 제출, 다음 턴 전달이 되는지 확인한다. 작으면 "크게 보기"(브라우저 패널) 링크를 더한다.
 - [ ] 웹 채팅의 AI가 `DESKTOP.md`를 얻는 방법을 정한다. 지금은 사용자가 GitHub 링크를 주거나 내용을 붙여 넣는다고 가정했다.
 - [x] ChatGPT 앱만 설치한 사용자는 `codex` 명령이 PATH에 없을 수 있다. 공식 문서는 CLI를 앱과 별도 설치로 안내하고, 앱과 CLI는 `~/.codex/config.toml`을 공유한다(2026-12-04). → `INSTALL.md`가 `codex`가 없으면 macOS는 앱 안의 같은 프로그램(`ChatGPT.app/Contents/Resources/codex-cli/bin/codex`)으로, 둘 다 안 되면 `npm install -g @openai/codex`로 등록한다. macOS에서 앱 안 프로그램의 `--version`·`mcp list`가 동작하는 것을 확인했다. Windows의 앱 안 경로와 npm 대안은 실행해 보지 못했다.
 - [x] 무드보드 이미지 생성·제공 수단, 비용과 사용 권리를 정한다. → Pexels 무료 라이선스 사진으로 생활 속 분위기를 제시하고 출처를 표시한다. 사진은 사용자가 방향을 고르는 참고 자료이며 서비스에 자동으로 사용하지 않는다.

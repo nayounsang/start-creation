@@ -315,3 +315,60 @@ test('generated designs require a current build and acceptance saves that revisi
     assert.equal((await fetch(new URL('preview', url))).status, 200);
   } finally { await client.close(); await rm(dir, { recursive: true, force: true }); await rm(design, { recursive: true, force: true }); }
 });
+
+test('ticket designs take at most three built options and save the decision per ticket', async () => {
+  const { mkdir, copyFile, writeFile } = await import('node:fs/promises');
+  const { randomUUID } = await import('node:crypto');
+  const dir = await mkdtemp(join(tmpdir(), 'ticket-test-'));
+  const id = randomUUID();
+  const design = join(process.cwd(), '.generated', id);
+  const client = new Client({ name: 'test', version: '1.0.0' });
+  const option = (key: string) => ({ id: key, name: `안 ${key}`, summary: '요약' });
+  const show = { session_id: id, ticket: '001', title: '목록 화면', description: '', options: [option('a'), option('b')] };
+  const tool = async (name: string, args: object) => client.callTool({ name, arguments: args });
+  const submit = (answers: Record<string, string>, ticket = '001') => tool('submit_step', { session_id: id, stage: 'ticket_design', ticket, answers });
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/server/server.js'], env: { ...process.env, FLOW_STATE_DIR: dir } }));
+    assert.equal((await tool('show_ticket_design', show)).isError, true, 'options not built yet');
+    assert.equal((await tool('prepare_ticket_design', { session_id: id, ticket: '001', options: ['a', 'b', 'c', 'a'] })).isError, true, 'more than three');
+    assert.equal((await tool('show_ticket_design', { ...show, options: [option('a'), option('b'), option('c'), option('a')] })).isError, true, 'more than three');
+    const prepared = JSON.parse((await tool('prepare_ticket_design', { session_id: id, ticket: '001', options: ['a', 'b'] })).content[0].text);
+    assert.equal(prepared.a.path, join(design, 'ticket-001', 'a'));
+    for (const key of ['a', 'b']) {
+      await Promise.all(['Preview.tsx', 'preview.css'].map(name => copyFile(join('design-example', name), join(prepared[key].path, name))));
+      const built = spawnSync(process.execPath, ['dist/tools/scripts/build-design.js', id, `ticket-001/${key}`], { encoding: 'utf8' });
+      assert.equal(built.status, 0, built.stderr);
+    }
+    assert.notEqual((await tool('show_ticket_design', show)).isError, true);
+    const loaded = JSON.parse((await tool('read_ticket_option', { session_id: id, ticket: '001', option: 'b' })).content[0].text);
+    assert.match(loaded.html, /<html/);
+    assert.match(loaded.policy, /default-src 'none'/);
+    assert.equal((await tool('read_ticket_option', { session_id: id, ticket: '001', option: 'c' })).isError, true, 'option c was never built');
+    // The browser page serves each built option and takes the same submission.
+    const url = (await tool('open_browser_ticket_design', show)).content[0].text as string;
+    const page = await fetch(new URL('preview/a', url));
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('content-security-policy') as string, /default-src 'none'/);
+    assert.equal((await fetch(new URL('preview/c', url))).status, 403);
+    const posted = await fetch(new URL('submit', url), { method: 'POST', headers: { origin: new URL(url).origin, 'content-type': 'application/json' }, body: JSON.stringify({ answers: { decision: 'change', choice: 'b', feedback: 'B안 색을 밝게' } }) });
+    assert.equal(posted.status, 200);
+    assert.deepEqual(JSON.parse((await tool('read_flow', { session_id: id })).content[0].text).answers.tickets['001'], { decision: 'change', choice: 'b', feedback: 'B안 색을 밝게' });
+    // Changing needs an opinion. Feedback is saved per option and for all options, and nothing is accepted yet.
+    assert.equal((await submit({ decision: 'change', choice: 'a' })).isError, true);
+    assert.notEqual((await submit({ decision: 'change', choice: 'a', feedback: 'A안은 버튼을 크게, 글자도 크게' })).isError, true);
+    let state = JSON.parse((await tool('read_flow', { session_id: id })).content[0].text);
+    assert.deepEqual(state.answers.tickets['001'], { decision: 'change', choice: 'a', feedback: 'A안은 버튼을 크게, 글자도 크게' });
+    // Accepting saves the chosen option's sources and build as its own revision. A stale build is refused.
+    const original = await readFile(join(prepared.b.path, 'Preview.tsx'));
+    assert.equal((await submit({ decision: 'accept', choice: 'c' })).isError, true);
+    await writeFile(join(prepared.b.path, 'Preview.tsx'), 'changed');
+    assert.equal((await submit({ decision: 'accept', choice: 'b' })).isError, true, 'build is stale');
+    await writeFile(join(prepared.b.path, 'Preview.tsx'), original);
+    assert.notEqual((await submit({ decision: 'accept', choice: 'b' })).isError, true);
+    state = JSON.parse((await tool('read_flow', { session_id: id })).content[0].text);
+    assert.equal(state.answers.tickets['001'].choice, 'b');
+    assert.deepEqual(await readFile(join(state.answers.tickets['001'].design_path, 'Preview.tsx')), original);
+    assert.equal(state.answers.tickets['001'].feedback, undefined);
+    assert.equal((await tool('submit_step', { session_id: id, stage: 'ticket_design', answers: { decision: 'accept', choice: 'a' } })).isError, true, 'ticket is required');
+  } finally { await client.close(); await rm(dir, { recursive: true, force: true }); await rm(design, { recursive: true, force: true }); }
+});

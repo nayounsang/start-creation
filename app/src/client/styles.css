@@ -539,3 +539,15 @@ body[data-stage="mood"] .option-text {
   color: var(--muted);
   font-weight: 400;
 }
+
+/* Ticket design card: tabs, one preview at a time, opinions. */
+.ticket-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.ticket-tabs button { position: relative; min-height: 44px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.ticket-tabs button[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.ticket-tabs button:focus-visible, .ticket-width:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ticket-summary { margin: 0 0 8px; }
+.ticket-badge { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.85rem; }
+.ticket-width { min-height: 44px; margin-bottom: 12px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.ticket-width[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.ticket-preview { display: block; width: 100%; height: 640px; margin: 0 auto 24px; border: 1px solid var(--border); border-radius: 16px; background: white; }
+.ticket-preview.narrow { max-width: 390px; }

@@ -153,7 +153,7 @@ Claude에서 카드로 입력하고 제출하려면 반드시 이 설정 파일�
 ```sh
 for dir in ~/.codex/skills ~/.claude/skills; do
   mkdir -p "$dir"
-  for skill in start-creation create-project; do
+  for skill in start-creation create-project work-ticket; do
     if [ -e "$dir/$skill" ] && [ ! -L "$dir/$skill" ]; then
       echo "$dir/$skill 은 링크가 아닌 기존 폴더입니다. 덮어쓰지 말고 사용자에게 알리세요."
     else
@@ -163,7 +163,7 @@ for dir in ~/.codex/skills ~/.claude/skills; do
 done
 ```
 
-사용하지 않는 앱의 폴더는 만들지 않아도 됩니다. 확인: `ls -l`로 두 링크가 `~/.start-creation/skills/start-creation`과 `~/.start-creation/skills/create-project`를 가리켜야 합니다.
+사용하지 않는 앱의 폴더는 만들지 않아도 됩니다. 확인: `ls -l`로 두 링크가 `~/.start-creation/skills/` 아래의 `start-creation`, `create-project`, `work-ticket`을 가리켜야 합니다.
 
 ## 6. UI UX Pro Max
 
@@ -240,7 +240,7 @@ cd ~/.start-creation/app && source ~/.nvm/nvm.sh && nvm install && nvm use && np
 ```sh
 CODEX=$(command -v codex || echo /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex)
 "$CODEX" mcp remove start-creation
-rm -v -- ~/.codex/skills/start-creation ~/.claude/skills/start-creation ~/.codex/skills/create-project ~/.claude/skills/create-project ~/.codex/skills/ui-ux-pro-max ~/.claude/skills/ui-ux-pro-max
+rm -v -- ~/.codex/skills/start-creation ~/.claude/skills/start-creation ~/.codex/skills/create-project ~/.claude/skills/create-project ~/.codex/skills/work-ticket ~/.claude/skills/work-ticket ~/.codex/skills/ui-ux-pro-max ~/.claude/skills/ui-ux-pro-max
 ```
 
 Claude Desktop은 `claude_desktop_config.json`의 `mcpServers`에서 `start-creation` 항목만 지우고 앱을 재시작합니다. `~/.start-creation`과 세션 데이터(`~/Desktop/start-creation`)는 사용자가 확인한 뒤에만 지웁니다.
@@ -350,7 +350,7 @@ Remove-Item -LiteralPath $tmp
 ```powershell
 foreach ($dir in "$HOME\.codex\skills", "$HOME\.claude\skills") {
   New-Item -ItemType Directory -Force $dir | Out-Null
-  foreach ($skill in 'start-creation', 'create-project') {
+  foreach ($skill in 'start-creation', 'create-project', 'work-ticket') {
     $link = Join-Path $dir $skill
     $item = Get-Item -LiteralPath $link -ErrorAction SilentlyContinue
     if ($item -and -not $item.LinkType) { "$link 은 링크가 아닌 기존 폴더입니다. 덮어쓰지 말고 사용자에게 알리세요."; continue }
@@ -389,4 +389,4 @@ foreach ($dir in "$HOME\.codex\skills", "$HOME\.claude\skills") {
 
 ### Windows 업데이트와 제거
 
-업데이트는 W2를 다시 실행합니다. 제거는 W4의 첫 줄로 `$CODEX`를 정한 뒤 `& $CODEX mcp remove start-creation`을 실행하고, 각 junction은 `cmd /c rmdir "<경로>"`로 지웁니다(`start-creation`, `create-project`, `ui-ux-pro-max`를 `$HOME\.codex\skills`와 `$HOME\.claude\skills`에서). Claude Desktop은 설정 파일의 `start-creation` 항목만 지우고 재시작합니다. 세션 데이터는 바탕화면의 `start-creation` 폴더이며, 사용자가 확인한 뒤에만 지웁니다.
+업데이트는 W2를 다시 실행합니다. 제거는 W4의 첫 줄로 `$CODEX`를 정한 뒤 `& $CODEX mcp remove start-creation`을 실행하고, 각 junction은 `cmd /c rmdir "<경로>"`로 지웁니다(`start-creation`, `create-project`, `work-ticket`, `ui-ux-pro-max`를 `$HOME\.codex\skills`와 `$HOME\.claude\skills`에서). Claude Desktop은 설정 파일의 `start-creation` 항목만 지우고 재시작합니다. 세션 데이터는 바탕화면의 `start-creation` 폴더이며, 사용자가 확인한 뒤에만 지웁니다.

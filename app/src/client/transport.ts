@@ -56,7 +56,9 @@ export async function save(
     const result = await response.json();
     if (!response.ok) throw Error(result.error);
   } else if (app) {
-    const attached = data && (reference || step.stage === "mood");
+    const attached =
+      data &&
+      (reference || step.stage === "mood" || step.stage === "ticket_design");
     const fail = (message: string) =>
       Error(attached ? `${message} 파일 없이 다시 눌러 보세요.` : message);
     let result;
@@ -66,6 +68,7 @@ export async function save(
         arguments: {
           session_id: step.session_id,
           stage: step.stage,
+          ...(step.ticket ? { ticket: step.ticket } : {}),
           answers,
           ...(attached ? { file: data } : {}),
         },
@@ -81,6 +84,26 @@ export async function save(
   }
 }
 
+// Loads one built ticket option: from the page's own server in a browser tab, from the card's app-only tool in the chat.
+export async function loadOption(step: Step, option: string) {
+  if (browser) {
+    const response = await fetch(`preview/${option}`);
+    if (!response.ok) throw Error(`preview ${response.status}`);
+    return {
+      html: await response.text(),
+      policy: response.headers.get("content-security-policy"),
+    };
+  }
+  if (!app) throw Error("not connected");
+  const result = await app.callServerTool({
+    name: "read_ticket_option",
+    arguments: { session_id: step.session_id, ticket: step.ticket, option },
+  });
+  const text = result.content?.find((item) => item.type === "text")?.text;
+  if (result.isError || !text) throw Error(text || "preview failed");
+  return JSON.parse(text) as { html: string; policy: string | null };
+}
+
 export async function continueConversation(step: Step) {
   if (!app) return;
   const response = await app.sendMessage({
@@ -88,7 +111,10 @@ export async function continueConversation(step: Step) {
     content: [
       {
         type: "text",
-        text: `기획 답변을 제출했습니다. 세션 ${step.session_id}, 단계 ${step.stage}. read_flow로 확인하고 start-creation 지침에 따라 다음 단계로 진행해 주세요.`,
+        text:
+          step.stage === "ticket_design"
+            ? `티켓 ${step.ticket}의 시안 답변을 제출했습니다. 세션 ${step.session_id}. read_flow로 확인하고 work-ticket 지침에 따라 이어서 진행해 주세요.`
+            : `기획 답변을 제출했습니다. 세션 ${step.session_id}, 단계 ${step.stage}. read_flow로 확인하고 start-creation 지침에 따라 다음 단계로 진행해 주세요.`,
       },
     ],
   });

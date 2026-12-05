@@ -43,14 +43,14 @@ If something else must change, change it only when the plan cannot work otherwis
 4. Fetch the example as described above and copy it in. If `.claude/skills/*` arrive as plain files instead of links (Windows), replace each with a copy of its `.agents/skills/` original; never ask the user to enable Developer Mode. For Nest, merge the client's skills, `skills-lock.json`, Lefthook, CI, `.github` and MCP files into the root, one entry per name.
 5. Rename the project and its identifiers.
 6. Apply the plan, following the example's `PROJECT_CONTENTS.md`:
-   - Write `docs/agent/product.md` and one ticket per confirmed feature.
+   - Write `docs/agent/product.md` and one ticket per confirmed feature, with the front matter that `PROJECT_CONTENTS.md` defines. Decide `ui_change` for each feature yourself and record it as an assumption; when unsure, use `true`.
    - Copy the approved `design_path` into `design-system/<name>/preview/` and write `MASTER.md` as described below.
    - Copy the session file (`.sessions/<id>.json` in the `start-creation` folder on the Desktop) byte for byte to `.start-creation/state.json`. Never rebuild it from memory. Delete the original only after the push succeeds.
    - Append the three references to `AGENTS.md`. Delete `PROJECT_CONTENTS.md` after review.
 7. Add what "MCP and plugins" says for this form and plan, at project scope, without duplicating existing servers. Connect external services only when needed; explain cost and confirm before creating anything that costs money.
 8. `nvm use`, `pnpm install`, then run the verification commands from PROJECT_CREATION.md (`pnpm verify`, or `turbo run verify` for Nest) and start the running app with the form's tool to check the main flow. A failed check is not done.
 9. `git init`, first commit with a semantic message, create the private GitHub repository, push, enable Dependabot and, where supported, Code Scanning. If GitHub sign-in was skipped in setup, ask for it now with the terminal and GitHub parts of `SETUP.md` P2. If it is still not possible, finish without pushing and say so.
-10. Tell the user where the project is, what they can do in the running program, and the first list of tasks to build. State every assumption you made.
+10. Tell the user where the project is, what they can do in the running program, and the first list of tasks to build (the tickets). Offer to start the first ticket with the `work-ticket` skill. State every assumption you made.
 
 ## MASTER.md
 
