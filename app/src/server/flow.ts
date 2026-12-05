@@ -89,7 +89,7 @@ async function ticketBuild(session_id, ticket, option) {
 function ticketStep(args) {
   // `title` is the feature the ticket is about. The card always asks the same question and names that feature.
   return { ...args, title: '어떤 화면으로 구현할까요?', description: `${args.title} 기능의 화면이에요.`, stage: 'ticket_design', fields: [
-    { id: 'decision', label: '시안', kind: 'choice', value: 'accept', options: [{ value: 'accept', label: '좋아요' }, { value: 'change', label: '바꾸고 싶어요' }] },
+    { id: 'decision', label: '시안', kind: 'choice', value: 'accept', options: [{ value: 'accept', label: '좋아요' }, { value: 'change', label: '맘에 드는 게 없어요' }] },
     { id: 'choice', label: '고른 안', kind: 'choice', value: args.options[0].id, options: args.options.map(option => ({ value: option.id, label: option.name })) },
     { id: 'feedback', label: '의견을 알려주세요', kind: 'textarea', required: false }] };
 }

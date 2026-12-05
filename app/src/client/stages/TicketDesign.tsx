@@ -5,7 +5,7 @@ import { loadOption } from "../transport";
 import type { StageProps } from "../types";
 
 // Up to three UI options for one ticket. One option is shown at a time under tabs. "좋아요" picks the option on screen;
-// "바꾸고 싶어요" opens one opinion box, as on the elements card; the user names the options in it.
+// "맘에 드는 게 없어요" opens one opinion box, as on the elements card; the user names the options in it.
 export function TicketDesignStage({
   step,
   values,
