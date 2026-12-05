@@ -1,6 +1,6 @@
 import { flushSync } from "react-dom";
 import { useState } from "react";
-import { TextField } from "../components/Fields";
+import { FileInput, Hint, TextField } from "../components/Fields";
 import type { Field, StageProps } from "../types";
 
 const isFeature = (field: Field) => /^feature_\d$/.test(field.id);
@@ -9,7 +9,7 @@ const isFeature = (field: Field) => /^feature_\d$/.test(field.id);
 // Only the first feature input is shown; "기능 추가" reveals the next one, up to three. Inputs that already
 // hold a value (a prefilled idea, a revisited card) are always shown. The feature inputs are grouped under
 // the solution question. A div is used instead of a fieldset because fieldset labels are styled as option cards.
-export function FeaturesStage({ step, values, update }: StageProps) {
+export function FeaturesStage({ step, values, update, onImage }: StageProps) {
   const features = step.fields.filter(isFeature);
   const filled = features.reduce((n, f, i) => (values[f.id] ? i + 1 : n), 0);
   const [added, setAdded] = useState(1);
@@ -18,7 +18,9 @@ export function FeaturesStage({ step, values, update }: StageProps) {
   const textField = (field: Field) => (
     <div className="field" key={field.id}>
       <label htmlFor={field.id}>{field.label}</label>
+      <Hint field={field} />
       <TextField field={field} value={values[field.id] || ""} update={update} />
+      {field.id === "free_description" && <FileInput onFile={onImage} />}
     </div>
   );
   const addFeature = () => {

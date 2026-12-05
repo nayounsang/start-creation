@@ -10,8 +10,12 @@ export type Field = {
   kind: "text" | "textarea" | "choice";
   value?: string;
   placeholder?: string;
+  // A short line shown under the label.
+  hint?: string;
   required?: boolean;
   group?: string;
+  // Shown only while the field `field` of the same card holds `equals` (used by the summary's operator fields).
+  show_when?: { field: string; equals: string };
   options?: Option[];
 };
 export type Step = {

@@ -17,36 +17,64 @@ export async function connect(onStep: (step: Step) => void) {
   }
 }
 
+const fileTypes = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "application/pdf",
+];
+
+const toDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(Error("파일을 읽지 못했습니다."));
+    reader.readAsDataURL(file);
+  });
+
+// `file` is the image of the mood card (a card in the conversation or a browser page) or of the elements card
+// (browser pages only), or the reference file of the features card (images or PDF). Cards send it to `submit_step`.
 export async function save(
   step: Step,
   answers: Record<string, string>,
   file?: File,
 ) {
+  if (file && file.size > 5000000) throw Error("파일은 5MB 이하여야 합니다.");
+  const reference = step.stage === "features";
+  if (file && reference && !fileTypes.includes(file.type))
+    throw Error("PNG, JPEG, WebP 이미지나 PDF를 선택해 주세요.");
+  const data = file ? await toDataUrl(file) : undefined;
   if (browser) {
-    if (file && file.size > 5000000)
-      throw Error("이미지는 5MB 이하여야 합니다.");
-    const image = file
-      ? await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = () => reject(Error("이미지를 읽지 못했습니다."));
-          reader.readAsDataURL(file);
-        })
-      : undefined;
     const response = await fetch("submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answers, image }),
+      body: JSON.stringify({
+        answers,
+        ...(reference ? { file: data } : { image: data }),
+      }),
     });
     const result = await response.json();
     if (!response.ok) throw Error(result.error);
   } else if (app) {
-    const result = await app.callServerTool({
-      name: "submit_step",
-      arguments: { session_id: step.session_id, stage: step.stage, answers },
-    });
+    const attached = data && (reference || step.stage === "mood");
+    const fail = (message: string) =>
+      Error(attached ? `${message} 파일 없이 다시 눌러 보세요.` : message);
+    let result;
+    try {
+      result = await app.callServerTool({
+        name: "submit_step",
+        arguments: {
+          session_id: step.session_id,
+          stage: step.stage,
+          answers,
+          ...(attached ? { file: data } : {}),
+        },
+      });
+    } catch (error) {
+      throw fail(error instanceof Error ? error.message : String(error));
+    }
     if (result.isError)
-      throw Error(
+      throw fail(
         result.content?.find((item) => item.type === "text")?.text ||
           "저장 실패",
       );

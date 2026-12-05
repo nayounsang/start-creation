@@ -240,6 +240,11 @@ input[type="file"]::file-selector-button {
   color: var(--muted);
   font-size: 0.9rem;
 }
+.hint {
+  margin: -4px 0 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
 #status {
   color: var(--muted);
   min-height: 1.5em;
@@ -360,7 +365,8 @@ body[data-stage="mood"] .option-text {
   background: var(--surface);
 }
 .custom-mood-card label[for="feedback-image"],
-.feedback-field label[for="feedback-image"] {
+.feedback-field label[for="feedback-image"],
+.field > label[for="reference-file"] {
   margin-top: 16px;
   font-size: 0.85rem;
   color: var(--muted);

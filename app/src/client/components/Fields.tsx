@@ -20,6 +20,7 @@ export function TextField({
     name: field.id,
     maxLength: 2000,
     placeholder: field.placeholder,
+    "aria-describedby": field.hint ? `${field.id}-hint` : undefined,
     value,
     onFocus,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -32,6 +33,14 @@ export function TextField({
   );
 }
 
+export function Hint({ field }: { field: Field }) {
+  return field.hint ? (
+    <p className="hint" id={`${field.id}-hint`}>
+      {field.hint}
+    </p>
+  ) : null;
+}
+
 export function ChoiceField({
   field,
   value,
@@ -42,8 +51,9 @@ export function ChoiceField({
   update: StageProps["update"];
 }) {
   return (
-    <fieldset>
+    <fieldset aria-describedby={field.hint ? `${field.id}-hint` : undefined}>
       <legend>{field.label}</legend>
+      <Hint field={field} />
       {field.options?.map((option) => (
         <label key={option.value}>
           <input
@@ -74,6 +84,7 @@ export function Fields({ step, values, update }: StageProps) {
         ) : (
           <div className="field" key={field.id}>
             <label htmlFor={field.id}>{field.label}</label>
+            <Hint field={field} />
             <TextField
               field={field}
               value={values[field.id] || ""}
@@ -82,6 +93,22 @@ export function Fields({ step, values, update }: StageProps) {
           </div>
         ),
       )}
+    </>
+  );
+}
+
+export function FileInput({ onFile }: { onFile: (file?: File) => void }) {
+  return (
+    <>
+      <label htmlFor="reference-file">
+        참고 파일 첨부 (선택, 이미지나 PDF, 5MB 이하)
+      </label>
+      <input
+        id="reference-file"
+        type="file"
+        accept="image/png,image/jpeg,image/webp,application/pdf"
+        onChange={(e) => onFile(e.target.files?.[0])}
+      />
     </>
   );
 }

@@ -37,7 +37,7 @@ If something else must change, change it only when the plan cannot work otherwis
 
 ## Order
 
-1. `read_flow`. Pick the example from the table above. Read the plan's features to decide whether it needs a server, is public, or costs money.
+1. `read_flow`. The confirmed plan is `answers.summary` (its field ids are listed in the `start-creation` skill under "Fields and saved answers"); the approved design is `answers.elements.design_path`. Pick the example from the table above. Read the plan's features its free description (`free_description`; conditions such as no sign-up are requirements) and the attached file `answers.features.file_path` when present to decide whether it needs a server, is public, or costs money. Record what you decided as assumptions.
 2. **Setup first.** Read and finish `SETUP.md` in this skill's folder before creating anything. It covers installing tools, sign-up guidance and sign-in. If it cannot finish, say what is missing and stop. When `SETUP.md` P3 reports success, go straight to step 3 in the same turn; do not wait for the user to reply.
 3. Create `<name>/` on the operating system's real Desktop. Never overwrite an existing folder: pick another name and tell the user.
 4. Fetch the example as described above and copy it in. If `.claude/skills/*` arrive as plain files instead of links (Windows), replace each with a copy of its `.agents/skills/` original; never ask the user to enable Developer Mode. For Nest, merge the client's skills, `skills-lock.json`, Lefthook, CI, `.github` and MCP files into the root, one entry per name.

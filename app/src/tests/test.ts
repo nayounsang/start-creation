@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { moodPresets } from '../client/stages/moods.ts';
+import { isVisible } from '../client/visible.ts';
 
 test('planning answers persist and earlier changes mark later steps for review', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'flow-test-'));
@@ -28,6 +29,7 @@ test('planning answers persist and earlier changes mark later steps for review',
     const invalid = await client.callTool({ name: 'read_flow', arguments: { session_id: '../../etc/passwd' } });
     assert.equal(invalid.isError, true);
     const html = await readFile('dist/client/flow.html', 'utf8');
+    assert.match(html, /reference-file/);
     const script = html.match(/<script type="module"[^>]*>([\s\S]*?)<\/script>/)?.[1];
     assert.ok(script);
     const checked = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: script });
@@ -73,6 +75,40 @@ test('the mood styles in the skill match the presets the card draws', async () =
   }
 });
 
+test('the skill prefills every choice it can and preselects its recommendations', async () => {
+  const skill = await readFile('../skills/start-creation/SKILL.md', 'utf8');
+  const input = skill.match(/^\*\*Input\.\*\*.+$/m)[0];
+  for (const id of ['purpose', 'audience', 'problem', 'feature_1', 'form']) assert.match(input, new RegExp(`\`${id}\``), `input prefills ${id}`);
+  assert.match(input, /개인용.*`personal`/);
+  const steps = Object.fromEntries([...skill.matchAll(/^\d+\. `(\w+)`: .+$/gm)].map(m => [m[1], m[0]]));
+  assert.match(steps.audience, /`personal`.*`public`/);
+  assert.doesNotMatch(steps.audience, /team|조직/);
+  assert.match(steps.audience, /`hint` "이 서비스를 나만 쓸지, 누구나 쓸 수 있게 할지 골라 주세요\."/);
+  assert.match(steps.audience, /`hint` "누가 쓰는지 알면 그 사람에게 맞게 만들 수 있어요\."/);
+  assert.match(steps.identity, /set the `form` field's `value` to preselect it/);
+  assert.match(steps.identity, /설정만 하면 모든 개발은 AI가 할 수 있어요\./);
+  assert.match(steps.mood, /preselect it: set the `mood` field's `value` to that style's `photo`/);
+});
+
+test('the free description counts as a requirement when the project is judged, and the only purposes are personal and public', async () => {
+  const skill = await readFile('../skills/start-creation/SKILL.md', 'utf8');
+  const features = skill.match(/^2\. `features`: .+$/m)[0];
+  assert.match(features, /conditions[^.]*are requirements/);
+  assert.match(features, /server, login, permissions and cost/);
+  assert.match(features, /answers\.features\.file_path/);
+  assert.match(await readFile('../docs/PROJECT_CREATION.md', 'utf8'), /서버 필요 여부와 복잡도도 기능과 자유 설명/);
+  assert.match(await readFile('../skills/create-project/SKILL.md', 'utf8'), /free_description[\s\S]*answers\.features\.file_path/);
+  for (const file of ['../skills/start-creation/SKILL.md', '../docs/PROJECT_CREATION.md', '../docs/SPEC.md']) assert.doesNotMatch(await readFile(file, 'utf8'), /조직용/, file);
+});
+
+test('a field that follows another field is shown only while that field holds the value', () => {
+  const email = { id: 'operator_email', label: '문의 이메일', kind: 'text', show_when: { field: 'purpose', equals: 'public' } };
+  assert.equal(isVisible(email, { purpose: 'public' }), true);
+  assert.equal(isVisible(email, { purpose: 'personal' }), false);
+  assert.equal(isVisible(email, {}), false);
+  assert.equal(isVisible({ id: 'audience', label: '대상', kind: 'text' }, {}), true);
+});
+
 test('operator step may be skipped, other steps may not, and summary cards may hold more than ten fields', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'flow-operator-'));
   const id = '5c576984-7502-48ed-9f2e-eb33d214b723';
@@ -86,12 +122,21 @@ test('operator step may be skipped, other steps may not, and summary cards may h
     const fields = Array.from({ length: 13 }, (_, n) => ({ id: `item_${n}`, label: `항목 ${n}`, kind: 'text', required: false }));
     const summary = await client.callTool({ name: 'show_step', arguments: { session_id: id, stage: 'summary', title: '요약', description: '', fields } });
     assert.notEqual(summary.isError, true);
+    const whenPublic = { field: 'purpose', equals: 'public' };
+    const follows = await client.callTool({ name: 'show_step', arguments: { session_id: id, stage: 'summary', title: '요약', description: '', fields: [{ id: 'purpose', label: '용도', kind: 'text', hint: '용도 설명' }, { id: 'operator_email', label: '문의 이메일', kind: 'text', required: false, show_when: whenPublic }] } });
+    assert.notEqual(follows.isError, true);
+    assert.equal(follows.structuredContent.fields[1].show_when.equals, 'public');
+    assert.equal(follows.structuredContent.fields[0].hint, '용도 설명');
+    const longHint = await client.callTool({ name: 'show_step', arguments: { session_id: id, stage: 'summary', title: '요약', description: '', fields: [{ id: 'purpose', label: '용도', kind: 'text', hint: 'x'.repeat(301) }] } });
+    assert.equal(longHint.isError, true);
+    const brokenWhen = await client.callTool({ name: 'show_step', arguments: { session_id: id, stage: 'summary', title: '요약', description: '', fields: [{ id: 'operator_email', label: '문의 이메일', kind: 'text', show_when: { field: 'purpose', equals: '' } }] } });
+    assert.equal(brokenWhen.isError, true);
     const answers = Object.fromEntries(fields.map(f => [f.id, '값']));
     const saved = await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'summary', answers } });
     assert.notEqual(saved.isError, true);
     await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'audience', answers: { purpose: 'public' } } });
     await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'operator', answers: { operator_email: 'help@example.com' } } });
-    await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'audience', answers: { purpose: 'team' } } });
+    await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'audience', answers: { purpose: 'personal' } } });
     const state = JSON.parse((await client.callTool({ name: 'read_flow', arguments: { session_id: id } })).content[0].text);
     assert.deepEqual(state.answers.operator, { operator_email: 'help@example.com' });
     assert.deepEqual([...state.needs_review].sort(), ['operator', 'summary']);
@@ -122,6 +167,44 @@ test('browser feedback accepts a local image and exposes the saved result', asyn
   } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
 });
 
+test('the features card saves one reference file, an image or a PDF, and refuses anything else', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'flow-file-'));
+  const id = '5c576984-7502-48ed-9f2e-eb33d214b723';
+  const client = new Client({ name: 'test', version: '1.0.0' });
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a0cAAAAASUVORK5CYII=', 'base64');
+  const pdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
+  const url = (type, bytes) => `data:${type};base64,${bytes.toString('base64')}`;
+  const submit = (stage, file) => client.callTool({ name: 'submit_step', arguments: { session_id: id, stage, answers: { problem: '할 일 정리' }, file } });
+  const saved = async () => JSON.parse((await client.callTool({ name: 'read_flow', arguments: { session_id: id } })).content[0].text).answers.features;
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/server/server.js'], env: { ...process.env, FLOW_STATE_DIR: dir } }));
+    assert.notEqual((await submit('features', url('image/png', png))).isError, true);
+    const withImage = await saved();
+    assert.match(withImage.file_path, /\.png$/);
+    assert.deepEqual(await readFile(withImage.file_path), png);
+    assert.notEqual((await submit('features', url('application/pdf', pdf))).isError, true);
+    const withPdf = await saved();
+    assert.match(withPdf.file_path, /\.pdf$/);
+    assert.deepEqual(await readFile(withPdf.file_path), pdf);
+    assert.equal((await submit('audience', url('image/png', png))).isError, true);
+    assert.equal((await submit('features', url('application/pdf', Buffer.from('hello')))).isError, true);
+    assert.equal((await submit('features', url('image/gif', png))).isError, true);
+    assert.equal((await submit('features', url('application/pdf', Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(5_000_000)])))).isError, true);
+    assert.deepEqual(Object.keys(await saved()).sort(), ['file_path', 'problem']);
+    // The mood card takes one image, never a PDF, and keeps it under image_path.
+    const mood = (file) => client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'mood', answers: { custom_mood: '따뜻하게' }, file } });
+    assert.notEqual((await mood(url('image/png', png))).isError, true);
+    const moodAnswers = JSON.parse((await client.callTool({ name: 'read_flow', arguments: { session_id: id } })).content[0].text).answers.mood;
+    assert.match(moodAnswers.image_path, /\.png$/);
+    assert.deepEqual(await readFile(moodAnswers.image_path), png);
+    assert.equal(moodAnswers.file_path, undefined);
+    assert.equal((await mood(url('application/pdf', pdf))).isError, true);
+    // Cards run in a sandbox that blocks outside images, so the resource names the photo host.
+    const resource = await client.readResource({ uri: 'ui://start-creation/flow.html' });
+    assert.deepEqual(resource.contents[0]._meta.ui.csp.resourceDomains, ['https://images.pexels.com']);
+  } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
+});
+
 test('development preview serves isolated stage fixtures', async () => {
   const { spawn } = await import('node:child_process');
   const server = spawn(process.execPath, ['dist/tools/dev/dev.js'], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -147,9 +230,28 @@ test('development preview serves isolated stage fixtures', async () => {
     const audienceStep = await (await fetch(`${origin}/audience/step`)).json();
     assert.deepEqual(audienceStep.progress, { index: 1, total: 7 });
     assert.match(audienceStep.description, /마지막 확인 화면에서 바꿀 수 있어요\./);
+    assert.equal(audienceStep.description, '답변은 마지막 확인 화면에서 바꿀 수 있어요.');
+    assert.deepEqual(audienceStep.fields.map(f => f.id), ['purpose', 'audience']);
+    assert.ok(audienceStep.fields.every(f => f.hint));
+    assert.match(audienceStep.fields.find(f => f.id === 'audience').hint, /누가 쓰는지 알면 그 사람에게 맞게 만들 수 있어요\./);
     const features = await (await fetch(`${origin}/features/step`)).json();
     assert.deepEqual(features.fields.map(f => f.id), ['problem', 'feature_1', 'feature_2', 'feature_3', 'free_description']);
     assert.equal(features.fields.find(f => f.id === 'free_description').required, false);
+    assert.match(features.fields.find(f => f.id === 'free_description').placeholder, /조건\(예: 가입 없이 쓰고 싶어요\)/);
+    const identityStep = await (await fetch(`${origin}/identity/step`)).json();
+    assert.match(identityStep.description, /설정만 하면 모든 개발은 AI가 할 수 있어요\./);
+    const skill = await readFile('../skills/start-creation/SKILL.md', 'utf8');
+    const rows = [...skill.matchAll(/^\| `(\w+)` \| ((?:`\w+`(?:, )?)+) \| (.+?) \| .+ \|$/gm)];
+    assert.deepEqual(rows.map(row => row[1]), ['audience', 'features', 'identity', 'mood', 'elements', 'operator', 'summary']);
+    for (const [, stage, ids, values] of rows) {
+      const fixture = await (await fetch(`${origin}/${stage}/step`)).json();
+      assert.deepEqual(fixture.fields.map(f => f.id), [...ids.matchAll(/`(\w+)`/g)].map(m => m[1]), stage);
+      for (const field of fixture.fields.filter(f => f.kind === 'choice' && f.value)) assert.ok(field.options.some(o => o.value === field.value), `${stage}.${field.id} preselects one of its options`);
+      const listed = values.match(/^(\w+): ([a-z]+(?:, [a-z]+)*)$/);
+      if (listed) assert.deepEqual(fixture.fields.find(f => f.id === listed[1]).options.map(o => o.value), listed[2].split(', '), stage);
+    }
+    assert.deepEqual(summaryStep.fields.filter(f => f.show_when).map(f => f.group), ['운영자 정보', '운영자 정보', '운영자 정보', '운영자 정보']);
+    assert.ok(summaryStep.fields.filter(f => f.show_when).every(f => f.show_when.field === 'purpose' && f.show_when.equals === 'public' && f.required === false));
     assert.equal((await fetch(`${origin}/problem/step`)).status, 404);
     for (const stage of ['audience', 'features', 'identity', 'mood', 'elements', 'operator', 'summary']) assert.match((await (await fetch(`${origin}/${stage}/step`)).json()).next, /요\.$/, stage);
     const html = await (await fetch(`${origin}/summary/`)).text();
@@ -163,8 +265,9 @@ test('development preview serves isolated stage fixtures', async () => {
     assert.match(desktop, /<h2[^>]*>Claude<\/h2>/);
     assert.match(desktop, /<h2[^>]*>Codex<\/h2>/);
     assert.match(desktop, /chatgpt\.com\/download/);
-    assert.match(desktop, /INSTALL\.md/);
-    assert.match(desktop, /내 아이디어: 퇴근 후 5분/);
+    assert.match(desktop, /처음 보내신 메시지를 그대로 다시 보내 주세요/);
+    assert.doesNotMatch(desktop, /내 아이디어|복사해서|INSTALL\.md 를 읽고/);
+    assert.doesNotMatch(desktop, /<h2[^>]*>시작하기<\/h2>[\s\S]*<ol/);
     const claudeOnly = await (await fetch(`${origin}/desktop/?app=Claude&os=Windows`)).text();
     assert.doesNotMatch(claudeOnly, /<h2[^>]*>Codex<\/h2>/);
     assert.doesNotMatch(claudeOnly, /platform=mac/);
