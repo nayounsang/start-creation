@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { browser, connect, save, continueConversation } from "./transport";
 import type { Step } from "./types";
+import { isVisible } from "./visible";
 
 export function usePlanner() {
   const [step, setStep] = useState<Step>();
@@ -38,6 +39,8 @@ export function usePlanner() {
         .map(([key, value]) => [key, value.trim()])
         .filter(([, value]) => value),
     );
+    const shown = step.fields.filter((f) => isVisible(f, values));
+    for (const f of step.fields) if (!shown.includes(f)) delete answers[f.id];
     if (step.stage === "mood" && answers.mood) delete answers.custom_mood;
     if (step.stage === "elements" && answers.decision !== "change")
       delete answers.feedback;
@@ -48,7 +51,7 @@ export function usePlanner() {
         return;
       }
     }
-    if (step.fields.some((f) => f.required !== false && !answers[f.id])) {
+    if (shown.some((f) => f.required !== false && !answers[f.id])) {
       setStatus("필수 항목을 입력해 주세요.");
       return;
     }

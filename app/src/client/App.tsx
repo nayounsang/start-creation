@@ -57,7 +57,7 @@ export function App() {
               step={step}
               values={values}
               update={update}
-              imageEnabled={browser}
+              imageEnabled={browser || step.stage === "mood"}
               onImage={setImage}
             />
           )}

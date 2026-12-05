@@ -6,18 +6,18 @@ Read it from `https://github.com/nayounsang/start-creation/blob/main/skills/star
 
 ## Rules
 
-- Send this only when the user is not already in Codex or Claude Code Desktop. If they already are, do not send it and do not mention it. Send it once.
-- Before D1, if the user has not said what they want to build, ask once: `만들고 싶은 서비스를 한두 문장으로 알려 주세요. 아직 없으면 '없어요'라고 해도 돼요.` This is not a confirmation of a step. Then send D1. In "시작하기" step 2, replace `{아이디어}` with the user's own words on one line, unchanged. If they have no idea, drop ` 내 아이디어: {아이디어}` from that line.
+- Send this only when the user is not already in Codex or Claude Code Desktop. If they already are, do not send it and do not mention it: read `https://github.com/nayounsang/start-creation/blob/main/INSTALL.md` and follow it, taking the user's message as the install request. Send it once.
+- Do not ask about the idea. The user sends the same message again in the app, and the app's AI takes the idea from it.
 - The user is not a developer. Do not use these words with the user: CLI, 명령어, 토큰, 인증, OAuth, 터미널.
 - Say only what the user must do and what can block them (a missing plan, no account, a permission window, a choice of file). No background and no explanation of how things work.
 - Send D1 as one message, as written, with its headings and lists. Never split it. Never ask the user to confirm a step in between.
-- If the user already said which app they use, send only that app's `##` section and drop the other. If they already said their operating system, keep only that system's line, with its sub-lines, in step 1 of the Claude section and drop the other (the Codex link is the same for both). Change nothing else (the idea line above is the one exception).
+- If the user already said which app they use, send only that app's `##` section and drop the other. If they already said their operating system, keep only that system's line, with its sub-lines, in step 1 of the Claude section and drop the other (the Codex link is the same for both). Change nothing else.
 - Do not say which app is better. Do not choose a plan or tell the user to buy one. Say only what the official pages say, as written in D1.
 - Never ask for a password or a key in the chat.
-- Never ask the user to run a command. The only thing they paste is the one line in "시작하기" step 2, into the message box of the app. It is a message, not a command.
+- Never ask the user to run a command. The only thing they send again is their own first message, in the message box of the app.
 - The order in each app section is install, plan, sign in, then the tab or menu, so a user on a free plan learns about the cost before they sign in.
 - The names of tabs and menus in D1 come from the official pages (see "Checked facts"). If the user says the screen looks different, ask what they see and answer from that. Do not insist.
-- After D1 the desktop app's AI takes over with `INSTALL.md`. If the user comes back to this chat with a question, answer it in plain words. Do not continue the planning here.
+- After D1 the user sends their first message again in the app, and the app's AI takes over with `INSTALL.md`. If the user comes back to this chat with a question, answer it in plain words. Do not continue the planning here.
 
 ## D1. Install the app (one message)
 
@@ -41,12 +41,7 @@ Claude 앱이나 ChatGPT 앱(Codex) 중 하나만 있으면 돼요. 이미 쓰�
 4. 앱의 'ChatGPT' 선택 메뉴에서 'Codex'를 골라 주세요.
 
 ## 시작하기
-1. 앱에서 새 대화를 시작해 주세요. 작업할 폴더를 고르라고 하면 '바탕화면'(Desktop) 폴더를 골라 주세요.
-2. 아래 글을 복사해서 입력창에 붙여 넣고 Enter를 눌러 주세요.
-   ```
-   https://github.com/nayounsang/start-creation/blob/main/INSTALL.md 를 읽고 설치해 주세요. 끝나면 다음에 할 일을 알려 주세요. 내 아이디어: {아이디어}
-   ```
-3. 그다음은 앱 안의 AI가 안내해요. 컴퓨터가 허용을 물으면 허용해 주세요.
+앱이 준비되면, 앱의 새 대화에 처음 보내신 메시지를 그대로 다시 보내 주세요.
 ````
 
 ## Checked facts
