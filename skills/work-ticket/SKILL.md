@@ -38,4 +38,4 @@ Reading the result:
 2. Run the project's verification commands from `AGENTS.md`. A failed check is not done.
 3. Start the app and do the ticket's "how to check on screen" steps with the project's browser tools. For a UI ticket, compare the result with the approved option at desktop and narrow width.
 4. Set `status: done`. Commit and open the pull request as `AGENTS.md` says.
-5. Tell the user, in plain words, what they can now do on screen and any assumption you made. Offer the next ticket. Ask the user only for what you cannot do yourself: log in, grant a permission, approve a cost, or operate a device.
+5. Tell the user, in plain words, what they can now do on screen and any assumption you made. Offer the next ticket. When no ticket is left and the plan is a public service (`answers.summary.purpose` in `.start-creation/state.json`), offer to put the service online with the `deploy-service` skill instead. If `docs/agent/deploy.md` exists, the service is already online: say that this change goes online when it is merged. Ask the user only for what you cannot do yourself: log in, grant a permission, approve a cost, or operate a device.

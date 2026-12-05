@@ -128,7 +128,7 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 
 ### 시작 환경 준비
 
-프로젝트와 상관없는 기반 도구(Git, nvm과 Node, pnpm, Python 3, gh, Betterleaks, OSV-Scanner)는 `INSTALL.md` 1~3단계가 처음에 설치하고 스킬을 시작할 때 다시 확인한다. 아래는 프로젝트를 만들기 직전, 확정 기획을 읽은 뒤 한 번에 처리한다. 기반 도구는 `--version`으로 확인만 하고 없는 것만 설치한다. 이 준비는 프로젝트 생성과 분리된 별도 흐름이며 `create-project` 스킬의 `SETUP.md`가 절차를 정한다. AI가 설치하고 사용자에게는 가입·로그인·권한 화면 조작만 안내한다. 안내는 대화 세 번(설치와 가입, 로그인, 결과)으로 끝내고, 각 안내는 한 메시지에 서비스별 제목과 번호 목록으로 모아 보낸다. 시작 때 사용자에게 연결할 계정과 용도를 한 번 알리고, 로그인은 프로젝트를 만들고 작업하는 동안 필요한 설정이며 지금 하지 않아도 필요할 때 다시 요청드릴 수 있다고 안내한다. 건너뛸 수 있는 것은 로그인뿐이고 설치는 건너뛰지 않는다. 로그인은 입력 터미널이 있어야 되는 도구가 있어(GitHub, 서버가 필요하면 Supabase, 모바일이면 Expo) 사용 중인 앱(Codex·Claude Code)의 터미널을 열게 하고 AI가 정한 한 줄을 붙여 넣게 안내한다. 이것이 사용자에게 명령을 맡기지 않는다는 원칙의 유일한 예외다. 이 안내 문구는 `SETUP.md`의 P1~P3 메시지를 따른다. 다시 요청하는 시점이나 방식을 약속하지 않는다. 끝나면 AI가 `--version`과 로그인 상태 명령으로 확인한다. macOS는 Homebrew, Windows는 winget을 기본 설치 경로로 쓰고, 정확한 명령은 각 공식 안내에서 확인한다. 이미 설치·로그인되어 있으면 건너뛴다.
+프로젝트와 상관없는 기반 도구(Git, nvm과 Node, pnpm, Python 3, gh, Betterleaks, OSV-Scanner)는 `INSTALL.md` 1~3단계가 처음에 설치하고 스킬을 시작할 때 다시 확인한다. 아래는 프로젝트를 만들기 직전, 확정 기획을 읽은 뒤 한 번에 처리한다. 기반 도구는 `--version`으로 확인만 하고 없는 것만 설치한다. 이 준비는 프로젝트 생성과 분리된 별도 흐름이며 `create-project` 스킬의 `SETUP.md`가 절차를 정한다. AI가 설치하고 사용자에게는 가입·로그인·권한 화면 조작만 안내한다. 안내는 대화 세 번(설치와 가입, 로그인, 결과)으로 끝내고, 각 안내는 한 메시지에 서비스별 제목과 번호 목록으로 모아 보낸다. 시작 때 사용자에게 연결할 계정과 용도를 한 번 알리고, 로그인은 프로젝트를 만들고 작업하는 동안 필요한 설정이며 지금 하지 않아도 필요할 때 다시 요청드릴 수 있다고 안내한다. 건너뛸 수 있는 것은 로그인뿐이고 설치는 건너뛰지 않는다. 로그인은 입력 터미널이 있어야 되는 도구가 있어(GitHub, 서버가 필요하면 Supabase, 모바일이면 Expo, Nest를 쓰지 않는 공개 서비스 웹이면 Vercel) 사용 중인 앱(Codex·Claude Code)의 터미널을 열게 하고 AI가 정한 한 줄을 붙여 넣게 안내한다. 이것이 사용자에게 명령을 맡기지 않는다는 원칙의 유일한 예외다. 이 안내 문구는 `SETUP.md`의 P1~P3 메시지를 따른다. 다시 요청하는 시점이나 방식을 약속하지 않는다. 끝나면 AI가 `--version`과 로그인 상태 명령으로 확인한다. macOS는 Homebrew, Windows는 winget을 기본 설치 경로로 쓰고, 정확한 명령은 각 공식 안내에서 확인한다. 이미 설치·로그인되어 있으면 건너뛴다.
 
 **항상 필요한 것**
 
@@ -153,6 +153,7 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 | --- | --- |
 | 서버가 필요함 | Supabase 가입 후 Supabase CLI 설치와 `supabase login`, Docker 런타임(로컬 Supabase), Supabase 공식 플러그인·MCP(대상 프로젝트로 제한), `supabase`·`supabase-postgres-best-practices` 스킬, 원격 Supabase 프로젝트 생성·연결(비용을 알리고 확인받은 뒤) |
 | 공개 서비스 | 웹 SEO 스킬(seo-audit, schema, ai-seo, site-architecture, copywriting), 모바일 aso 스킬, privacy-and-legal, 가입 CAPTCHA 제공자 |
+| 공개 서비스이고 웹이며 Nest를 쓰지 않음 | Vercel 가입, Vercel CLI 설치와 `vercel login`. 배포는 아래 "배포"에서 한다. |
 | 기능별 | 위 기능별 스킬 표. 해당 기능을 구현할 때 계정과 키를 연결한다. |
 | 비용 발생 | cost-guard 스킬과 `docs/agent/costs.md` |
 | Claude Code | security-guidance |
@@ -239,7 +240,7 @@ create-expo-app이 만든 실행 설정을 유지한다. FSD 디렉터리는 레
 
 Expo 공식 스킬은 플랫폼 동작과 SDK 사용에 적용한다. React Native Reusables의 컴포넌트 CLI와 doctor로 구성 요소와 프로젝트 설정을 확인한다. react-native-skills는 목록·이미지·애니메이션 성능에 적용하고, Maestro는 앱의 주요 흐름에 적용한다. Expo Agent CLI는 SDK와 호환성이 검증될 때만 채택한다.
 
-검증에는 jest-expo, React Native Testing Library, Expo Doctor, iOS·Android의 Maestro 흐름을 사용한다. 테스트 통과 뒤 에뮬레이터나 기기에서 앱을 열어 핵심 흐름을 직접 실행한다. 계정을 만드는 앱에는 앱 내 계정 삭제 기능을 포함한다. 공개 앱 출시에는 aso 스킬을 추가한다. 스토어 등록·서명·EAS 비용은 실제 출시나 배포가 필요할 때 확인한다.
+검증에는 jest-expo, React Native Testing Library, Expo Doctor, iOS·Android의 Maestro 흐름을 사용한다. 테스트 통과 뒤 에뮬레이터나 기기에서 앱을 열어 핵심 흐름을 직접 실행한다. 계정을 만드는 앱에는 앱 내 계정 삭제 기능을 포함한다. 공개 앱 출시에는 aso 스킬을 추가한다. 스토어 등록·서명·EAS 비용은 아래 "배포"에서 확인한다.
 
 ### 데스크톱 앱
 
@@ -332,3 +333,18 @@ Nest 레퍼런스를 고정하기 전에 다음을 검증한다.
 - 공유 contracts 타입이 실제 앱과 API 빌드에서 유지되는지
 - Supabase 토큰 검증, 서버 권한 검사와 데이터 접근 테스트
 - Drizzle 등 DB 접근 도구와 Supabase CLI 마이그레이션의 공존 여부
+
+## 배포
+
+공개 서비스만 배포한다. 개인용은 배포하지 않는다. 모든 핵심 기능 티켓이 `done`이 되면 `work-ticket`이 배포를 제안하고, `deploy-service` 스킬이 절차를 정한다. 배포 전에 `pnpm verify`, 수집·비용 기록 검사, 개인정보처리방침·약관 초안이 통과해야 하며 하나라도 실패하면 배포하지 않는다.
+
+| 대상 | 배포 | 자동 배포(`main`에 합칠 때) |
+| --- | --- | --- |
+| Supabase | 원격 프로젝트 하나(운영). 비용을 알리고 확인받은 뒤 무료 플랜으로 만든다. CLI로 마이그레이션·함수·비밀값을 올린다. | Supabase GitHub 연동. 데이터를 지우거나 바꾸는 마이그레이션은 `scripts/check-migrations.mjs`가 막고, 사용자가 영향을 확인한 파일만 통과한다. |
+| 웹 | Vercel CLI로 운영 배포. `vercel.json`에 보안 헤더와 SPA 경로 설정을 둔다. 주소는 `*.vercel.app`만 쓴다. | `vercel git connect`. 미리보기 배포는 끈다. |
+| 모바일 | EAS Build 후 TestFlight 내부 테스트와 Google Play 내부 테스트까지. 스토어 심사 제출은 사용자 확인 뒤에만 한다. | EAS Workflows. 네이티브가 같으면 EAS Update, 바뀌면 빌드 후 내부 테스트에 제출한다. |
+| 데스크톱, Nest를 쓰는 프로젝트(클라이언트 포함) | 배포하지 않는다. "서비스를 인터넷에 올리는 기능은 지원 예정이에요. nayounsang722@gmail.com으로 요청해주세요."라고 안내한다. | 없음 |
+
+개발은 로컬 Supabase(`supabase start`)를 쓰고 개발용 원격 DB나 미리보기 DB는 만들지 않는다. 데스크톱은 서명·공증 인증서 비용이 들고, 서명 없는 설치 파일은 운영체제 경고 때문에 비개발자가 설치하기 어려워 제외한다. Nest는 API 호스팅(AWS 등)이 정해지지 않았고 웹만 올리면 API에 의존하는 기능이 동작하지 않아 웹도 보류한다. 개인 도메인 연결은 추후 지원한다.
+
+모바일 스토어 계정(Apple 연회비, Google 1회 등록비)은 사용자만 만들 수 있다. 테스터 모집과 심사 조건(Google 개인 계정의 비공개 테스트 조건, 로그인 앱의 심사용 계정 등)은 `deploy-service`의 `STORE.md`가 안내하며, 수치와 조건은 안내 전에 공식 문서로 다시 확인한다. 배포 결과(주소, 프로젝트, 자동 배포 범위, 가정)는 `docs/agent/deploy.md`에 기록하고 키·비밀번호는 넣지 않는다. 가격·무료 범위는 배포할 때 공식 자료로 확인해 `docs/agent/costs.md`에 적는다.

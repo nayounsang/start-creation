@@ -16,7 +16,7 @@ Setup is three conversation turns: P1, P2, P3. Each P is one turn and one messag
 
 ## Build the list first
 
-Read the plan and PROJECT_CREATION.md's "시작 환경 준비" tables. GitHub is always on the list. Supabase only if the plan needs a server. Expo only for mobile. Do not copy the tables here. A service that is not on the list gets no line in P1, no section in P2 and no line in P3. Git, Node, pnpm, Python 3, `gh`, Betterleaks and OSV-Scanner are already installed at the start (`INSTALL.md` section 1). Check them with `--version` and install only what is missing. The other installs of the plan (the Supabase CLI and Docker for a server, the Expo tools for mobile, the Playwright browsers for web and desktop) belong to P1.
+Read the plan and PROJECT_CREATION.md's "시작 환경 준비" tables. GitHub is always on the list. Supabase only if the plan needs a server. Expo only for mobile. Vercel only for a public service whose form is web and that does not use Nest (the services `deploy-service` can put online). Do not copy the tables here. A service that is not on the list gets no line in P1, no section in P2 and no line in P3. Git, Node, pnpm, Python 3, `gh`, Betterleaks and OSV-Scanner are already installed at the start (`INSTALL.md` section 1). Check them with `--version` and install only what is missing. The other installs of the plan (the Supabase CLI and Docker for a server, the Expo tools for mobile, the Vercel CLI when Vercel is on the list, the Playwright browsers for web and desktop) belong to P1.
 
 ## Pick the terminal wording
 
@@ -36,12 +36,13 @@ You cannot see the user's terminal. After the user's reply to P2, check every se
 - GitHub: `gh auth status`. In Codex's sandbox the network is blocked and this reports a false "token is invalid". There, read the account name with `gh config get user -h github.com` instead, and run `gh auth status` only after the user allows network access.
 - Supabase: `supabase projects list`. It needs the network, so ask for network access in Codex. No offline check is verified yet.
 - Expo: `eas whoami`. Same network rule. No offline check is verified yet.
+- Vercel: `vercel whoami`. Same network rule. No offline check is verified yet. The terminal text in P2 was checked with Vercel CLI 50.1.3 on 2026-12-05 (a device sign-in: it prints a `Visit https://vercel.com/oauth/device?user_code=…` line and "Press [ENTER] to open the browser"; the code is already in the address). The browser page was not checked; name its button from the screen.
 - Run Supabase commands in your own shell with `--agent no`. Supabase refuses to prompt when it detects an AI agent. The pasted line in P2 already has it.
 - If a check fails for another reason, use the second message in P3.
 
 ## P1. Install and sign up (turn 1)
 
-Send this message first. Then install everything on the list yourself, in the same turn, and end the turn only when every install is done. If an install needs the user (a permission prompt), the message already tells them what to do. Keep the Supabase and Expo lines only for services on the list.
+Send this message first. Then install everything on the list yourself, in the same turn, and end the turn only when every install is done. If an install needs the user (a permission prompt), the message already tells them what to do. Keep the Supabase, Expo and Vercel lines only for services on the list.
 
 ````markdown
 프로젝트를 만들기 전에 준비할 게 있어요. 필요한 프로그램은 제가 모두 설치할게요. 설치하는 동안 아래 서비스에 가입해 주세요.
@@ -56,6 +57,7 @@ Send this message first. Then install everything on the list yourself, in the sa
    - [GitHub](https://github.com/signup): 만든 앱의 파일을 안전하게 보관하고, 바뀐 내용을 기록해요.
    - [Supabase](https://supabase.com/dashboard/sign-up): 회원 정보나 앱에 저장할 내용을 보관해요.
    - [Expo](https://expo.dev/signup): 휴대폰에서 앱을 열어 보고, 앱스토어에 올릴 때 필요해요.
+   - [Vercel](https://vercel.com/signup): 완성한 웹사이트를 누구나 링크로 열 수 있게 올려 줘요. GitHub 계정으로 가입하면 편해요.
 2. 이메일 주소와 비밀번호를 정해 가입해 주세요.
 3. 메일함에 온 확인 메일에서 확인 버튼이나 링크를 눌러 주세요.
 
@@ -64,7 +66,7 @@ Send this message first. Then install everything on the list yourself, in the sa
 
 ## P2. Sign in (turn 2)
 
-Send this one message. Give each service on the list its own `##` section, in this order: GitHub, Supabase, Expo. The user does the sections one after another in the same terminal and replies once at the end.
+Send this one message. Give each service on the list its own `##` section, in this order: GitHub, Supabase, Expo, Vercel. The user does the sections one after another in the same terminal and replies once at the end.
 
 ````markdown
 설치를 마쳤어요. 이제 로그인할 차례예요. 로그인에는 '터미널'이 필요해요. 터미널은 글자만 나오는 창이에요. 위에서부터 차례로 해 주세요. 한 서비스가 끝나면 같은 터미널에서 다음 서비스로 넘어가 주세요.
@@ -98,6 +100,14 @@ Send this one message. Give each service on the list its own `##` section, in th
 2. 브라우저가 저절로 열려요. 열리지 않으면 터미널에 나온 "visit this link" 뒤의 주소를 브라우저에 붙여 넣어 주세요.
 3. Expo에 로그인해 주세요. 터미널에 글자를 입력할 필요는 없어요.
 
+## Vercel
+1. 같은 터미널에 아래 한 줄을 붙여 넣고 Enter를 눌러 주세요.
+   ```
+   vercel login
+   ```
+2. 터미널에 "Press [ENTER] to open the browser"라고 나오면 Enter를 한 번 더 눌러 주세요. 브라우저가 열려요. 열리지 않으면 터미널의 "Visit" 뒤에 나온 주소를 브라우저에 붙여 넣어 주세요.
+3. Vercel에 로그인하고 '{허용 버튼 이름}' 버튼을 눌러 주세요. 터미널에 글자를 입력할 필요는 없어요.
+
 모두 끝나면 "다 했어요"라고 알려 주세요.
 ````
 
@@ -113,6 +123,7 @@ Check every service on the list as described above. Then send exactly one of the
 - GitHub: 연결됐어요. {계정 이름} 계정으로 확인했어요.
 - Supabase: 연결됐어요.
 - Expo: 연결됐어요.
+- Vercel: 연결됐어요.
 
 이제 프로젝트를 만들게요. 몇 분 걸려요.
 기능을 만들 때 화면 시안을 보여 드리려고 다시 부를게요.
