@@ -47,6 +47,9 @@ export function usePlanner() {
       answers.decision !== "change"
     )
       delete answers.feedback;
+    // The tab that was open says nothing about which options an opinion is about.
+    if (step.stage === "ticket_design" && answers.decision !== "accept")
+      delete answers.choice;
     if (step.stage === "mood" && !answers.mood && !answers.custom_mood) {
       if (image) answers.custom_mood = "첨부 이미지를 참고해 주세요.";
       else {

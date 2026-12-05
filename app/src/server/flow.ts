@@ -72,7 +72,7 @@ async function storeFile(session_id, dataUrl, pdf) {
 const ticketId = z.string().regex(/^\d{3}$/);
 const optionIds = ['a', 'b', 'c'] as const;
 const previewPolicy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https:; font-src data: https:";
-const ticketStepSchema = z.object({ session_id: session, ticket: ticketId, title: z.string().min(1).max(200), next: z.string().max(200).optional(), options: z.array(z.object({ id: z.enum(optionIds), name: z.string().min(1).max(60), summary: z.string().min(1).max(200), revised: z.boolean().optional() })).min(1).max(3).refine(list => new Set(list.map(option => option.id)).size === list.length) });
+const ticketStepSchema = z.object({ session_id: session, ticket: ticketId, title: z.string().min(1).max(200), next: z.string().max(200).optional(), options: z.array(z.object({ id: z.enum(optionIds), name: z.string().min(1).max(60), summary: z.string().min(1).max(200), revised: z.boolean().optional() })).min(1).max(3).refine(list => new Set(list.map(option => option.id)).size === list.length).refine(list => list.some(option => option.id === 'a')) });
 // Reads a built preview folder and checks that the build matches its sources.
 async function loadBuild(folder) {
   const files = Object.fromEntries(await Promise.all(['Preview.tsx', 'preview.css', 'preview.html', 'preview.sha256'].map(async name => [name, await readFile(join(folder, name))])));
@@ -88,14 +88,17 @@ async function ticketBuild(session_id, ticket, option) {
 // The card's fields: the decision, the option being looked at, and one opinion box (the user names the options in it).
 function ticketStep(args) {
   // `title` is the feature the ticket is about. The card always asks the same question and names that feature.
-  return { ...args, title: '어떤 화면으로 구현할까요?', description: `${args.title} 기능의 화면이에요.`, stage: 'ticket_design', fields: [
+  // Option A is the one the AI recommends most: it comes first and is selected when the card opens.
+  const options = [...args.options].sort((x, y) => x.id.localeCompare(y.id));
+  return { ...args, options, title: '어떤 화면으로 구현할까요?', description: `${args.title} 기능의 화면이에요.`, stage: 'ticket_design', fields: [
     { id: 'decision', label: '시안', kind: 'choice', value: 'accept', options: [{ value: 'accept', label: '좋아요' }, { value: 'change', label: '맘에 드는 게 없어요' }] },
-    { id: 'choice', label: '고른 안', kind: 'choice', value: args.options[0].id, options: args.options.map(option => ({ value: option.id, label: option.name })) },
-    { id: 'feedback', label: '의견을 알려주세요', kind: 'textarea', required: false }] };
+    // `choice` is used only when the user accepts. For "맘에 드는 게 없어요" it is dropped: the open tab says nothing about which options the opinion is about.
+    { id: 'choice', label: '고른 안', kind: 'choice', required: false, value: 'a', options: options.map(option => ({ value: option.id, label: option.name })) },
+    { id: 'feedback', label: '의견을 알려주세요', kind: 'textarea', required: false, hint: '특정 안만 말하려면 "A안"처럼 적어 주세요. 안을 적지 않으면 모든 안에 대한 의견으로 받아요.' }] };
 }
 function checkTicketAnswers(answers, hasImage) {
   if (Object.keys(answers).some(key => !/^(decision|choice|feedback)$/.test(key))) throw new Error('입력 항목이 올바르지 않습니다.');
-  if (!['accept', 'change'].includes(answers.decision) || !optionIds.includes(answers.choice)) throw new Error('선택 항목이 올바르지 않습니다.');
+  if (!['accept', 'change'].includes(answers.decision) || (answers.decision === 'accept' && !optionIds.includes(answers.choice))) throw new Error('선택 항목이 올바르지 않습니다.');
   if (answers.decision === 'change' && !hasImage && !answers.feedback) throw new Error('의견을 적거나 이미지를 첨부해 주세요.');
 }
 // Saves the decision under answers.tickets[ticket]. Accepting copies the chosen option's sources and build to a new revision folder.
@@ -109,7 +112,7 @@ async function submitTicket(session_id, ticket, answers, image) {
     for (const [name, contents] of Object.entries(files)) await writeFile(join(design, name), contents as Buffer, { mode: 0o600 });
   }
   const state = await read(session_id);
-  state.answers.tickets = { ...state.answers.tickets, [ticket]: { decision: answers.decision, choice: answers.choice, ...(answers.decision === 'change' && answers.feedback ? { feedback: answers.feedback } : {}), ...(image ? { image_path: image } : {}), ...(design ? { design_path: design } : {}) } };
+  state.answers.tickets = { ...state.answers.tickets, [ticket]: { decision: answers.decision, ...(answers.decision === 'accept' ? { choice: answers.choice } : {}), ...(answers.decision === 'change' && answers.feedback ? { feedback: answers.feedback } : {}), ...(image ? { image_path: image } : {}), ...(design ? { design_path: design } : {}) } };
   await write(session_id, state);
 }
 const answerRecord = z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), z.string().trim().min(1).max(2000)).refine(v => Object.keys(v).length <= maxFields);
@@ -193,7 +196,7 @@ export function registerFlow(server) {
     return { content: [{ type: 'text', text: JSON.stringify({ path, build: `${process.execPath} ${fileURLToPath(new URL('../../dist/tools/scripts/build-design.js', import.meta.url))} ${session_id}` }) }] };
   });
   registerAppTool(server, 'show_ticket_design', {
-    description: 'Show up to three built UI options for one ticket as a card in the chat. Use read_flow after the user submits: answers.tickets[ticket] holds the decision (accept or change), the chosen option, feedback (one text; the user names the options in it), image_path, and design_path when accepted.',
+    description: 'Show up to three built UI options for one ticket as a card in the chat. Use read_flow after the user submits: answers.tickets[ticket] holds the decision (accept or change), the chosen option (only when accepted), feedback (one text; the user names the options in it, none named means all options), image_path, and design_path when accepted.',
     inputSchema: ticketStepSchema,
     _meta: { ui: { resourceUri: uri } },
   }, async args => {

@@ -551,3 +551,4 @@ body[data-stage="mood"] .option-text {
 .ticket-width[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .ticket-preview { display: block; width: 100%; height: 640px; margin: 0 auto 24px; border: 1px solid var(--border); border-radius: 16px; background: white; }
 .ticket-preview.narrow { max-width: 390px; }
+.ticket-recommended { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.8rem; font-weight: 600; }

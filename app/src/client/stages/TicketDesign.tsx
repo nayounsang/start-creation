@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { DesignPreview } from "../components/DesignPreview";
-import { ChoiceField, ImageInput, TextField } from "../components/Fields";
+import { ChoiceField, Hint, ImageInput, TextField } from "../components/Fields";
 import { loadOption } from "../transport";
 import type { StageProps } from "../types";
 
@@ -40,6 +40,7 @@ export function TicketDesignStage({
             onClick={() => update("choice", o.id)}
           >
             {o.id.toUpperCase()}안 · {o.name}
+            {o.id === "a" && <span className="ticket-recommended">추천</span>}
           </button>
         ))}
       </div>
@@ -74,6 +75,7 @@ export function TicketDesignStage({
       {changing && feedback && (
         <div className="feedback-field">
           <label htmlFor={feedback.id}>{feedback.label}</label>
+          <Hint field={feedback} />
           <TextField
             field={feedback}
             value={values[feedback.id] || ""}

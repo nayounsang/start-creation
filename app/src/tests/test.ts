@@ -340,6 +340,7 @@ test('ticket designs take at most three built options and save the decision per 
       assert.equal(built.status, 0, built.stderr);
     }
     assert.notEqual((await tool('show_ticket_design', show)).isError, true);
+    assert.equal((await tool('show_ticket_design', { ...show, options: [option('b'), option('c')] })).isError, true, 'option A is required');
     const loaded = JSON.parse((await tool('read_ticket_option', { session_id: id, ticket: '001', option: 'b' })).content[0].text);
     assert.match(loaded.html, /<html/);
     assert.match(loaded.policy, /default-src 'none'/);
@@ -352,12 +353,12 @@ test('ticket designs take at most three built options and save the decision per 
     assert.equal((await fetch(new URL('preview/c', url))).status, 403);
     const posted = await fetch(new URL('submit', url), { method: 'POST', headers: { origin: new URL(url).origin, 'content-type': 'application/json' }, body: JSON.stringify({ answers: { decision: 'change', choice: 'b', feedback: 'B안 색을 밝게' } }) });
     assert.equal(posted.status, 200);
-    assert.deepEqual(JSON.parse((await tool('read_flow', { session_id: id })).content[0].text).answers.tickets['001'], { decision: 'change', choice: 'b', feedback: 'B안 색을 밝게' });
+    assert.deepEqual(JSON.parse((await tool('read_flow', { session_id: id })).content[0].text).answers.tickets['001'], { decision: 'change', feedback: 'B안 색을 밝게' });
     // Changing needs an opinion. Feedback is saved per option and for all options, and nothing is accepted yet.
     assert.equal((await submit({ decision: 'change', choice: 'a' })).isError, true);
     assert.notEqual((await submit({ decision: 'change', choice: 'a', feedback: 'A안은 버튼을 크게, 글자도 크게' })).isError, true);
     let state = JSON.parse((await tool('read_flow', { session_id: id })).content[0].text);
-    assert.deepEqual(state.answers.tickets['001'], { decision: 'change', choice: 'a', feedback: 'A안은 버튼을 크게, 글자도 크게' });
+    assert.deepEqual(state.answers.tickets['001'], { decision: 'change', feedback: 'A안은 버튼을 크게, 글자도 크게' });
     // Accepting saves the chosen option's sources and build as its own revision. A stale build is refused.
     const original = await readFile(join(prepared.b.path, 'Preview.tsx'));
     assert.equal((await submit({ decision: 'accept', choice: 'c' })).isError, true);
