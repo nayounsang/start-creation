@@ -90,7 +90,8 @@ fieldset label:has(input:checked) {
   background: var(--accent-soft);
   box-shadow: 0 0 0 1px var(--accent);
 }
-input[type="radio"] {
+input[type="radio"],
+input[type="checkbox"] {
   width: 18px;
   height: 18px;
   flex: none;
@@ -241,9 +242,20 @@ input[type="file"]::file-selector-button {
   font-size: 0.9rem;
 }
 .hint {
+  white-space: pre-line;
   margin: -4px 0 10px;
   color: var(--muted);
   font-size: 0.9rem;
+}
+.checkbox .option-text .hint {
+  display: block;
+  margin: 2px 0 0;
+}
+.checkbox label:has(input:disabled) {
+  cursor: default;
+}
+.login-methods > .hint[role="note"] {
+  margin: 10px 0 0;
 }
 #status {
   color: var(--muted);

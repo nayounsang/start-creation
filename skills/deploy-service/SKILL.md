@@ -37,7 +37,8 @@ Then check that every ticket in `tickets/` has `status: done`. If one is not don
 1. Before creating the remote project, tell the user what it costs (free plan first) and wait for approval. Create it on the free plan in the region closest to the plan's audience; record the region as an assumption. Never put the database password in chat or in files; let the CLI generate and keep it.
 2. `supabase link`, then `supabase db push` and `supabase functions deploy`, always with `--agent no`. Set function secrets with `supabase secrets set`; never commit them.
 3. Set the Auth site URL and redirect URLs to the production address once it is known (step 4 or 5), and turn on CAPTCHA for sign-up as PROJECT_CREATION.md says.
-4. Run `supabase db advisors` against the remote project and fix every security finding.
+4. If the project has social login, register the production apps and finish each provider's public step with `AUTH.md` of `work-ticket` (section "Production"), after the production address is known. Login does not work for the public before this is done.
+5. Run `supabase db advisors` against the remote project and fix every security finding.
 
 Development keeps using the local Supabase (`supabase start`). There is one remote project, the production one. No preview databases.
 

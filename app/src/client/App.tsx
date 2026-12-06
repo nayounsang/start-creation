@@ -9,6 +9,7 @@ import { ElementsStage } from "./stages/Elements";
 import { TicketDesignStage } from "./stages/TicketDesign";
 import { IdentityStage } from "./stages/Identity";
 import { OperatorStage } from "./stages/Operator";
+import { LoginStage } from "./stages/Login";
 import { SummaryStage } from "./stages/Summary";
 import { Fields } from "./components/Fields";
 import { Progress } from "./components/Progress";
@@ -22,6 +23,7 @@ const stages: Record<string, React.ComponentType<StageProps>> = {
   elements: ElementsStage,
   ticket_design: TicketDesignStage,
   operator: OperatorStage,
+  login: LoginStage,
   summary: SummaryStage,
 };
 

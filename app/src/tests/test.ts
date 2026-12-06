@@ -47,12 +47,12 @@ test('steps report progress, summary fields accept groups, and saved sessions ca
   try {
     const show = stage => client.callTool({ name: 'show_step', arguments: { session_id: id, stage, title: '제목', description: '', fields: [{ id: 'a', label: 'A', kind: 'text', group: '누가 쓰나요' }] } });
     const first = (await show('audience')).structuredContent;
-    assert.deepEqual(first.progress, { index: 1, total: 6 });
+    assert.deepEqual(first.progress, { index: 1, total: 7 });
     assert.equal(first.fields[0].group, '누가 쓰나요');
-    assert.deepEqual((await show('summary')).structuredContent.progress, { index: 6, total: 6 });
-    await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'audience', answers: { purpose: 'public', audience: '직장인' } } });
-    assert.deepEqual((await show('operator')).structuredContent.progress, { index: 6, total: 7 });
     assert.deepEqual((await show('summary')).structuredContent.progress, { index: 7, total: 7 });
+    await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'audience', answers: { purpose: 'public', audience: '직장인' } } });
+    assert.deepEqual((await show('operator')).structuredContent.progress, { index: 6, total: 8 });
+    assert.deepEqual((await show('summary')).structuredContent.progress, { index: 8, total: 8 });
     await client.callTool({ name: 'submit_step', arguments: { session_id: other, stage: 'identity', answers: { name: '하루 한 걸음' } } });
     await client.callTool({ name: 'submit_step', arguments: { session_id: other, stage: 'summary', answers: { ok: '예' } } });
     const flows = JSON.parse((await client.callTool({ name: 'list_flows', arguments: {} })).content[0].text);
@@ -143,6 +143,33 @@ test('operator step may be skipped, other steps may not, and summary cards may h
   } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
 });
 
+test('login methods: at least one when needed, none kept when not, and Apple added for mobile', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'flow-login-'));
+  const id = '5c576984-7502-48ed-9f2e-eb33d214b723';
+  const client = new Client({ name: 'test', version: '1.0.0' });
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/server/server.js'], env: { ...process.env, FLOW_STATE_DIR: dir } }));
+    const submit = (stage, answers) => client.callTool({ name: 'submit_step', arguments: { session_id: id, stage, answers } });
+    const state = async () => JSON.parse((await client.callTool({ name: 'read_flow', arguments: { session_id: id } })).content[0].text).answers;
+    assert.equal((await submit('login', { login: 'needed' })).isError, true);
+    assert.equal((await submit('login', { login: 'needed', google: 'no' })).isError, true);
+    assert.equal((await submit('login', { login: 'maybe' })).isError, true);
+    await submit('login', { login: 'none', google: 'yes' });
+    assert.deepEqual((await state()).login, { login: 'none' });
+    await submit('identity', { name: '앱', form: 'web' });
+    await submit('login', { login: 'needed', kakao: 'yes' });
+    assert.deepEqual((await state()).login, { login: 'needed', kakao: 'yes' });
+    await submit('identity', { name: '앱', form: 'mobile' });
+    const card = await client.callTool({ name: 'show_step', arguments: { session_id: id, stage: 'login', title: '로그인', description: '', fields: [{ id: 'login', label: '로그인', kind: 'choice', options: [{ value: 'needed', label: '필요해요' }, { value: 'none', label: '필요 없어요' }] }] } });
+    assert.equal(card.structuredContent.form, 'mobile');
+    await submit('login', { login: 'needed', google: 'yes' });
+    assert.deepEqual((await state()).login, { login: 'needed', google: 'yes', apple: 'yes' });
+    await submit('summary', { form: 'mobile', login: 'needed', kakao: 'yes' });
+    assert.deepEqual((await state()).summary, { form: 'mobile', login: 'needed', kakao: 'yes', apple: 'yes' });
+    assert.equal((await submit('summary', { form: 'web', login: 'needed' })).isError, true);
+  } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
+});
+
 test('browser feedback accepts a local image and exposes the saved result', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'flow-browser-'));
   const id = '5c576984-7502-48ed-9f2e-eb33d214b723';
@@ -225,10 +252,10 @@ test('development preview serves isolated stage fixtures', async () => {
     assert.ok(operator.fields.every(f => f.required === false));
     const summaryStep = await (await fetch(`${origin}/summary/step`)).json();
     assert.ok(summaryStep.fields.length > 10);
-    assert.deepEqual(summaryStep.progress, { index: 7, total: 7 });
-    assert.deepEqual([...new Set(summaryStep.fields.map(f => f.group))], ['누가 쓰나요', '문제와 핵심 기능', '이름과 형태', '분위기', '운영자 정보']);
+    assert.deepEqual(summaryStep.progress, { index: 8, total: 8 });
+    assert.deepEqual([...new Set(summaryStep.fields.map(f => f.group))], ['누가 쓰나요', '문제와 핵심 기능', '이름과 형태', '분위기', '운영자 정보', '로그인']);
     const audienceStep = await (await fetch(`${origin}/audience/step`)).json();
-    assert.deepEqual(audienceStep.progress, { index: 1, total: 7 });
+    assert.deepEqual(audienceStep.progress, { index: 1, total: 8 });
     assert.match(audienceStep.description, /마지막 확인 화면에서 바꿀 수 있어요\./);
     assert.equal(audienceStep.description, '답변은 마지막 확인 화면에서 바꿀 수 있어요.');
     assert.deepEqual(audienceStep.fields.map(f => f.id), ['purpose', 'audience']);
@@ -242,7 +269,7 @@ test('development preview serves isolated stage fixtures', async () => {
     assert.match(identityStep.description, /설정만 하면 모든 개발은 AI가 할 수 있어요\./);
     const skill = await readFile('../skills/start-creation/SKILL.md', 'utf8');
     const rows = [...skill.matchAll(/^\| `(\w+)` \| ((?:`\w+`(?:, )?)+) \| (.+?) \| .+ \|$/gm)];
-    assert.deepEqual(rows.map(row => row[1]), ['audience', 'features', 'identity', 'mood', 'elements', 'operator', 'summary']);
+    assert.deepEqual(rows.map(row => row[1]), ['audience', 'features', 'identity', 'mood', 'elements', 'operator', 'login', 'summary']);
     for (const [, stage, ids, values] of rows) {
       const fixture = await (await fetch(`${origin}/${stage}/step`)).json();
       assert.deepEqual(fixture.fields.map(f => f.id), [...ids.matchAll(/`(\w+)`/g)].map(m => m[1]), stage);
@@ -250,10 +277,13 @@ test('development preview serves isolated stage fixtures', async () => {
       const listed = values.match(/^(\w+): ([a-z]+(?:, [a-z]+)*)$/);
       if (listed) assert.deepEqual(fixture.fields.find(f => f.id === listed[1]).options.map(o => o.value), listed[2].split(', '), stage);
     }
-    assert.deepEqual(summaryStep.fields.filter(f => f.show_when).map(f => f.group), ['운영자 정보', '운영자 정보', '운영자 정보', '운영자 정보']);
-    assert.ok(summaryStep.fields.filter(f => f.show_when).every(f => f.show_when.field === 'purpose' && f.show_when.equals === 'public' && f.required === false));
+    assert.deepEqual(summaryStep.fields.filter(f => f.show_when?.field === 'purpose').map(f => f.group), ['운영자 정보', '운영자 정보', '운영자 정보', '운영자 정보']);
+    assert.ok(summaryStep.fields.filter(f => f.show_when).every(f => f.show_when.equals === (f.show_when.field === 'purpose' ? 'public' : 'needed') && f.required === false));
+    const loginStep = await (await fetch(`${origin}/login/step`)).json();
+    assert.ok(loginStep.fields.filter(f => f.id !== 'login').every(f => f.kind === 'choice' && f.required === false && f.options.length === 1 && f.options[0].value === 'yes'));
+    assert.equal(loginStep.fields.find(f => f.id === 'google').value, 'yes');
     assert.equal((await fetch(`${origin}/problem/step`)).status, 404);
-    for (const stage of ['audience', 'features', 'identity', 'mood', 'elements', 'operator', 'summary']) assert.match((await (await fetch(`${origin}/${stage}/step`)).json()).next, /요\.$/, stage);
+    for (const stage of ['audience', 'features', 'identity', 'mood', 'elements', 'operator', 'login', 'summary']) assert.match((await (await fetch(`${origin}/${stage}/step`)).json()).next, /요\.$/, stage);
     const html = await (await fetch(`${origin}/summary/`)).text();
     assert.match(html, /화면 미리보기/);
     assert.match(html, /미리보기에서는 답변을 저장하지 않습니다/);

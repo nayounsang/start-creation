@@ -41,6 +41,49 @@ export function Hint({ field }: { field: Field }) {
   ) : null;
 }
 
+// A choice with one option that is not required is a checkbox: checked stores the option's value,
+// unchecked stores nothing. The checkbox text is the field's label (used for login methods).
+export const isCheckbox = (field: Field) =>
+  field.kind === "choice" &&
+  field.options?.length === 1 &&
+  field.required === false;
+
+export function CheckboxField({
+  field,
+  value,
+  update,
+  locked,
+}: {
+  field: Field;
+  value: string;
+  update: StageProps["update"];
+  locked?: boolean;
+}) {
+  const option = field.options![0]!.value;
+  return (
+    <fieldset className="checkbox">
+      <label>
+        <input
+          type="checkbox"
+          name={field.id}
+          checked={locked || value === option}
+          disabled={locked}
+          aria-describedby={field.hint ? `${field.id}-hint` : undefined}
+          onChange={(e) => update(field.id, e.target.checked ? option : "")}
+        />
+        <span className="option-text">
+          {field.label}
+          {field.hint && (
+            <span className="hint" id={`${field.id}-hint`}>
+              {field.hint}
+            </span>
+          )}
+        </span>
+      </label>
+    </fieldset>
+  );
+}
+
 export function ChoiceField({
   field,
   value,
@@ -50,6 +93,8 @@ export function ChoiceField({
   value: string;
   update: StageProps["update"];
 }) {
+  if (isCheckbox(field))
+    return <CheckboxField field={field} value={value} update={update} />;
   return (
     <fieldset aria-describedby={field.hint ? `${field.id}-hint` : undefined}>
       <legend>{field.label}</legend>

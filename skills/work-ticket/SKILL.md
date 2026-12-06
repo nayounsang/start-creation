@@ -34,6 +34,8 @@ Reading the result:
 
 ## 3. Build it
 
+The login ticket also follows `AUTH.md` in this skill's folder: it registers the development apps with the user before you build.
+
 1. Set `status: doing`. Implement the ticket in the project's own components and structure, following the approved option and `MASTER.md` tokens. The preview is a picture to follow, not code to paste. Add nothing the ticket does not ask for.
 2. Run the project's verification commands from `AGENTS.md`. A failed check is not done.
 3. Start the app and do the ticket's "how to check on screen" steps with the project's browser tools. For a UI ticket, compare the result with the approved option at desktop and narrow width.
