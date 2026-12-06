@@ -170,6 +170,21 @@ test('login methods: at least one when needed, none kept when not, and Apple add
   } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
 });
 
+test('identity card gets the saved purpose for the public desktop notice', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'flow-identity-'));
+  const id = '0b8f5b8e-2f61-4f0e-9d63-6a0f4c1d2e7a';
+  const client = new Client({ name: 'test', version: '1.0.0' });
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/server/server.js'], env: { ...process.env, FLOW_STATE_DIR: dir } }));
+    const show = () => client.callTool({ name: 'show_step', arguments: { session_id: id, stage: 'identity', title: '이름', description: '', fields: [{ id: 'name', label: '이름', kind: 'text' }] } });
+    assert.equal((await show()).structuredContent.purpose, undefined);
+    await client.callTool({ name: 'submit_step', arguments: { session_id: id, stage: 'audience', answers: { purpose: 'public', audience: '누군가' } } });
+    assert.equal((await show()).structuredContent.purpose, 'public');
+  } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
+  const notice = await readFile(new URL('../client/components/DesktopPublicNotice.tsx', import.meta.url), 'utf8');
+  assert.match(notice, /purpose !== "public" \|\| form !== "desktop"/);
+});
+
 test('browser feedback accepts a local image and exposes the saved result', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'flow-browser-'));
   const id = '5c576984-7502-48ed-9f2e-eb33d214b723';

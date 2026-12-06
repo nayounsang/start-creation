@@ -8,19 +8,7 @@
 
 ## `tickets/`
 
-확정 기능마다 티켓 하나를 만든다. 사용자가 언제 시작하고, 무엇을 입력하거나 선택하며, 어떤 결과를 받는지 쓴다. 끝난 것을 화면에서 확인하는 방법도 적는다. 짧고 익숙한 말로 쓰고, 기획에서 정하지 않은 기능을 더하지 않는다.
-
-파일 이름은 `tickets/NNN-<기능 이름>.md`이고 NNN은 001부터 센다. 맨 위에 다음 앞머리를 둔다. `ui_change`는 AI가 기능을 보고 정하며 애매하면 `true`로 둔다. 사용자에게 묻지 않는다. `design_path`는 비워 둔다.
-
-```
----
-status: todo
-ui_change: true
-design_path:
----
-```
-
-`status`는 `todo`, `design`(시안 확인 중), `approved`(시안 승인), `doing`, `done` 순서로 바뀐다. 화면이 바뀌지 않는 티켓(`ui_change: false`)은 `design`과 `approved`를 건너뛴다. 티켓은 `work-ticket` 스킬이 처리한다.
+형식, 쪼개기, 의존(`depends_on`), 완료 기준은 `~/.start-creation/docs/PROJECT_CREATION.md`의 "작업 티켓"을 따른다. 확정 기능을 사용자 행동 단위로 나누고, 기획에서 정하지 않은 기능을 더하지 않는다. 어떻게 나눴는지는 사용자에게 한 줄로 알린다. 티켓은 `work-ticket` 스킬이 처리한다.
 
 ## 다른 문서
 

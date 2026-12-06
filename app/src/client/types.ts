@@ -28,6 +28,8 @@ export type Step = {
   progress?: { index: number; total: number };
   // Login card only: the form chosen earlier (web, mobile, desktop), added by the server.
   form?: string;
+  // Identity card only: the purpose saved earlier (personal, public), added by the server.
+  purpose?: string;
   fields: Field[];
   // Ticket design card only: the ticket number and the options (a, b, c) to compare.
   ticket?: string;

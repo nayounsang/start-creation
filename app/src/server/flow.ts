@@ -63,12 +63,14 @@ async function write(session_id, state) {
 }
 // Rough position of a step in the flow for the progress bar. The operator step exists only for public services.
 // The login card also gets the chosen form, so it can lock Apple login for mobile apps.
+// The identity card gets the saved purpose, so it can warn that a public desktop app cannot go online yet.
 async function withProgress(step) {
   const { answers } = await read(step.session_id);
   const list = flowStages.filter(key => key !== 'operator' || answers.audience?.purpose === 'public');
   const index = list.indexOf(step.stage);
   const form = step.stage === 'login' ? answers.summary?.form ?? answers.identity?.form : undefined;
-  return { ...step, ...(index < 0 ? {} : { progress: { index: index + 1, total: list.length } }), ...(form ? { form } : {}) };
+  const purpose = step.stage === 'identity' ? answers.summary?.purpose ?? answers.audience?.purpose : undefined;
+  return { ...step, ...(index < 0 ? {} : { progress: { index: index + 1, total: list.length } }), ...(form ? { form } : {}), ...(purpose ? { purpose } : {}) };
 }
 // Saves an attachment sent as a data URL into the session folder and returns its path. `pdf` also allows PDF files.
 async function storeFile(session_id, dataUrl, pdf) {

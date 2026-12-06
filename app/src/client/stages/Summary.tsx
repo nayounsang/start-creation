@@ -1,3 +1,4 @@
+import { DesktopPublicNotice } from "../components/DesktopPublicNotice";
 import { Fields } from "../components/Fields";
 import type { Field, StageProps } from "../types";
 import { isVisible } from "../visible";
@@ -35,6 +36,10 @@ export function SummaryStage(props: StageProps) {
           </div>
         </section>
       ))}
+      <DesktopPublicNotice
+        purpose={props.values.purpose}
+        form={props.values.form}
+      />
     </>
   );
 }
