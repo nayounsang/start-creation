@@ -43,7 +43,7 @@ If something else must change, change it only when the plan cannot work otherwis
 4. Fetch the example as described above and copy it in. If `.claude/skills/*` arrive as plain files instead of links (Windows), replace each with a copy of its `.agents/skills/` original; never ask the user to enable Developer Mode. For Nest, merge the client's skills, `skills-lock.json`, Lefthook, CI, `.github` and MCP files into the root, one entry per name.
 5. Rename the project and its identifiers.
 6. Apply the plan, following the example's `PROJECT_CONTENTS.md`:
-   - Write `docs/agent/product.md` and one ticket per confirmed feature, with the front matter that `PROJECT_CONTENTS.md` defines. Decide `ui_change` for each feature yourself and record it as an assumption; when unsure, use `true`.
+   - Write `docs/agent/product.md` and one ticket per confirmed feature, with the front matter that `PROJECT_CONTENTS.md` defines. Decide `ui_change` for each feature yourself and record it as an assumption; when unsure, use `true`. When the plan's `login` is `needed`, also write one login ticket before the feature tickets (number `001`, `ui_change: true`) that names the chosen methods; PROJECT_CREATION.md ("로그인") says what it holds. Do not register the login apps now: `work-ticket` does it with that ticket.
    - Copy the approved `design_path` into `design-system/<name>/preview/` and write `MASTER.md` as described below.
    - Copy the session file (`.sessions/<id>.json` in the `start-creation` folder on the Desktop) byte for byte to `.start-creation/state.json`. Never rebuild it from memory. Delete the original only after the push succeeds.
    - Append the three references to `AGENTS.md`. Delete `PROJECT_CONTENTS.md` after review.

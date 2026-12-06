@@ -70,6 +70,16 @@ export function usePlanner() {
       setStatus("바꾸고 싶은 점을 적거나 이미지를 첨부해 주세요.");
       return;
     }
+    if (step.stage === "login" && answers.login !== "needed")
+      for (const id of ["google", "kakao", "apple"]) delete answers[id];
+    if (
+      (step.stage === "login" || step.stage === "summary") &&
+      answers.login === "needed" &&
+      !["google", "kakao", "apple"].some((id) => answers[id])
+    ) {
+      setStatus("로그인 방식을 하나 이상 골라 주세요.");
+      return;
+    }
     if (
       step.stage === "features" &&
       !["feature_1", "feature_2", "feature_3"].some((id) => answers[id])

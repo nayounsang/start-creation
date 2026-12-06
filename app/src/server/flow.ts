@@ -9,8 +9,8 @@ import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 
-const stages = ['audience', 'audience_confirm', 'features', 'features_confirm', 'identity', 'mood', 'elements', 'operator', 'summary'];
-const flowStages = ['audience', 'features', 'identity', 'mood', 'elements', 'operator', 'summary'];
+const stages = ['audience', 'audience_confirm', 'features', 'features_confirm', 'identity', 'mood', 'elements', 'operator', 'login', 'summary'];
+const flowStages = ['audience', 'features', 'identity', 'mood', 'elements', 'operator', 'login', 'summary'];
 const maxFields = 30;
 const session = z.uuid();
 const field = z.object({ id: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), label: z.string().min(1).max(200), kind: z.enum(['text', 'textarea', 'choice']), placeholder: z.string().max(300).optional(), hint: z.string().max(300).optional(), value: z.string().max(2000).optional(), required: z.boolean().optional(), group: z.string().max(60).optional(), show_when: z.object({ field: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), equals: z.string().min(1).max(200) }).optional(), options: z.array(z.object({ value: z.string().min(1).max(200), label: z.string().min(1).max(300), photo: z.enum(['cafe', 'minimal', 'nature', 'blue', 'soft', 'city']).optional(), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).length(3).optional() })).max(6).optional() }).refine(f => f.kind !== 'choice' || (f.options?.length > 0 && new Set(f.options.map(o => o.value)).size === f.options.length));
@@ -30,8 +30,20 @@ async function read(id) {
   try { return JSON.parse(await readFile(join(dir, `${id}.json`), 'utf8')); }
   catch (error) { if (error.code === 'ENOENT') return { answers: {}, needs_review: [] }; throw error; }
 }
+// Login methods (the login card and the summary): only social login, at least one method when login is needed,
+// and Apple added on mobile whenever another social login is chosen (App Store guideline 4.8).
+const providers = ['google', 'kakao', 'apple'];
+function normalizeLogin(answers, form) {
+  if (!('login' in answers)) return;
+  if (!['needed', 'none'].includes(answers.login) || providers.some(key => key in answers && answers[key] !== 'yes')) throw new Error('선택 항목이 올바르지 않습니다.');
+  if (answers.login === 'none') { for (const key of providers) delete answers[key]; return; }
+  if (!providers.some(key => answers[key])) throw new Error('로그인 방식을 하나 이상 골라 주세요.');
+  if (form === 'mobile' && (answers.google || answers.kakao)) answers.apple = 'yes';
+}
 async function save(session_id, stage, answers, image, design, file) {
   const state = await read(session_id);
+  if (stage === 'login') normalizeLogin(answers, state.answers.summary?.form ?? state.answers.identity?.form);
+  if (stage === 'summary') normalizeLogin(answers, answers.form);
   if (state.answers[stage] && JSON.stringify(state.answers[stage]) !== JSON.stringify(answers)) {
     const later = stages.slice(stages.indexOf(stage) + 1).filter(key => state.answers[key]);
     state.needs_review = [...new Set([...state.needs_review, ...later])];
@@ -50,11 +62,13 @@ async function write(session_id, state) {
   await rename(temp, path);
 }
 // Rough position of a step in the flow for the progress bar. The operator step exists only for public services.
+// The login card also gets the chosen form, so it can lock Apple login for mobile apps.
 async function withProgress(step) {
-  const purpose = (await read(step.session_id)).answers.audience?.purpose;
-  const list = flowStages.filter(key => key !== 'operator' || purpose === 'public');
+  const { answers } = await read(step.session_id);
+  const list = flowStages.filter(key => key !== 'operator' || answers.audience?.purpose === 'public');
   const index = list.indexOf(step.stage);
-  return index < 0 ? step : { ...step, progress: { index: index + 1, total: list.length } };
+  const form = step.stage === 'login' ? answers.summary?.form ?? answers.identity?.form : undefined;
+  return { ...step, ...(index < 0 ? {} : { progress: { index: index + 1, total: list.length } }), ...(form ? { form } : {}) };
 }
 // Saves an attachment sent as a data URL into the session folder and returns its path. `pdf` also allows PDF files.
 async function storeFile(session_id, dataUrl, pdf) {

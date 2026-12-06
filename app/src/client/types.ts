@@ -26,6 +26,8 @@ export type Step = {
   colors?: string[];
   next?: string;
   progress?: { index: number; total: number };
+  // Login card only: the form chosen earlier (web, mobile, desktop), added by the server.
+  form?: string;
   fields: Field[];
   // Ticket design card only: the ticket number and the options (a, b, c) to compare.
   ticket?: string;
