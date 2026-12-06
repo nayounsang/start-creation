@@ -1,6 +1,6 @@
 ---
 name: deploy-service
-description: Put a public service made by create-project online after all its core feature tickets are done. Deploys Supabase, the web app on Vercel or the mobile app through EAS to internal testing, connects automatic deployment from GitHub, and tells the user what is still needed for store review.
+description: Put a public service made by create-project online after all its tickets are done. Use whenever the user asks in plain words to publish, launch or share the service, for example "서비스 올려줘", "배포해줘", "다른 사람도 쓰게 해줘", "출시하고 싶어", or says the online address does not open at all. A feature that works wrongly is a problem for `add-ticket`, not this skill. Deploys Supabase, the web app on Vercel, the mobile app through EAS to internal testing, or the signed desktop app as a public download, connects automatic deployment from GitHub, and tells the user what is still needed for store review.
 ---
 
 # Deploy the service
@@ -13,30 +13,31 @@ Read `.start-creation/state.json` (`answers.summary.purpose` and `form`) and the
 
 | Project | What to do |
 | --- | --- |
-| `purpose` is not `public` | Do not deploy. Say in one line that a personal service stays on this computer. Stop. |
+| `purpose` is not `public` | Do not deploy. Say in one line that a personal service is not put online, and offer `install-service` to use it every day on their computer or phone. Stop. |
 | Uses Nest (`apps/api/`), any client | Do not deploy anything, not even the web app. Send the message below. Stop. |
-| Desktop app | Send the message below. Stop. |
+| Desktop app | Steps 2, 3, 5D and 6. |
 | Web | Steps 2, 3, 4 and 6. |
 | Mobile app | Steps 2, 3, 5 and 6. |
 
-The message for Nest and desktop, as one line:
+The message for Nest, as one line:
 
 > 서비스를 인터넷에 올리는 기능은 지원 예정이에요. nayounsang722@gmail.com으로 요청해주세요.
 
-Then check that every ticket in `tickets/` has `status: done`. If one is not done, say which feature is left and offer `work-ticket` for it instead. If `docs/agent/deploy.md` already exists, the service is online and merging into `main` deploys it: say so and stop, unless the user asks to fix a broken deployment.
+Then update `main` with a fast-forward pull and check that every ticket in `tickets/` there has `status: done`. If one is not done, say which feature is left and offer `work-ticket` for it instead. If `docs/agent/deploy.md` already exists, the service is online and merging into `main` deploys it: say so and stop, unless the user asks to fix a broken deployment.
 
 ## 2. Checks before anything goes online
 
 1. Follow the global Git workflow: update `main` with a fast-forward pull and work on `chore/deploy`.
 2. `nvm use`, `pnpm install`, `pnpm verify`. Run `scripts/check-inventory.mjs` if the project has it. A failed check stops the deployment; fix it first.
 3. The privacy policy and terms drafts in `docs/legal/` exist and match `docs/legal/data-inventory.md`. If they are missing, write them as PROJECT_CREATION.md says before going on.
-4. Read each service's current free limits and prices from the official pages and update `docs/agent/costs.md` (Supabase, Vercel or EAS, and for mobile the Apple and Google developer fees).
+4. Web only: run the project's `seo-audit` skill on the public pages and fix what it finds, so a shared link shows the service's title, description and preview image (meta tags, Open Graph, `robots`, sitemap). Make the preview image from the approved design.
+5. Read each service's current free limits and prices from the official pages and update `docs/agent/costs.md` (Supabase, Vercel or EAS, for mobile the Apple and Google developer fees, and for desktop the Apple fee and the Windows signing service or certificate).
 
 ## 3. Supabase (only when the project has `supabase/`)
 
 1. Before creating the remote project, tell the user what it costs (free plan first) and wait for approval. Create it on the free plan in the region closest to the plan's audience; record the region as an assumption. Never put the database password in chat or in files; let the CLI generate and keep it.
 2. `supabase link`, then `supabase db push` and `supabase functions deploy`, always with `--agent no`. Set function secrets with `supabase secrets set`; never commit them.
-3. Set the Auth site URL and redirect URLs to the production address once it is known (step 4 or 5), and turn on CAPTCHA for sign-up as PROJECT_CREATION.md says.
+3. Set the Auth site URL and redirect URLs to the production address once it is known (step 4, 5 or 5D; for desktop, the app's own sign-in return address), and turn on CAPTCHA for sign-up as PROJECT_CREATION.md says.
 4. If the project has social login, register the production apps and finish each provider's public step with `AUTH.md` of `work-ticket` (section "Production"), after the production address is known. Login does not work for the public before this is done.
 5. Run `supabase db advisors` against the remote project and fix every security finding.
 
@@ -60,9 +61,21 @@ Development keeps using the local Supabase (`supabase start`). There is one remo
 6. Automatic deployment: add an EAS Workflow in `.eas/workflows/` that runs on pushes to `main`. When only JavaScript changed (the native fingerprint is the same), it sends an EAS Update; when the native side changed, it builds and submits to internal testing. Copy the job structure from Expo's current official workflow example; do not invent job types. The user connects the GitHub repository on expo.dev once (S2).
 7. Then send `STORE.md` S3 about testers and store review. Do not submit for review yourself.
 
+## 5D. Desktop: signed download
+
+Signing is what lets other people install the app without a warning. It costs money and only the user can buy it. `DESKTOP.md` in this skill's folder has the messages and what to buy; check prices and conditions on the official pages first.
+
+1. Send `DESKTOP.md` D1: the cost of signing for Mac and Windows, and the choice of which computers to support. Wait for the user's choice and approval. A platform they do not pay for is not offered for download; say so plainly. Continue with what does not need the accounts; never wait in silence.
+2. Guide the purchase with D2 (Mac) and D3 (Windows), one screen at a time. Keys, certificates and passwords never go into chat or files: the user saves them where D2 and D3 say, and you store them as GitHub Actions secrets with `gh secret set` reading from that place, without printing them.
+3. Downloads must be public while the code repository stays private: create a public repository `<name>-releases` with only a short README, and publish there.
+4. Configure Electron Forge from its official docs: `osxSign` and `osxNotarize` (notarytool with an App Store Connect API key) for Mac, Windows signing with the chosen service (`@electron/windows-sign`), and `@electron-forge/publisher-github` to `<name>-releases` as a draft. Keep the example's makers and Fuses.
+5. Add a GitHub Actions workflow that runs on pushes to `main` when `package.json`'s version changed: build on `macos-latest` and `windows-latest`, sign, notarize and publish, then turn the draft into a release. Raise the version in the same pull request as each released change (patch for fixes, minor for features); `work-ticket` does this for later tickets once `docs/agent/deploy.md` exists.
+6. Run the first release. Download each file from the public release page on this computer, install it, and check that the system shows no warning (`spctl -a -vv` on Mac; the signature in the file's properties on Windows) and that the main flow works with Playwright Electron. A warning is not done.
+7. Do not set up automatic updates inside the installed app, and do not mention them to the user; the operator handles that.
+
 ## 6. Automatic deployment from GitHub and finishing
 
 1. Supabase migrations: ask the user to connect the GitHub repository in the Supabase dashboard with deployment to production on `main` (one screen; name its buttons from what you see). Add `scripts/check-migrations.mjs` to `pnpm verify`: it fails when a new migration drops, truncates, renames or deletes, or alters a column type, unless the file has a `-- confirmed-destructive: <YYYY-MM-DD>` line. Add that line only after the user approved that exact change in plain words (what data changes and that it cannot be undone).
-2. Write `docs/agent/deploy.md`: the production address, the Supabase project ref and region, the Vercel project or EAS project, what deploys automatically on `main`, and every assumption. No keys or passwords.
+2. Write `docs/agent/deploy.md`: the production address (for desktop, the release page), the Supabase project ref and region, the Vercel project, EAS project or releases repository and signing services, what deploys automatically on `main`, and every assumption. No keys or passwords.
 3. Commit, open the pull request as `AGENTS.md` says, and merge only through the normal flow.
-4. Tell the user: the address anyone can open (web) or how testers get the app (mobile), that every finished feature now goes online when it is merged, the costs from `docs/agent/costs.md`, and the assumptions. A custom domain is not supported yet; do not offer it.
+4. Tell the user: the address anyone can open (web), how testers get the app (mobile), or the download page (desktop), that every finished feature now goes online when it is merged, the costs from `docs/agent/costs.md`, and the assumptions. A custom domain is not supported yet; do not offer it.
