@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@bam.tech/eslint-plugin": "9.2.0",
-    "@eslint/js": "9.39.5",
+    "@eslint/js": "10.0.1",
     "@feature-sliced/steiger-plugin": "0.8.2",
     "@react-native-reusables/cli": "^0.7.1",
     "@rn-primitives/portal": "~1.5.3",
