@@ -1,6 +1,6 @@
 # Setup before the project is created
 
-Run this after the plan is confirmed and before any folder is created. Finish it before `create-project` continues. Only sign-ins can be skipped. Installs cannot.
+Run this after the plan is confirmed and before any folder is created. Finish it before `create-project` continues. Installs cannot be skipped. A sign-in never stops the project: one that is skipped or does not work is asked for again when a step needs it.
 
 Setup is three conversation turns: P1, P2, P3. Each P is one turn and one message. Send the message once, as written, with its headings and lists. Never split a P into several messages, and never ask the user to confirm a step in between (no "열었어요" replies). The user replies once after P1 and once after P2. After P3 reports success, project creation starts at once in the same turn, with no reply needed.
 
@@ -10,47 +10,68 @@ Setup is three conversation turns: P1, P2, P3. Each P is one turn and one messag
 - Do not use these words with the user: CLI, 명령어, 토큰, 인증, OAuth. Say 프로그램, 허용, 확인, 로그인 instead. Say "터미널" only where the messages below do, and explain it once as "글자만 나오는 창".
 - Name each button exactly as it appears on the current screen. Look at the screen before you describe it.
 - Send each message as the markdown shown below. Replace every `{...}` with a real value. When a P says to drop a part, drop it and renumber the list. Every service gets its own `##` section; never merge two services into one list.
-- Never ask for a password or a key in the chat. If the computer asks for its own password, tell the user to type it themselves.
-- Never ask the user to run a command, with one exception: the sign-in lines in P2. For those, tell the user how to open the app's terminal and give exactly one line to paste per step.
+- Never ask for a password or a key in the chat. If a permission window asks for the computer's password, tell the user to type it into that window themselves.
+- Never ask the user to run a command, with two exceptions, both in P2: the sign-in lines, and the installs that need the computer password. For those, tell the user how to open the app's terminal and give exactly one line to paste per step.
 - Never promise when or how you will ask again.
 
 ## Build the list first
 
-Read the plan and PROJECT_CREATION.md's "시작 환경 준비" tables. GitHub is always on the list. Supabase only if the plan needs a server. Expo only for mobile. Vercel only for a public service whose form is web and that does not use Nest (the services `deploy-service` can put online). Do not copy the tables here. A service that is not on the list gets no line in P1, no section in P2 and no line in P3. Git, Node, pnpm, Python 3, `gh`, Betterleaks and OSV-Scanner are already installed at the start (`INSTALL.md` section 1). Check them with `--version` and install only what is missing. The other installs of the plan (the Supabase CLI and Docker for a server, the Expo tools for mobile, the Vercel CLI when Vercel is on the list, the Playwright browsers for web and desktop) belong to P1.
+Read the plan and PROJECT_CREATION.md's "시작 환경 준비" tables. GitHub is always on the list. Supabase only if the plan needs a server. Expo only for mobile. Vercel only for a public service whose form is web and that does not use Nest (the services `deploy-service` can put online). Do not copy the tables here. A service that is not on the list gets no line in P1, no section in P2 and no line in P3. Git, Node, pnpm, Python 3, `gh`, Betterleaks and OSV-Scanner are already installed at the start (`INSTALL.md` section 1). Check them with `--version` and install only what is missing. The other installs of the plan (the Supabase CLI and Docker for a server, the Expo tools for mobile, the Vercel CLI when Vercel is on the list, the Playwright browsers for web and desktop) belong to P1, except those below.
+
+## Installs that need the computer password
+
+Your shell has no place to type a password. On a Mac, do not run these yourself. Each one gets its own `##` section in P2:
+
+- Docker Desktop. Homebrew links its programs into a system folder, which needs the password.
+- Any other install on the list that stops for the password (for example `sudo: a terminal is required to read the password`), such as a JDK installed from a `.pkg` for mobile. Give its section the same shape as Docker's, with the one line from its official instructions.
+
+Never work around the password: no `sudo -S`, no password dialog of your own, no copying the files by hand, no other tool in its place. On Windows run the install yourself; Windows shows its own permission window and the user answers there (not verified).
 
 ## Pick the terminal wording
 
-Find your client (Codex in the ChatGPT app, or Claude Code) and the operating system. Fill `{터미널 여는 안내}` and `{붙여넣기 키}` from this table. Where a cell is an English instruction, write the Korean sentence yourself from what you see on the current screen.
+Find your client (Codex in the ChatGPT app, or Claude Code) and the operating system. Fill `{터미널 여는 안내}` and `{붙여넣기 키}` from this table. Fill `{brew 경로}` with the Homebrew path found in `INSTALL.md` section 1.
 
 | Client | OS | `{터미널 여는 안내}` | `{붙여넣기 키}` |
 | --- | --- | --- | --- |
-| Claude Code desktop | macOS | Control 키와 Esc 키 바로 아래 키(숫자 1 왼쪽)를 함께 눌러 주세요. | Command+V |
-| ChatGPT app (Codex) | macOS | Control 키와 Esc 키 바로 아래 키(숫자 1 왼쪽)를 함께 눌러 주세요. | Command+V |
-| Claude Code desktop | Windows | Name the terminal button on the current screen. No shortcut is verified. | Ctrl+V |
-| ChatGPT app (Codex) | Windows | Ctrl 키와 Esc 키 바로 아래 키(숫자 1 왼쪽)를 함께 눌러 주세요. | Ctrl+V |
+| Claude Code desktop | macOS | `Control` + `~` 를 눌러 주세요. | `Command` + `V` |
+| ChatGPT app (Codex) | macOS | `Control` + `~` 를 눌러 주세요. | `Command` + `V` |
+| Claude Code desktop | Windows | `Ctrl` + `~` 를 눌러 주세요. | `Ctrl` + `V` |
+| ChatGPT app (Codex) | Windows | `Ctrl` + `~` 를 눌러 주세요. | `Ctrl` + `V` |
+
+## Check the user's terminal before P2
+
+The user's terminal does not load what your shell loads. On a Mac, before you send P2, run every program of P2's sign-in lines in a clean login shell, as a new terminal would (keep only the services on the list):
+
+```sh
+env -i HOME="$HOME" TERM=xterm /bin/zsh -lic 'gh --version; supabase --version; eas --version; vercel --version' </dev/null
+```
+
+`command not found` or a missing `node` means the user's line would fail. Fix it as `INSTALL.md` section 3 says under "사용자 터미널 확인"; for a program installed with `pnpm add -g`, also run `pnpm setup`. Send P2 only when each program prints its version. Windows is not verified.
 
 ## Checking a sign-in yourself
 
-You cannot see the user's terminal. After the user's reply to P2, check every service on the list with your own shell and never tell the user the sign-in failed because of a blocked network.
+You cannot see the user's terminal. After the user's reply to P2, check every service on the list with your own shell. These rules hold for every later sign-in check too.
 
-- GitHub: `gh auth status`. In Codex's sandbox the network is blocked and this reports a false "token is invalid". There, read the account name with `gh config get user -h github.com` instead, and run `gh auth status` only after the user allows network access.
-- Supabase: `supabase projects list`. It needs the network, so ask for network access in Codex. No offline check is verified yet.
-- Expo: `eas whoami`. Same network rule. No offline check is verified yet.
-- Vercel: `vercel whoami`. Same network rule. No offline check is verified yet. The terminal text in P2 was checked with Vercel CLI 50.1.3 on 2026-12-05 (a device sign-in: it prints a `Visit https://vercel.com/oauth/device?user_code=…` line and "Press [ENTER] to open the browser"; the code is already in the address). The browser page was not checked; name its button from the screen.
+**In Codex, ask to run each check with network access (outside the sandbox) before the first try.** The sandbox without network access reaches neither the network nor the macOS Keychain, so a successful sign-in looks missing there. An answer from inside it is not a result: do not act on it or tell the user about it. If the user does not allow the check, treat the service as not connected.
+
+- GitHub: `gh auth status`. It also names the account.
+- Supabase: `supabase projects list`. A table with only its headings means signed in with no project yet.
+- Expo: `eas whoami`.
+- Vercel: `vercel whoami`. The terminal text in P2 was checked with Vercel CLI 50.1.3 on 2026-12-05 (a device sign-in: it prints a `Visit https://vercel.com/oauth/device?user_code=…` line and "Press [ENTER] to open the browser"; the code is already in the address). The browser page was not checked; name its button from the screen.
 - Run Supabase commands in your own shell with `--agent no`. Supabase refuses to prompt when it detects an AI agent. The pasted line in P2 already has it.
-- If a check fails for another reason, use the second message in P3.
+- A check that fails does not stop the project. See P3.
 
 ## P1. Install and sign up (turn 1)
 
-Send this message first. Then install everything on the list yourself, in the same turn, and end the turn only when every install is done. If an install needs the user (a permission prompt), the message already tells them what to do. Keep the Supabase, Expo and Vercel lines only for services on the list.
+Send this message first. Then install everything on the list yourself, except the installs that need the computer password, in the same turn, and end the turn only when every install is done. If an install needs the user (a permission prompt), the message already tells them what to do. Keep the Supabase, Expo and Vercel lines only for services on the list.
 
 ````markdown
-프로젝트를 만들기 전에 준비할 게 있어요. 필요한 프로그램은 제가 모두 설치할게요. 설치하는 동안 아래 서비스에 가입해 주세요.
+프로젝트를 만들기 전에 준비할 게 있어요. 필요한 프로그램은 제가 설치할게요. 설치하는 동안 아래 서비스에 가입해 주세요.
 
 ## 설치
 1. 프로그램을 설치할게요. 몇 분 걸려요.
 2. 컴퓨터가 허용을 물으면 '{허용 버튼 이름}' 버튼을 눌러 주세요.
-3. 컴퓨터 암호를 물으면 직접 입력해 주세요. 저는 암호를 볼 수 없어요.
+3. 컴퓨터 암호를 묻는 창이 뜨면 그 창에 직접 입력해 주세요. 저는 암호를 볼 수 없어요.
 
 ## 가입
 1. 아래 서비스에 가입해 주세요. 이미 계정이 있는 서비스는 건너뛰어도 돼요.
@@ -64,24 +85,35 @@ Send this message first. Then install everything on the list yourself, in the sa
 가입을 마치면 "다 했어요"라고 알려 주세요. 다음은 로그인이에요. 로그인은 프로젝트를 만들고 작업하는 동안 필요한 설정이에요. 지금 하지 않아도 나중에 필요할 때 다시 요청드릴 수 있어요.
 ````
 
-## P2. Sign in (turn 2)
+## P2. Password installs and sign-in (turn 2)
 
-Send this one message. Give each service on the list its own `##` section, in this order: GitHub, Supabase, Expo, Vercel. The user does the sections one after another in the same terminal and replies once at the end.
+Send this one message. Give each password install and each service on the list its own `##` section, in this order: Docker, other password installs, GitHub, Supabase, Expo, Vercel. Drop the Docker section when the plan needs no server, Docker already runs, or the computer runs Windows. The user does the sections one after another in the same terminal and replies once at the end.
 
 ````markdown
-설치를 마쳤어요. 이제 로그인할 차례예요. 로그인에는 '터미널'이 필요해요. 터미널은 글자만 나오는 창이에요. 위에서부터 차례로 해 주세요. 한 서비스가 끝나면 같은 터미널에서 다음 서비스로 넘어가 주세요.
+이제 직접 해 주셔야 할 일이 남았어요. 여기에는 '터미널'이 필요해요. 터미널은 글자만 나오는 창이에요. 위에서부터 차례로 해 주세요. 하나가 끝나면 같은 터미널에서 다음으로 넘어가 주세요.
 
 ## 터미널 열기
 1. {터미널 여는 안내}
+
+## Docker
+Docker는 앱의 저장 기능을 내 컴퓨터에서 시험할 때 써요.
+1. 아래 한 줄을 복사해서 터미널에 붙여 넣고({붙여넣기 키}) Enter를 눌러 주세요.
+   ```
+   {brew 경로} install --cask docker-desktop && open -a Docker
+   ```
+2. 컴퓨터 암호를 물으면 직접 입력하고 Enter를 눌러 주세요. 입력해도 화면에 아무것도 안 보이는 게 맞아요.
+3. Docker 창이 열리면 이용 약관에 동의하는 'Accept' 버튼을 눌러 주세요.
 
 ## GitHub
 1. 아래 한 줄을 복사해서 터미널에 붙여 넣고({붙여넣기 키}) Enter를 눌러 주세요.
    ```
    gh auth login --hostname github.com --git-protocol https --scopes repo,workflow --web --skip-ssh-key --clipboard
    ```
-2. 터미널에 확인 코드가 나오고, 코드는 자동으로 복사돼요. Enter를 한 번 더 누르면 브라우저가 열려요.
-3. 브라우저의 입력칸에 확인 코드를 붙여 넣어 주세요({붙여넣기 키}).
-4. GitHub 화면의 안내를 따라 '{허용 버튼 이름}' 버튼까지 눌러 주세요.
+2. "Authenticate Git with your GitHub credentials? (Y/n)"라고 물으면 영어로 y를 입력하고 Enter를 눌러 주세요.
+3. 터미널에 확인 코드가 나오고, 코드는 자동으로 복사돼요. Enter를 한 번 더 누르면 브라우저가 열려요.
+4. 브라우저의 입력칸에 확인 코드를 붙여 넣어 주세요({붙여넣기 키}).
+5. GitHub 화면의 안내를 따라 '{허용 버튼 이름}' 버튼까지 눌러 주세요.
+6. 터미널에 "Logged in as" 뒤로 내 GitHub 아이디가 나오면 성공이에요.
 
 ## Supabase
 1. 같은 터미널에 아래 한 줄을 붙여 넣고 Enter를 눌러 주세요.
@@ -108,14 +140,12 @@ Send this one message. Give each service on the list its own `##` section, in th
 2. 터미널에 "Press [ENTER] to open the browser"라고 나오면 Enter를 한 번 더 눌러 주세요. 브라우저가 열려요. 열리지 않으면 터미널의 "Visit" 뒤에 나온 주소를 브라우저에 붙여 넣어 주세요.
 3. Vercel에 로그인하고 '{허용 버튼 이름}' 버튼을 눌러 주세요. 터미널에 글자를 입력할 필요는 없어요.
 
-모두 끝나면 "다 했어요"라고 알려 주세요.
+모두 끝나면 "다 했어요"라고 알려 주세요. 로그인이 안 되는 서비스가 있어도 괜찮아요.
 ````
 
 ## P3. Result (turn 3)
 
-Check every service on the list as described above. Then send exactly one of the two messages below.
-
-**Every service is connected, or the user said to skip it** (in the reply or earlier). A skipped service is not an error:
+First check what the user installed in P2 (Docker: `docker info`). A required install that does not work is handled at the end of this section. Then check every service on the list as described above. A sign-in that does not work is not a reason to wait: fix only what needs nothing from the user, then send this message.
 
 ````markdown
 준비가 끝났어요. 터미널은 닫아도 돼요.
@@ -129,15 +159,15 @@ Check every service on the list as described above. Then send exactly one of the
 기능을 만들 때 화면 시안을 보여 드리려고 다시 부를게요.
 ````
 
-For a skipped service, write its line as `- {서비스 이름}: 지금은 건너뛰었어요. ({P1에 쓴 용도 한 줄}) 필요할 때 다시 요청드릴 수 있어요.` instead of "연결됐어요".
+For a service the user skipped, write its line as `- {서비스 이름}: 지금은 건너뛰었어요. ({P1에 쓴 용도 한 줄}) 필요할 때 다시 요청드릴 수 있어요.` instead of "연결됐어요". For a service that is still not connected, use `- {서비스 이름}: 아직 연결되지 않았어요. ({P1에 쓴 용도 한 줄}) 필요할 때 다시 요청드릴 수 있어요.`.
 
 This message is not a stopping point. Do not end the turn after it and do not wait for the user to answer it (no "알겠습니다" needed). Start `SKILL.md` step 3 right away, in the same turn.
 
-**A service is not connected and the user did not say to skip it.** First find the cause from your own check and fix what you can. If your check shows what is missing (for example the sign-in was not finished), say in plain words which step to do again. If you still cannot tell what is wrong, send:
+**A required install does not work.** Find the cause from your own check and fix what you can. If your check shows which step is missing, say in plain words which step to do again. If you cannot tell what is wrong, send:
 
 ````markdown
-아직 {서비스 이름} 연결이 끝나지 않은 것 같아요.
-지금 화면에 무엇이 보이는지 알려 주세요. 터미널과 브라우저 중 어느 쪽에 어떤 말이 나오는지 말로 설명해 주셔도 돼요.
+아직 {프로그램 이름} 설치가 끝나지 않은 것 같아요.
+지금 화면에 무엇이 보이는지 알려 주세요. 터미널에 어떤 말이 나오는지 말로 설명해 주셔도 돼요.
 ````
 
-This message ends the turn. After the user answers, fix it, check again and send P3 again. Never ask the user to copy terminal text or read logs. Do not paste raw error text into the message.
+This message ends the turn. After the user answers, fix it, check again and go on with this section. Never ask the user to copy terminal text or read logs. Do not paste raw error text into the message.

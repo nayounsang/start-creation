@@ -27,6 +27,8 @@ Then update `main` with a fast-forward pull and check that every ticket in `tick
 
 ## 2. Checks before anything goes online
 
+Run every sign-in check below (`supabase`, `vercel`, `eas`) as `create-project`'s `SETUP.md` "Checking a sign-in yourself" says. In Codex a check from the sandbox is not a result.
+
 1. Follow the global Git workflow: update `main` with a fast-forward pull and work on `chore/deploy`.
 2. `nvm use`, `pnpm install`, `pnpm verify`. Run `scripts/check-inventory.mjs` if the project has it. A failed check stops the deployment; fix it first.
 3. The privacy policy and terms drafts in `docs/legal/` exist and match `docs/legal/data-inventory.md`. If they are missing, write them as PROJECT_CREATION.md says before going on.
@@ -35,11 +37,12 @@ Then update `main` with a fast-forward pull and check that every ticket in `tick
 
 ## 3. Supabase (only when the project has `supabase/`)
 
-1. Before creating the remote project, tell the user what it costs (free plan first) and wait for approval. Create it on the free plan in the region closest to the plan's audience; record the region as an assumption. Never put the database password in chat or in files; let the CLI generate and keep it.
-2. `supabase link`, then `supabase db push` and `supabase functions deploy`, always with `--agent no`. Set function secrets with `supabase secrets set`; never commit them.
-3. Set the Auth site URL and redirect URLs to the production address once it is known (step 4, 5 or 5D; for desktop, the app's own sign-in return address), and turn on CAPTCHA for sign-up as PROJECT_CREATION.md says.
-4. If the project has social login, register the production apps and finish each provider's public step with `AUTH.md` of `work-ticket` (section "Production"), after the production address is known. Login does not work for the public before this is done.
-5. Run `supabase db advisors` against the remote project and fix every security finding.
+1. Check `supabase projects list --agent no`. If it fails, ask for the sign-in with the terminal and Supabase parts of `create-project`'s `SETUP.md` P2, then continue. If `create-project` left out the remote project's MCP, add it once the project exists.
+2. Before creating the remote project, tell the user what it costs (free plan first) and wait for approval. Create it on the free plan in the region closest to the plan's audience; record the region as an assumption. Never put the database password in chat or in files; let the CLI generate and keep it.
+3. `supabase link`, then `supabase db push` and `supabase functions deploy`, always with `--agent no`. Set function secrets with `supabase secrets set`; never commit them.
+4. Set the Auth site URL and redirect URLs to the production address once it is known (step 4, 5 or 5D; for desktop, the app's own sign-in return address), and turn on CAPTCHA for sign-up as PROJECT_CREATION.md says.
+5. If the project has social login, register the production apps and finish each provider's public step with `AUTH.md` of `work-ticket` (section "Production"), after the production address is known. Login does not work for the public before this is done.
+6. Run `supabase db advisors` against the remote project and fix every security finding.
 
 Development keeps using the local Supabase (`supabase start`). There is one remote project, the production one. No preview databases.
 

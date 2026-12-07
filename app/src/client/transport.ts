@@ -6,6 +6,16 @@ const app = browser
   ? null
   : new App({ name: "Start creation planning", version: "0.1.0" });
 
+// A card in the conversation runs in a sandbox that cannot open pages, so the host is asked to open links.
+// Resolves to false when the host refuses. Browser pages follow their links themselves (`null`).
+export const openLink = app
+  ? (url: string) =>
+      app.openLink({ url }).then(
+        (result) => !result.isError,
+        () => false,
+      )
+  : null;
+
 export async function connect(onStep: (step: Step) => void) {
   if (browser) {
     const response = await fetch("step");

@@ -353,10 +353,17 @@ test('generated designs require a current build and acceptance saves that revisi
     const original = await readFile(join(design, 'Preview.tsx'));
     await writeFile(join(design, 'Preview.tsx'), 'changed');
     assert.equal((await client.callTool({ name: 'open_browser_step', arguments: args })).isError, true);
+    const otherValues = { ...args, fields: [{ ...args.fields[0], options: [{ value: 'like', label: '좋아요' }, { value: 'change', label: '변경' }] }] };
+    assert.equal((await client.callTool({ name: 'open_browser_step', arguments: otherValues })).isError, true, 'decision must be accept or change');
+    const empty = await fetch(new URL('submit', url), { method: 'POST', headers: { origin: new URL(url).origin, 'content-type': 'application/json' }, body: JSON.stringify({ answers: { decision: 'change' } }) });
+    assert.equal(empty.status, 400, 'a change must say what to change');
     const result = await fetch(new URL('submit', url), { method: 'POST', headers: { origin: new URL(url).origin, 'content-type': 'application/json' }, body: JSON.stringify({ answers: { decision: 'accept' } }) });
     assert.equal(result.status, 200);
     const state = JSON.parse((await client.callTool({ name: 'read_flow', arguments: { session_id: id } })).content[0].text);
     assert.deepEqual(await readFile(join(state.answers.elements.design_path, 'Preview.tsx')), original);
+    const waited = JSON.parse((await client.callTool({ name: 'wait_browser_step', arguments: { url } })).content[0].text);
+    assert.equal(waited.decision, 'accept');
+    assert.match(waited.next, /ACCEPTED.*do not edit, rebuild or reopen/);
     assert.equal((await fetch(new URL('preview', url))).status, 200);
   } finally { await client.close(); await rm(dir, { recursive: true, force: true }); await rm(design, { recursive: true, force: true }); }
 });

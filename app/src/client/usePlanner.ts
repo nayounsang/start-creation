@@ -62,7 +62,7 @@ export function usePlanner() {
       return;
     }
     if (
-      step.stage === "ticket_design" &&
+      (step.stage === "elements" || step.stage === "ticket_design") &&
       answers.decision === "change" &&
       !image &&
       !answers.feedback

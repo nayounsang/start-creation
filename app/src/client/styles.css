@@ -36,10 +36,27 @@ h1 {
   max-width: 48rem;
   margin: 12px 0 32px;
   color: var(--muted);
-  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 #description:empty {
   display: none;
+}
+/* Markdown blocks: line breaks written by the AI stay, and only the container keeps the outer margin. */
+#description p {
+  margin: 0;
+  white-space: pre-line;
+}
+#description ul,
+#description ol {
+  margin: 0;
+  padding-left: 1.4em;
+}
+#description > * + * {
+  margin-top: 8px;
+}
+#description a {
+  color: var(--accent);
+  text-underline-offset: 2px;
 }
 #form {
   max-width: 100%;

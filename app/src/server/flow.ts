@@ -134,6 +134,12 @@ async function submitTicket(session_id, ticket, answers, image) {
 const answerRecord = z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/), z.string().trim().min(1).max(2000)).refine(v => Object.keys(v).length <= maxFields);
 const answersSchema = answerRecord.refine(v => Object.keys(v).length > 0);
 const stepSchema = z.object({ session_id: session, stage: z.enum(stages), title: z.string().min(1).max(200), description: z.string().max(4000), colors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).length(3).optional(), next: z.string().max(200).optional(), fields: z.array(field).min(1).max(maxFields).refine(fs => new Set(fs.map(f => f.id)).size === fs.length) });
+// What the model must do after a submission, in words, so it never has to guess whether a revision was asked for.
+function submittedNext(decision) {
+  if (decision === 'accept') return 'The user ACCEPTED the design. It is approved and holds no revision request: do not edit, rebuild or reopen it. Call read_flow with this session_id and go on to the next step.';
+  if (decision === 'change') return 'The user asked for CHANGES. Call read_flow with this session_id, apply the feedback text and image of this answer, then run the browser steps again.';
+  return 'Call read_flow with this session_id.';
+}
 const pages = new Map();
 let http;
 const OPEN_NEXT = "NEXT, in this same turn: (1) Open the URL above in the host's in-app browser yourself. Showing the link in the chat is not enough. (2) Call wait_browser_step with this exact URL and call it again each time it returns pending. Do not end your turn until it returns submitted. Details: start-creation skill, Browser steps.";
@@ -159,6 +165,7 @@ async function browserPage(step) {
           if (field.kind === 'choice' && answers[field.id] && !field.options.some(option => option.value === answers[field.id])) throw new Error('선택 항목이 올바르지 않습니다.');
         }
         if (Object.keys(answers).some(key => !entry.step.fields.some(field => field.id === key))) throw new Error('입력 항목이 올바르지 않습니다.');
+        if (entry.step.stage === 'elements' && answers.decision === 'change' && !data.image && !answers.feedback) throw new Error('바꾸고 싶은 점을 적거나 이미지를 첨부해 주세요.');
         const image = data.image ? await storeFile(entry.step.session_id, data.image, false) : undefined;
         if (entry.step.stage === 'ticket_design') await submitTicket(entry.step.session_id, entry.step.ticket, answers, image);
         else {
@@ -172,6 +179,7 @@ async function browserPage(step) {
           await save(entry.step.session_id, entry.step.stage, answers, image, design, undefined);
         }
         entry.done = true;
+        entry.decision = answers.decision;
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ok: true }));
       } catch (error) { res.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.message })); }
     });
@@ -179,6 +187,8 @@ async function browserPage(step) {
   }
   let designFiles, options;
   if (step.stage === 'elements') {
+    const decision = step.fields.find(field => field.id === 'decision');
+    if (decision?.options?.map(option => option.value).sort().join() !== 'accept,change') throw new Error('elements 화면에는 값이 accept와 change인 decision 선택 필드가 필요합니다.');
     try { designFiles = await loadBuild(join(designDir, step.session_id)); }
     catch { throw new Error('화면 시안이 없습니다. prepare_design으로 준비하고 시안을 빌드해 주세요.'); }
   }
@@ -242,7 +252,7 @@ export function registerFlow(server) {
     if (!entry || new URL(url).origin !== `http://127.0.0.1:${http?.address()?.port}`) throw new Error('화면을 찾을 수 없습니다.');
     const end = Date.now() + 20000;
     while (!entry.done && Date.now() < end) await new Promise(resolve => setTimeout(resolve, 250));
-    return { content: [{ type: 'text', text: entry.done ? JSON.stringify({ status: 'submitted', session_id: entry.step.session_id, stage: entry.step.stage, ticket: entry.step.ticket, next: 'Call read_flow with this session_id.' }) : JSON.stringify({ status: 'pending', next: PENDING_NEXT }) }] };
+    return { content: [{ type: 'text', text: entry.done ? JSON.stringify({ status: 'submitted', session_id: entry.step.session_id, stage: entry.step.stage, ticket: entry.step.ticket, decision: entry.decision, next: submittedNext(entry.decision) }) : JSON.stringify({ status: 'pending', next: PENDING_NEXT }) }] };
   });
   server.registerTool('list_flows', { description: 'List saved planning sessions, newest first, so an earlier idea can be continued in a new conversation. Each entry has session_id, updated, the audience and name answers when present, the answered stages, needs_review and done (the summary was confirmed).', inputSchema: z.object({}) }, async () => {
     const files = await readdir(dir).catch(error => { if (error.code === 'ENOENT') return []; throw error; });

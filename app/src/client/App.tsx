@@ -12,6 +12,7 @@ import { OperatorStage } from "./stages/Operator";
 import { LoginStage } from "./stages/Login";
 import { SummaryStage } from "./stages/Summary";
 import { Fields } from "./components/Fields";
+import { Description } from "./components/Description";
 import { Progress } from "./components/Progress";
 import type { StageProps } from "./types";
 
@@ -48,11 +49,13 @@ export function App() {
           ? "답변을 저장했어요"
           : step?.title || "질문을 불러오는 중…"}
       </h1>
-      <p id="description">
-        {done && browser
-          ? "이 탭을 닫고 대화로 돌아가 주세요. 다음 단계를 준비하고 있어요."
-          : step?.description}
-      </p>
+      <Description
+        text={
+          done && browser
+            ? "이 탭을 닫고 대화로 돌아가 주세요. 다음 단계를 준비하고 있어요."
+            : step?.description
+        }
+      />
       <form id="form" hidden={done && browser} onSubmit={submit}>
         <div id="fields">
           {step && Stage && (

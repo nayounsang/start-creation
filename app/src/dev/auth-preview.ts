@@ -50,8 +50,8 @@ export async function authPage(params: URLSearchParams, nav: string) {
     '허용 버튼 이름': '허용',
     '편집기 이름': mac ? '텍스트 편집기' : '메모장',
     '파일 위치': '바탕화면 > {프로젝트} > supabase > .env',
-    '붙여넣기 키': mac ? 'Command+V' : 'Ctrl+V',
-    '저장 키': mac ? 'Command+S' : 'Ctrl+S',
+    '붙여넣기 키': mac ? '`Command` + `V`' : '`Ctrl` + `V`',
+    '저장 키': mac ? '`Command` + `S`' : '`Ctrl` + `S`',
   };
   const m0 = message('L0', '앱 안 브라우저 켜기', mode => fill(l0, values, mode));
   const m1 = message('L1', '콘솔 로그인', mode => fill(keepSections(l1, chosen), values, mode));
