@@ -70,7 +70,7 @@
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-refresh": "0.5.8",
-    "globals": "16.4.0",
+    "globals": "17.15.0",
     "knip": "6.51.1",
     "lefthook": "2.2.4",
     "playwright": "1.65.2",
