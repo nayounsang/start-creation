@@ -30,7 +30,7 @@ osv-scanner --version
 | 도구 | 없으면 |
 | --- | --- |
 | git | `brew install git` |
-| nvm | [공식 안내](https://github.com/nvm-sh/nvm)를 따릅니다. |
+| nvm | `touch ~/.zshrc`를 먼저 실행한 뒤 [공식 안내](https://github.com/nvm-sh/nvm)를 따릅니다. 새 Mac에는 이 파일이 없어 설치 스크립트가 설정을 쓰지 못합니다. |
 | Python 3 | `brew install python` |
 | gh | `brew install gh` (로그인은 하지 않습니다) |
 | Betterleaks | `brew install betterleaks` |
@@ -106,6 +106,25 @@ pnpm --version
 ```
 
 확인: `pnpm --version`이 버전을 출력해야 합니다.
+
+### 사용자 터미널 확인
+
+AI의 셸에서 보이는 도구가 사용자가 여는 터미널에서는 안 보일 수 있습니다. 사용자는 로그인할 때 그 터미널을 씁니다. 새 터미널과 같은 조건에서 확인합니다.
+
+```sh
+env -i HOME="$HOME" TERM=xterm /bin/zsh -lic 'command -v brew node' </dev/null
+```
+
+확인: 두 경로가 모두 출력돼야 합니다. 하나라도 없으면 아래를 실행하고 다시 확인합니다. 새 터미널에서 실제로 안 잡히는 것만 넣고, 기존 내용은 지우지 않습니다. Homebrew 경로는 PATH 맨 뒤에 붙이므로 nvm의 Node를 가리지 않습니다.
+
+```sh
+BREW=$(command -v brew || ls /opt/homebrew/bin/brew /usr/local/bin/brew 2>/dev/null | head -1)
+new_shell_has() { env -i HOME="$HOME" TERM=xterm /bin/zsh -lic "command -v $1" </dev/null >/dev/null 2>&1; }
+new_shell_has brew || printf '\nexport PATH="$PATH:%s"\n' "$(dirname "$BREW")" >> ~/.zshrc
+new_shell_has nvm || printf '\nexport NVM_DIR="$HOME/.nvm"\n[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"\n' >> ~/.zshrc
+```
+
+그래도 `node`가 없으면 nvm에 기본 버전이 없는 것입니다. `source ~/.nvm/nvm.sh && nvm alias default "$(cat ~/.start-creation/app/.nvmrc)"`를 실행합니다.
 
 ## 4. 서버 등록
 

@@ -9,7 +9,7 @@ Run this inside a project made by `create-project`. `~/.start-creation/docs/PROJ
 
 ## 1. Understand the request
 
-1. Update `main` with a fast-forward pull. Read `docs/agent/product.md`, `tickets/` on `main`, and `AGENTS.md`. When `docs/agent/deploy.md` or `docs/agent/install.md` exists, the service is already in use.
+1. Connect GitHub as the `work-ticket` skill says under "Pick the ticket" (only what is missing). Then update `main` with a fast-forward pull. Read `docs/agent/product.md`, `tickets/` on `main`, and `AGENTS.md`. When `docs/agent/deploy.md` or `docs/agent/install.md` exists, the service is already in use.
 2. Sort the request, one or more of:
    - **New feature**: something the service cannot do yet.
    - **Change**: something built (`done`) should look or work differently. Never reopen a `done` ticket; write a new one that names it.

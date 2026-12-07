@@ -11,6 +11,7 @@ The cards need the `start-creation` MCP tools (`show_ticket_design`, `prepare_ti
 
 ## 1. Pick the ticket
 
+- Connect GitHub first, doing only what is missing: if `gh` is not signed in (check as `create-project`'s `SETUP.md` "Checking a sign-in yourself" says), ask for the sign-in with the terminal and GitHub parts of `SETUP.md` P2; if git has no name or email, set them from the GitHub account; if the project has no `origin` remote, create the private repository and push as `create-project` step 9 says.
 - First update `main` with a fast-forward pull and read the tickets there: a ticket is done only when `status: done` is on `main`. Pick the ticket as PROJECT_CREATION.md ("작업 티켓", "고르는 순서") says: the one the user names (if its `depends_on` are not all done, say which comes first and do that one), otherwise one in progress, otherwise the lowest-numbered `todo` whose dependencies are all done. Never take a `done` ticket. A request that is not a ticket yet (a new feature, a change, a problem) goes to `add-ticket` first.
 - Follow the project's `AGENTS.md` and the global Git workflow: make one branch per ticket from the updated `main`, `feat/ticket-NNN-<name>` (`fix/ticket-NNN-<name>` for a problem report). Continue an existing branch only when its commits belong to this ticket.
 - Read the ticket, `docs/agent/product.md`, `design-system/<name>/MASTER.md` and `AGENTS.md`.

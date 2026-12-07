@@ -23,8 +23,8 @@ If `docs/agent/install.md` already exists, the service is set up: run only the "
 
 ## 2. Checks and real data
 
-1. Update `main` with a fast-forward pull. Work on `chore/install` for the files this skill adds. `nvm use`, `pnpm install`, `pnpm verify`. A failed check stops here; fix it first.
-2. If the project has `supabase/`: the user's real data must not live in the development database, which tickets may reset. Create one remote Supabase project for it exactly as `deploy-service` step 3 items 1, 2 and 5 say (cost first, free plan, approval). Set the Auth site URL and redirect URLs to the address of step 3. If the project has social login, register the apps for that address with `AUTH.md` of `work-ticket` ("Production"). Tell the user that a free project can pause when nobody uses it for a while, and that opening the Supabase dashboard resumes it; check that rule on the official page first.
+1. Connect GitHub as the `work-ticket` skill says under "Pick the ticket" (only what is missing). Update `main` with a fast-forward pull. Work on `chore/install` for the files this skill adds. `nvm use`, `pnpm install`, `pnpm verify`. A failed check stops here; fix it first.
+2. If the project has `supabase/`: the user's real data must not live in the development database, which tickets may reset. Create one remote Supabase project for it exactly as `deploy-service` step 3 items 1, 2, 3 and 6 say (cost first, free plan, approval). Set the Auth site URL and redirect URLs to the address of step 3. If the project has social login, register the apps for that address with `AUTH.md` of `work-ticket` ("Production"). Tell the user that a free project can pause when nobody uses it for a while, and that opening the Supabase dashboard resumes it; check that rule on the official page first.
 
 ## 3. Set it up
 
@@ -44,7 +44,7 @@ If `docs/agent/install.md` already exists, the service is set up: run only the "
 
 ### Mobile
 
-1. Check `eas whoami`; if it fails, ask for the Expo sign-in from `create-project`'s `SETUP.md` P2. `eas init` and `eas update:configure`. Add a `personal` build profile with `"distribution": "internal"`, channel `personal`, and `"android": { "buildType": "apk" }`.
+1. Check `eas whoami` as `create-project`'s `SETUP.md` "Checking a sign-in yourself" says; if it fails, ask for the Expo sign-in from `create-project`'s `SETUP.md` P2. `eas init` and `eas update:configure`. Add a `personal` build profile with `"distribution": "internal"`, channel `personal`, and `"android": { "buildType": "apk" }`.
 2. Android: `eas build --platform android --profile personal`. Send the install link or QR code from the build page and tell the user how to allow the install on their phone (one step at a time, from what their screen shows).
 3. iPhone: this needs a paid Apple Developer account (yearly fee). Tell the user the cost and ask whether they want it. If yes, guide the purchase (only they can do it), then `eas device:create` to register their iPhone (they open the link on the phone), then `eas build --platform ios --profile personal` and send the install link. Tell them to turn on Developer Mode on the iPhone when it asks. If they do not want the cost, say: "아이폰에서 쓰는 방법은 지원 예정이에요." and finish Android only.
 4. Update: when only JavaScript changed (the native fingerprint is the same), `eas update --channel personal`; the app gets it on the next start. When the native side changed, build again and send the new install link. Read the current free build limits on Expo's pricing page and note them in `docs/agent/costs.md`.
