@@ -8,6 +8,10 @@ blockExoticSubdeps: true
 
 overrides:
   'steiger>chokidar': 5.0.0
+  # Security fixes that the parent packages have not released yet. Remove each one when they do.
+  '@electron/asar@^3': ^4.0.1
+  'electron-installer-common>glob': ^14.0.6
+  'rimraf@~2.6>glob': ^14.0.6
 
 allowBuilds:
   '@parcel/watcher': true
@@ -20,3 +24,5 @@ peerDependencyRules:
   allowedVersions:
     'eslint-plugin-react-native-a11y>eslint': '^9.39.5'
     'tsconfck>typescript': '~6.0.3'
+patchedDependencies:
+  electron-installer-common@0.10.4: patches/electron-installer-common@0.10.4.patch

@@ -1,0 +1,89 @@
+# 예제를 새 프로젝트처럼 꺼내 검증한다. 버전을 올린 PR을 병합해도 되는지 여기서 판단한다.
+name: Verify examples
+
+on:
+  pull_request:
+    paths: [app/**, examples/**, skills/**, .github/workflows/verify-examples.yml]
+  push:
+    branches: [main]
+    paths: [app/**, examples/**, skills/**, .github/workflows/verify-examples.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: npm test
+        working-directory: app
+
+  example:
+    name: ${{ matrix.example }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - example: web
+            playwright: true
+          - example: web-next
+            playwright: true
+          - example: desktop-app
+            betterleaks: true
+            command: xvfb-run -a pnpm verify
+          - example: mobile-app
+          - example: complex-nest-server
+            betterleaks: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: examples/${{ matrix.example }}/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: examples/${{ matrix.example }}/.nvmrc
+          cache: pnpm
+          cache-dependency-path: examples/${{ matrix.example }}/pnpm-lock.yaml
+      - name: Copy the example into a new repository
+        env:
+          EXAMPLE: ${{ matrix.example }}
+        run: |
+          set -euo pipefail
+          cp -R "examples/$EXAMPLE" "$RUNNER_TEMP/project"
+          cd "$RUNNER_TEMP/project"
+          git init -q
+          git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm init
+      - name: Install Betterleaks
+        if: matrix.betterleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset=betterleaks_1.10.1_linux_x64.tar.gz
+          url=https://github.com/betterleaks/betterleaks/releases/download/v1.10.1
+          mkdir -p "$RUNNER_TEMP/betterleaks"
+          curl -fsSLo "$RUNNER_TEMP/$asset" "$url/$asset"
+          echo "c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e  $RUNNER_TEMP/$asset" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/betterleaks"
+          echo "$RUNNER_TEMP/betterleaks" >> "$GITHUB_PATH"
+      - run: pnpm install --frozen-lockfile
+        working-directory: ${{ runner.temp }}/project
+      - if: matrix.playwright
+        run: pnpm exec playwright install --with-deps chromium
+        working-directory: ${{ runner.temp }}/project
+      - run: ${{ matrix.command || 'pnpm verify' }}
+        working-directory: ${{ runner.temp }}/project
