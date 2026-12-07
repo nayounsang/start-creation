@@ -205,7 +205,9 @@ test('browser feedback accepts a local image and exposes the saved result', asyn
     const state = JSON.parse((await client.callTool({ name: 'read_flow', arguments: { session_id: id } })).content[0].text);
     assert.equal(state.answers.mood.mood, 'calm');
     assert.deepEqual(await readFile(state.answers.mood.image_path), Buffer.from(png, 'base64'));
-    assert.equal((await post(new URL(url).origin)).status, 403);
+    const again = await post(new URL(url).origin);
+    assert.equal(again.status, 409);
+    assert.match((await again.json()).error, /이미 제출/);
   } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
 });
 
@@ -452,4 +454,22 @@ test('a newer published main is reported only when this copy lacks it', async ()
     git(installed, 'remote', 'set-url', 'origin', join(root, 'missing.git'));
     assert.equal(await checkUpdate(installed), 'unknown');
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('a preview that would come up empty fails the build', async () => {
+  const { mkdir, writeFile } = await import('node:fs/promises');
+  const { randomUUID } = await import('node:crypto');
+  const id = randomUUID();
+  const design = join(process.cwd(), '.generated', id);
+  try {
+    await mkdir(design, { recursive: true });
+    await writeFile(join(design, 'preview.css'), '');
+    for (const body of ['return null;', 'return <p>{window.innerWidth}</p>;']) {
+      await writeFile(join(design, 'Preview.tsx'), `export default function Preview() { ${body} }`);
+      const built = spawnSync(process.execPath, ['dist/tools/scripts/build-design.js', id], { encoding: 'utf8' });
+      assert.notEqual(built.status, 0, body);
+      assert.match(built.stderr, /시안 그리기 실패/, body);
+      await assert.rejects(readFile(join(design, 'preview.html')), body);
+    }
+  } finally { await rm(design, { recursive: true, force: true }); }
 });

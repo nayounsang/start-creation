@@ -157,7 +157,8 @@ async function browserPage(step) {
         if (req.method === 'GET' && route === 'preview' && entry.options && Object.hasOwn(entry.options, parts[3] || '')) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': previewPolicy }); res.end(entry.options[parts[3]]); return; }
         if (req.method === 'GET' && route === 'preview' && entry.preview) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': previewPolicy }); res.end(entry.preview); return; }
         if (req.method === 'GET' && route === 'step') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(entry.step)); return; }
-        if (req.method !== 'POST' || route !== 'submit' || entry.done || req.headers.origin !== `http://127.0.0.1:${http.address().port}` || !req.headers['content-type']?.startsWith('application/json')) { res.writeHead(403).end(); return; }
+        if (req.method !== 'POST' || route !== 'submit' || req.headers.origin !== `http://127.0.0.1:${http.address().port}` || !req.headers['content-type']?.startsWith('application/json')) { res.writeHead(403).end(); return; }
+        if (entry.done) { res.writeHead(409, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: '이미 제출한 화면이에요. 이 탭을 닫고 대화로 돌아가 주세요.' })); return; }
         let body = ''; for await (const chunk of req) { body += chunk; if (body.length > 8_000_000) { res.writeHead(413).end(); return; } }
         const data = JSON.parse(body), answers = answersSchema.parse(data.answers);
         for (const field of entry.step.fields) {
@@ -218,7 +219,7 @@ export function registerFlow(server) {
     await save(session_id, stage, answers, reference ? undefined : stored, undefined, reference ? stored : undefined);
     return { content: [{ type: 'text', text: '저장했습니다.' }] };
   });
-  server.registerTool('prepare_design', { description: 'Prepare a session-specific folder for the agent to create a Base UI React preview. Write Preview.tsx and preview.css there, then build and inspect it before opening the elements step.', inputSchema: z.object({ session_id: session }) }, async ({ session_id }) => {
+  server.registerTool('prepare_design', { description: 'Prepare a session-specific folder for the agent to create a Base UI React preview. Write Preview.tsx and preview.css there, build it with the returned command, then open the elements step without inspecting the page in a browser.', inputSchema: z.object({ session_id: session }) }, async ({ session_id }) => {
     const path = join(designDir, session_id); await mkdir(path, { recursive: true, mode: 0o700 });
     return { content: [{ type: 'text', text: JSON.stringify({ path, build: `${process.execPath} ${fileURLToPath(new URL('../../dist/tools/scripts/build-design.js', import.meta.url))} ${session_id}` }) }] };
   });

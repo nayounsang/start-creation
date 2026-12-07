@@ -1,4 +1,6 @@
-import { build } from 'vite';
+import { build, createServer } from 'vite';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { mkdir, writeFile, readFile, rename } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +24,15 @@ const typecheck = spawnSync(process.execPath, [fileURLToPath(new URL('../../../n
 if (typecheck.status !== 0) throw new Error(`시안 타입 검사 실패:\n${typecheck.stdout}${typecheck.stderr}`);
 await mkdir(join(root, 'dist'), { recursive: true });
 await build({ configFile: false, root, plugins: [viteSingleFile()], build: { outDir: 'dist', emptyOutDir: false } });
+// A preview that type-checks can still throw while rendering and reach the user as an empty page, so render it once.
+// After the build on purpose: a dev server sets NODE_ENV, which would turn the build into a development build.
+const vite = await createServer({ configFile: false, root, logLevel: 'silent', appType: 'custom', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true } });
+try {
+  const { default: Preview } = await vite.ssrLoadModule('/Preview.tsx');
+  if (!renderToString(createElement(Preview))) throw new Error('아무것도 그려지지 않습니다.');
+} catch (error) {
+  throw new Error(`시안 그리기 실패: ${(error as Error).message}\n화면을 그리는 동안에는 window나 document를 쓰지 말고 useEffect 안에서 쓰세요.`);
+} finally { await vite.close(); }
 await rename(join(root, 'dist/index.html'), join(root, 'preview.html'));
 await writeFile(join(root, 'preview.sha256'), hash);
 console.log(`시안 빌드 완료: ${join(root, 'preview.html')}`);
