@@ -23,7 +23,7 @@ The message for Nest, as one line:
 
 > 서비스를 인터넷에 올리는 기능은 지원 예정이에요. nayounsang722@gmail.com으로 요청해주세요.
 
-Then update `main` with a fast-forward pull and check that every ticket in `tickets/` there has `status: done`. If one is not done, say which feature is left and offer `work-ticket` for it instead. If `docs/agent/deploy.md` already exists, the service is online and merging into `main` deploys it: say so and stop, unless the user asks to fix a broken deployment.
+Then connect GitHub as the `work-ticket` skill says under "Pick the ticket" (only what is missing), update `main` with a fast-forward pull and check that every ticket in `tickets/` there has `status: done`. If one is not done, say which feature is left and offer `work-ticket` for it instead. If `docs/agent/deploy.md` already exists, the service is online and merging into `main` deploys it: say so and stop, unless the user asks to fix a broken deployment.
 
 ## 2. Checks before anything goes online
 

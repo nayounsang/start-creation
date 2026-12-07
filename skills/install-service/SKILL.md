@@ -23,7 +23,7 @@ If `docs/agent/install.md` already exists, the service is set up: run only the "
 
 ## 2. Checks and real data
 
-1. Update `main` with a fast-forward pull. Work on `chore/install` for the files this skill adds. `nvm use`, `pnpm install`, `pnpm verify`. A failed check stops here; fix it first.
+1. Connect GitHub as the `work-ticket` skill says under "Pick the ticket" (only what is missing). Update `main` with a fast-forward pull. Work on `chore/install` for the files this skill adds. `nvm use`, `pnpm install`, `pnpm verify`. A failed check stops here; fix it first.
 2. If the project has `supabase/`: the user's real data must not live in the development database, which tickets may reset. Create one remote Supabase project for it exactly as `deploy-service` step 3 items 1, 2, 3 and 6 say (cost first, free plan, approval). Set the Auth site URL and redirect URLs to the address of step 3. If the project has social login, register the apps for that address with `AUTH.md` of `work-ticket` ("Production"). Tell the user that a free project can pause when nobody uses it for a while, and that opening the Supabase dashboard resumes it; check that rule on the official page first.
 
 ## 3. Set it up

@@ -115,12 +115,13 @@ AI의 셸에서 보이는 도구가 사용자가 여는 터미널에서는 안 �
 env -i HOME="$HOME" TERM=xterm /bin/zsh -lic 'command -v brew node' </dev/null
 ```
 
-확인: 두 경로가 모두 출력돼야 합니다. 하나라도 없으면 아래를 실행하고 다시 확인합니다. 이미 있는 줄은 다시 넣지 않고, 기존 내용은 지우지 않습니다. nvm의 Node가 먼저 잡히도록 이 순서대로 실행합니다.
+확인: 두 경로가 모두 출력돼야 합니다. 하나라도 없으면 아래를 실행하고 다시 확인합니다. 새 터미널에서 실제로 안 잡히는 것만 넣고, 기존 내용은 지우지 않습니다. Homebrew 경로는 PATH 맨 뒤에 붙이므로 nvm의 Node를 가리지 않습니다.
 
 ```sh
 BREW=$(command -v brew || ls /opt/homebrew/bin/brew /usr/local/bin/brew 2>/dev/null | head -1)
-cat ~/.zprofile ~/.zshrc 2>/dev/null | grep -q 'brew shellenv' || printf '\neval "$(%s shellenv)"\n' "$BREW" >> ~/.zshrc
-grep -qs 'nvm\.sh' ~/.zshrc || printf '\nexport NVM_DIR="$HOME/.nvm"\n[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"\n' >> ~/.zshrc
+new_shell_has() { env -i HOME="$HOME" TERM=xterm /bin/zsh -lic "command -v $1" </dev/null >/dev/null 2>&1; }
+new_shell_has brew || printf '\nexport PATH="$PATH:%s"\n' "$(dirname "$BREW")" >> ~/.zshrc
+new_shell_has nvm || printf '\nexport NVM_DIR="$HOME/.nvm"\n[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"\n' >> ~/.zshrc
 ```
 
 그래도 `node`가 없으면 nvm에 기본 버전이 없는 것입니다. `source ~/.nvm/nvm.sh && nvm alias default "$(cat ~/.start-creation/app/.nvmrc)"`를 실행합니다.

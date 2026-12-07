@@ -350,11 +350,13 @@ test('generated designs require a current build and acceptance saves that revisi
     const preview = await fetch(new URL('preview', url));
     assert.equal(preview.status, 200);
     assert.match(preview.headers.get('content-security-policy'), /default-src 'none'/);
+    for (const values of [['like', 'change'], ['accept,change']]) {
+      const otherValues = { ...args, fields: [{ ...args.fields[0], options: values.map(value => ({ value, label: value })) }] };
+      assert.equal((await client.callTool({ name: 'open_browser_step', arguments: otherValues })).isError, true, `decision values ${values.join(' / ')}`);
+    }
     const original = await readFile(join(design, 'Preview.tsx'));
     await writeFile(join(design, 'Preview.tsx'), 'changed');
     assert.equal((await client.callTool({ name: 'open_browser_step', arguments: args })).isError, true);
-    const otherValues = { ...args, fields: [{ ...args.fields[0], options: [{ value: 'like', label: '좋아요' }, { value: 'change', label: '변경' }] }] };
-    assert.equal((await client.callTool({ name: 'open_browser_step', arguments: otherValues })).isError, true, 'decision must be accept or change');
     const empty = await fetch(new URL('submit', url), { method: 'POST', headers: { origin: new URL(url).origin, 'content-type': 'application/json' }, body: JSON.stringify({ answers: { decision: 'change' } }) });
     assert.equal(empty.status, 400, 'a change must say what to change');
     const result = await fetch(new URL('submit', url), { method: 'POST', headers: { origin: new URL(url).origin, 'content-type': 'application/json' }, body: JSON.stringify({ answers: { decision: 'accept' } }) });

@@ -188,7 +188,8 @@ async function browserPage(step) {
   let designFiles, options;
   if (step.stage === 'elements') {
     const decision = step.fields.find(field => field.id === 'decision');
-    if (decision?.options?.map(option => option.value).sort().join() !== 'accept,change') throw new Error('elements 화면에는 값이 accept와 change인 decision 선택 필드가 필요합니다.');
+    const values = decision?.options?.map(option => option.value) ?? [];
+    if (values.length !== 2 || !values.includes('accept') || !values.includes('change')) throw new Error('elements 화면에는 값이 accept와 change인 decision 선택 필드가 필요합니다.');
     try { designFiles = await loadBuild(join(designDir, step.session_id)); }
     catch { throw new Error('화면 시안이 없습니다. prepare_design으로 준비하고 시안을 빌드해 주세요.'); }
   }
