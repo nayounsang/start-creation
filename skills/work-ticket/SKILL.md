@@ -5,6 +5,8 @@ description: Build the next task (ticket) of a project made by create-project. U
 
 # Work a ticket
 
+**First, once per conversation:** follow `~/.start-creation/skills/start-creation/UPDATE.md`, which checks for a newer start-creation.
+
 Run this inside a project made by `create-project`. Tickets are `tickets/NNN-<name>.md`; the format is in `~/.start-creation/docs/PROJECT_CREATION.md` ("tickets"). The user is a non-developer: no technical questions. Choose defaults yourself, record assumptions in the ticket, and report them. Write user-facing text in the plan's language, in short plain sentences, without development terms.
 
 The cards need the `start-creation` MCP tools (`show_ticket_design`, `prepare_ticket_design`, `read_flow`). If a UI ticket needs them and they are not callable, stop and tell the user. Do not replace them with another tool.

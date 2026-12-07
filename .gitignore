@@ -1,6 +1,7 @@
 app/node_modules/
 app/dist/
 app/.generated/
+__pycache__/
 .playwright-mcp
 .local/
 /vendor/
