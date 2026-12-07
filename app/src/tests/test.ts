@@ -427,3 +427,29 @@ test('ticket designs take at most three built options and save the decision per 
     assert.equal((await tool('submit_step', { session_id: id, stage: 'ticket_design', answers: { decision: 'accept', choice: 'a' } })).isError, true, 'ticket is required');
   } finally { await client.close(); await rm(dir, { recursive: true, force: true }); await rm(design, { recursive: true, force: true }); }
 });
+
+test('a newer published main is reported only when this copy lacks it', async () => {
+  const { checkUpdate } = await import('../../dist/server/update.js');
+  const root = await mkdtemp(join(tmpdir(), 'update-test-'));
+  const git = (cwd, ...args) => {
+    const result = spawnSync('git', ['-C', cwd, '-c', 'user.name=test', '-c', 'user.email=test@localhost', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  try {
+    const origin = join(root, 'origin.git'), publisher = join(root, 'publisher'), installed = join(root, 'installed');
+    const publish = message => { git(publisher, 'commit', '--allow-empty', '-m', message); git(publisher, 'push', 'origin', 'HEAD:main'); };
+    git(root, 'init', '--bare', '-b', 'main', origin);
+    git(root, 'clone', origin, publisher);
+    publish('first');
+    git(root, 'clone', origin, installed);
+    assert.equal(await checkUpdate(installed), 'current');
+    publish('second');
+    assert.equal(await checkUpdate(installed), 'available');
+    git(installed, 'pull', '--ff-only');
+    assert.equal(await checkUpdate(installed), 'current');
+    git(installed, 'commit', '--allow-empty', '-m', 'local work');
+    assert.equal(await checkUpdate(installed), 'current', 'ahead of main is not an update');
+    git(installed, 'remote', 'set-url', 'origin', join(root, 'missing.git'));
+    assert.equal(await checkUpdate(installed), 'unknown');
+  } finally { await rm(root, { recursive: true, force: true }); }
+});

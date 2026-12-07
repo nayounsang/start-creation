@@ -5,6 +5,8 @@ description: Set up a project made by create-project for everyday use on the use
 
 # Use the service on my own device
 
+**First, once per conversation:** follow `~/.start-creation/skills/start-creation/UPDATE.md`, which checks for a newer start-creation.
+
 Run this inside a project made by `create-project`. `~/.start-creation/docs/PROJECT_CREATION.md` ("내 기기에서 쓰기") is the single source; do not invent other tools. The user is a non-developer: no technical questions. Choose defaults yourself, record assumptions in `docs/agent/install.md`, and report them. Write user-facing text in the plan's language, in short plain sentences, without development terms. Ask the user only for what you cannot do: sign up, log in, grant a permission, approve a cost, or operate a device.
 
 ## 1. Which way?

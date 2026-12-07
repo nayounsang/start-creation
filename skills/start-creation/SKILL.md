@@ -1,9 +1,11 @@
 ---
 name: start-creation
-description: Run the start-creation planning flow in Codex or Claude Code Desktop using interactive MCP cards, ending at the confirmed plan, then handing off to the create-project skill.
+description: Run the start-creation planning flow in Codex or Claude Code Desktop using interactive MCP cards, ending at the confirmed plan, then handing off to the create-project skill. Also use when the user asks to update start-creation itself.
 ---
 
 # Start creation planning
+
+**First, once per conversation:** follow `~/.start-creation/skills/start-creation/UPDATE.md`, which checks for a newer start-creation.
 
 ## Check the base tools first
 

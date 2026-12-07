@@ -1,6 +1,6 @@
 # start-creation 설치 (AI용)
 
-이 문서는 사용자의 AI(Codex 또는 Claude Code Desktop)가 읽고 설치합니다. 웹 채팅처럼 그 앱 밖에서 읽고 있다면 아무것도 설치하지 말고 `https://github.com/nayounsang/start-creation/blob/main/skills/start-creation/DESKTOP.md`를 읽고 따릅니다. 사용자가 이 문서의 링크를 주며 start-creation을 쓰고 싶다고 하면 설치를 요청한 것으로 보고, 요청이 있을 때만 진행합니다. 바꾼 내용은 마지막에 알립니다. 위에서 아래로 실행하고, 각 단계의 확인이 통과해야 다음으로 넘어갑니다. 설정 파일은 이 문서의 명령으로만 고칩니다. 파일 전체를 다시 쓰거나 다른 서버 항목을 지우지 않습니다.
+이 문서는 사용자의 AI(Codex 또는 Claude Code Desktop)가 읽고 설치합니다. 웹 채팅처럼 그 앱 밖에서 읽고 있다면 아무것도 설치하지 말고 `https://github.com/nayounsang/start-creation/blob/main/skills/start-creation/DESKTOP.md`를 읽고 따릅니다. 사용자가 이 문서의 링크를 주며 start-creation을 쓰고 싶다고 하면 설치를 요청한 것으로 보고, 요청이 있을 때만 진행합니다. 업데이트를 요청하면 "업데이트" 절(Windows는 "Windows 업데이트와 제거")만 따릅니다. 바꾼 내용은 마지막에 알립니다. 위에서 아래로 실행하고, 각 단계의 확인이 통과해야 다음으로 넘어갑니다. 설정 파일은 이 문서의 명령으로만 고칩니다. 파일 전체를 다시 쓰거나 다른 서버 항목을 지우지 않습니다.
 
 1~7단계는 macOS 기준입니다. 1단계는 프로젝트와 상관없이 처음에 필요한 기반 도구이고, `start-creation` 스킬이 시작할 때 같은 확인을 다시 합니다. Windows는 맨 아래 "Windows" 절의 같은 번호 단계를 대신 따릅니다. 사용하는 앱의 항목만 등록하고, 둘 다 쓰면 둘 다 등록합니다.
 
@@ -229,6 +229,8 @@ done
    {시작 글}
    ```
 4. 컴퓨터가 폴더 접근을 물으면 허용해 주세요.
+
+나중에 업데이트하려면 "start-creation 업데이트해 줘"라고 말해 주세요.
 ````
 
 macOS가 "데스크탑 폴더에 접근하려 합니다"라는 허용 창을 처음 한 번 띄울 수 있습니다. 허용하기 전까지 첫 세션이 약 3분 지연된 적이 있습니다. 이 창은 AI의 화면 캡처에 보이지 않을 수 있으니, 시작이 오래 걸리면 사용자에게 허용 창을 확인해 달라고 요청합니다.
@@ -242,7 +244,20 @@ git -C ~/.start-creation pull --ff-only
 cd ~/.start-creation/app && source ~/.nvm/nvm.sh && nvm install && nvm use && npm ci && npm run build
 ```
 
-서버 코드가 바뀌었으면 앱을 재시작합니다. UI UX Pro Max는 6단계를 다시 실행하면 갱신됩니다. 화면만 바뀌었다면 새 세션을 시작하면 새 카드가 표시되고, 기존 세션은 이전 카드를 유지합니다. `.nvmrc`가 바뀌어 Node 버전이 달라졌으면 3~4단계를 다시 실행합니다.
+이어서 5단계를 다시 실행해 새로 생긴 스킬도 연결합니다. `.nvmrc`가 바뀌어 Node 버전이 달라졌으면 3~4단계도 다시 실행합니다. UI UX Pro Max는 6단계를 다시 실행하면 갱신됩니다.
+
+2단계의 확인이 통과하면 아래 메시지를 한 번 보내고 턴을 끝냅니다. `{이어서 할 말}`은 업데이트 전에 사용자가 하려던 요청을 그대로 씁니다. 업데이트만 요청했으면 3번과 그 코드 블록을 뺍니다.
+
+````markdown
+업데이트했어요. 아래 순서로 다시 시작해 주세요.
+
+1. 앱을 완전히 종료한 뒤 다시 열어 주세요.
+2. 새 대화를 시작해 주세요. 작업할 폴더를 고르라고 하면 아까와 같은 폴더를 골라 주세요.
+3. 아래 글을 복사해서 입력창에 붙여 넣고 Enter를 눌러 주세요.
+   ```
+   {이어서 할 말}
+   ```
+````
 
 ## 문제 해결
 
@@ -408,4 +423,4 @@ foreach ($dir in "$HOME\.codex\skills", "$HOME\.claude\skills") {
 
 ### Windows 업데이트와 제거
 
-업데이트는 W2를 다시 실행합니다. 제거는 W4의 첫 줄로 `$CODEX`를 정한 뒤 `& $CODEX mcp remove start-creation`을 실행하고, 각 junction은 `cmd /c rmdir "<경로>"`로 지웁니다(`start-creation`, `create-project`, `work-ticket`, `add-ticket`, `deploy-service`, `install-service`, `ui-ux-pro-max`를 `$HOME\.codex\skills`와 `$HOME\.claude\skills`에서). Claude Desktop은 설정 파일의 `start-creation` 항목만 지우고 재시작합니다. 세션 데이터는 바탕화면의 `start-creation` 폴더이며, 사용자가 확인한 뒤에만 지웁니다.
+업데이트는 W2와 W5를 다시 실행하고(`.nvmrc`가 바뀌었으면 W3~W4도), 위 "업데이트" 절의 메시지를 보냅니다. 제거는 W4의 첫 줄로 `$CODEX`를 정한 뒤 `& $CODEX mcp remove start-creation`을 실행하고, 각 junction은 `cmd /c rmdir "<경로>"`로 지웁니다(`start-creation`, `create-project`, `work-ticket`, `add-ticket`, `deploy-service`, `install-service`, `ui-ux-pro-max`를 `$HOME\.codex\skills`와 `$HOME\.claude\skills`에서). Claude Desktop은 설정 파일의 `start-creation` 항목만 지우고 재시작합니다. 세션 데이터는 바탕화면의 `start-creation` 폴더이며, 사용자가 확인한 뒤에만 지웁니다.
