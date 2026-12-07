@@ -18,9 +18,12 @@ Pick the example from the form in the plan. The example is the project; the plan
 | Form | Example on GitHub |
 | --- | --- |
 | Web | `https://github.com/nayounsang/start-creation/tree/main/examples/web` |
+| Web, public pages are the core (see below) | `https://github.com/nayounsang/start-creation/tree/main/examples/web-next` |
 | Mobile app | `https://github.com/nayounsang/start-creation/tree/main/examples/mobile-app` |
 | Desktop app | `https://github.com/nayounsang/start-creation/tree/main/examples/desktop-app` |
 | Server with its own logic | `https://github.com/nayounsang/start-creation/tree/main/examples/complex-nest-server`, plus the client example of the plan's form in `apps/<form>/` (only when PROJECT_CREATION.md's Nest criteria are met) |
+
+**Choosing the web example.** Decide it yourself from the confirmed plan, as PROJECT_CREATION.md says ("SPA와 Next.js 중 고르기"). Use `web-next` only when the form is web, the purpose is `public`, there is no Nest, and a core feature is a page that a visitor who is not signed in reads after arriving from search or a shared link (a landing page, a blog, a page per product or post). Otherwise, and when unsure, use `web`. If the user names one of the two themselves, follow it. This choice is internal: do not ask about it, explain it or report it. Write the example you used in `docs/agent/product.md`.
 
 **Copy the matching example whole. Then apply only two things: the confirmed plan and the approved design.** Everything else in the example stays as it is: code, config, scripts, lint and architecture rules, tests, CI, skills and the body of `AGENTS.md`. You may touch only these:
 
@@ -48,9 +51,9 @@ If something else must change, change it only when the plan cannot work otherwis
    - Copy the session file (`.sessions/<id>.json` in the `start-creation` folder on the Desktop) byte for byte to `.start-creation/state.json`. Never rebuild it from memory. Delete the original only after the push succeeds.
    - Append the three references to `AGENTS.md`. Delete `PROJECT_CONTENTS.md` after review.
 7. Add what "MCP and plugins" says for this form and plan, at project scope, without duplicating existing servers. Connect external services only when needed; explain cost and confirm before creating anything that costs money.
-8. `nvm use`, `pnpm install`, then run the verification commands from PROJECT_CREATION.md (`pnpm verify`, or `turbo run verify` for Nest) and start the running app with the form's tool to check the main flow. A failed check is not done.
+8. `nvm use`, `pnpm install` (for `web-next`, then `pnpm exec agent-browser install`), then run the verification commands from PROJECT_CREATION.md (`pnpm verify`, or `turbo run verify` for Nest) and start the running app with the form's tool to check the main flow. A failed check is not done.
 9. `git init`, first commit with a semantic message, create the private GitHub repository, push, enable Dependabot and, where supported, Code Scanning. If GitHub sign-in was skipped in setup, ask for it now with the terminal and GitHub parts of `SETUP.md` P2. If it is still not possible, finish without pushing and say so.
-10. Tell the user where the project is, what they can do in the running program, and the first list of tasks to build (the tickets, in the order they can be built). Say in one line how you split each feature that became several tickets. Offer to start the first ticket with the `work-ticket` skill, and say that they can ask in plain words to add a feature, change something or report a problem at any time (`add-ticket`). State every assumption you made.
+10. Tell the user where the project is, what they can do in the running program, and the first list of tasks to build (the tickets, in the order they can be built). Say in one line how you split each feature that became several tickets. Offer to start the first ticket with the `work-ticket` skill, and say that they can ask in plain words to add a feature, change something or report a problem at any time (`add-ticket`). State every assumption you made, except the choice of web example.
 
 ## MASTER.md
 
@@ -75,7 +78,8 @@ By form (always, no conditions):
 
 | Form | Servers in the example's two files | Also install |
 | --- | --- | --- |
-| Web, desktop, and Nest with a client | `playwright`, `chrome-devtools` | Playwright browsers |
+| Web (`web`), desktop, and Nest with a client | `playwright`, `chrome-devtools` | Playwright browsers |
+| Web (`web-next`) | `chrome-devtools` | Playwright browsers; the browser of the project's `agent-browser` (step 8) |
 | Mobile | `maestro` (`maestro mcp`) | Maestro CLI and the Expo plugin: `claude plugin install expo@claude-plugins-official --scope project` for Claude Code and `codex plugin add expo@openai-curated` for Codex. The Expo plugin needs an Expo sign-in. |
 
 Depends on the plan (the only conditions):

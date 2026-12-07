@@ -1,0 +1,19 @@
+packages: []
+
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+
+overrides:
+  # Steiger 0.10.0 still selects chokidar 4 without provenance; v5 keeps its watcher API and has npm provenance.
+  "steiger>chokidar": 5.0.0
+
+allowBuilds:
+  # The launcher links the native binary on first run, so the install script is not needed.
+  agent-browser: false
+  lefthook: true
+  msw: false
+permissions:
+  agent-browser:
+    skills: false

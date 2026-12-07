@@ -1,0 +1,47 @@
+# 이 저장소의 앱과 예제 버전을 관리한다.
+# - npm과 루트 워크플로: Dependabot. PR은 verify-examples.yml이 검사한다.
+# - Dependabot이 보지 못하는 고정 버전(MCP, 스킬, Node, pnpm, 예제 워크플로): check-pins.yml
+# - 알려진 취약점: security.yml. pnpm 12 잠금 파일에는 Dependabot 보안 알림이 오지 않는다.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /app
+      - /examples/web
+      - /examples/web-next
+      - /examples/desktop-app
+      - /examples/complex-nest-server
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # Expo SDK에 묶인 패키지는 SDK를 올릴 때 `expo install --fix`로 함께 바꾼다.
+  - package-ecosystem: npm
+    directory: /examples/mobile-app
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: expo
+      - dependency-name: expo-*
+      - dependency-name: "@expo/*"
+      - dependency-name: jest-expo
+      - dependency-name: react
+      - dependency-name: react-dom
+      - dependency-name: react-native
+      - dependency-name: react-native-*
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

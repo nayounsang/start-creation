@@ -6,7 +6,7 @@
 
 | 생성 대상 | 기준 구성 |
 | --- | --- |
-| 웹 | React + Vite SPA |
+| 웹 | React + Vite SPA. 검색이나 공유 링크로 읽는 공개 페이지가 핵심이면 Next.js |
 | 모바일 앱 | React Native + Expo |
 | 데스크톱 앱 | Electron + React |
 | 복잡한 서버 | Turborepo + NestJS. 레퍼런스에는 클라이언트를 두지 않고, 실제 제품 생성 때 LLM이 확정 기획에 맞는 클라이언트 레퍼런스를 가져와 적용한다. |
@@ -18,9 +18,12 @@
 | 경로 | 내용 |
 | --- | --- |
 | examples/web/ | React + Vite SPA |
+| examples/web-next/ | Next.js App Router |
 | examples/mobile-app/ | React Native + Expo |
 | examples/desktop-app/ | Electron + React |
 | examples/complex-nest-server/ | Turborepo + NestJS API와 공유 패키지만 둔다. 클라이언트는 비워 두며, 실제 생성 때 LLM이 `examples/web/`, `examples/mobile-app/`, `examples/desktop-app/` 중 확정 기획에 맞는 레퍼런스를 가져와 적용한다. |
+
+이 저장소의 앱과 예제 버전은 `.github/`에서 관리한다. Dependabot이 올린 PR은 `verify-examples.yml`이 예제를 새 프로젝트처럼 꺼내 검증하고 사람이 병합한다. Dependabot이 보지 못하는 고정 버전(MCP, 스킬, Node, pnpm, 예제 워크플로)은 `check-pins.yml`이 이슈 하나에 모은다. 취약점은 `security.yml`이 찾는다.
 
 ## 공통 구성
 
@@ -89,6 +92,7 @@ depends_on: []
 - Lefthook: 커밋 전 포맷·린트·비밀값 검사
 - Betterleaks, OSV-Scanner, pnpm audit, Dependabot, 지원되는 저장소의 GitHub Code Scanning
 - GitHub Actions: SHA 고정, 최소 권한, zizmor 검사
+- pnpm 12 잠금 파일에는 Dependabot 보안 알림과 보안 업데이트가 만들어지지 않는다(버전 업데이트는 된다. [지원 범위](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)). 취약점은 프로젝트의 `security.yml`(OSV-Scanner)로 찾는다.
 - 프로젝트 CI와 에이전트가 함께 쓰는 pnpm check와 pnpm verify
 - React 프로젝트에는 React Hooks 규칙을 적용한다.
 
@@ -109,6 +113,8 @@ pnpm 설정은 최소 배포 경과 시간, 출처가 불분명한 의존성 차
 - 검토와 검증: `Ponytail`, `systematic-debugging`, `verification-before-completion`, `web-quality-audit`, `code-review-and-quality`, `differential-review`, `security-and-hardening`, `performance-optimization`, `insecure-defaults`, `supply-chain-risk-auditor`, `security-baseline`, `release-readiness`
 - 개인정보·비용 관련 기능은 해당 기능이 확정된 프로젝트에만 `privacy-and-legal`, `cost-guard`를 추가한다.
 
+Next.js 예제는 `performance-optimization` 대신 Next.js 저장소의 공식 스킬(`next-dev-loop`, `next-performance`, `next-bundle-optimizer`, `next-cache-components-optimizer`, `next-partial-prefetching-optimizer`)을 설치한 `next`와 같은 버전 태그에서 받아 넣는다. 프레임워크 지식은 `next` 패키지의 내장 문서와 `next dev`가 AGENTS.md에 쓰는 블록을 따른다. `adoption` 스킬은 기존 앱 전환용이라 넣지 않는다.
+
 기능별 스킬은 해당 기능을 구현할 때만 추가한다. 로그인, 권한 또는 별도 계정이 필요한 플러그인과 MCP는 예제에 인증 정보를 넣지 않는다. 해당 기능이 확정되고 연결 권한을 받은 뒤 사용한다.
 
 | 기능 | 스킬 |
@@ -125,7 +131,8 @@ Claude의 security-guidance는 Claude Code 프로젝트에서만 추가한다. E
 
 | 도구 | 적용 |
 | --- | --- |
-| Playwright MCP | 웹·데스크톱 화면을 에이전트가 직접 확인할 때 |
+| Playwright MCP | 웹(SPA)·데스크톱 화면을 에이전트가 직접 확인할 때 |
+| `next-dev-loop`와 agent-browser | Next.js 화면과 개발 서버 상태를 에이전트가 직접 확인할 때. agent-browser는 프로젝트의 개발 의존성이다. |
 | Chrome DevTools MCP | 웹·데스크톱의 성능, 네트워크, 콘솔 조사 |
 | Playwright Test와 axe | 저장소에 남기는 웹·데스크톱 흐름 및 접근성 검사 |
 | Maestro | 모바일 시뮬레이터·기기에서 주요 흐름을 자동화하고 직접 실행 확인 |
@@ -171,7 +178,7 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 
 | 형태 | 항목 |
 | --- | --- |
-| 웹·데스크톱 (클라이언트가 있는 Nest 포함) | Playwright 브라우저. Playwright MCP와 Chrome DevTools MCP는 예제의 `.mcp.json`(Claude)과 `.codex/config.toml`(Codex)에 서버 이름 `playwright`, `chrome-devtools`로 들어 있다. 같은 서버는 중복 등록하지 않는다. 데스크톱 실행 확인은 Playwright Electron을 쓴다. |
+| 웹·데스크톱 (클라이언트가 있는 Nest 포함) | Playwright 브라우저. Playwright MCP와 Chrome DevTools MCP는 예제의 `.mcp.json`(Claude)과 `.codex/config.toml`(Codex)에 서버 이름 `playwright`, `chrome-devtools`로 들어 있다. 같은 서버는 중복 등록하지 않는다. 데스크톱 실행 확인은 Playwright Electron을 쓴다. Next.js 웹은 Playwright MCP 없이 `chrome-devtools`만 넣고, `pnpm install` 뒤 `pnpm exec agent-browser install`로 확인용 브라우저를 받는다. |
 | 모바일 | Expo 가입과 `eas login`, Expo 공식 플러그인(Claude Code `claude plugin install expo@claude-plugins-official --scope project`, Codex `codex plugin add expo@openai-curated`), Android Studio·에뮬레이터·JDK, Maestro CLI. Maestro MCP(`maestro mcp`)는 예제의 `.mcp.json`과 `.codex/config.toml`에 `maestro`로 들어 있다. macOS는 Xcode와 iOS 시뮬레이터도 설치한다. Windows에서는 iOS 확인을 생략하고 그 사실을 알린다. |
 | Nest | 클라이언트를 함께 만들면 해당 클라이언트 항목을 모두 적용한다. 테스트에 쓰는 HTTP 클라이언트는 `pnpm`으로 받는다. |
 
@@ -190,10 +197,10 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 
 ### 기획과 공통 설정을 적용하는 순서
 
-예제 원본은 GitHub의 `https://github.com/nayounsang/start-creation/tree/main/examples/{web|mobile-app|desktop-app|complex-nest-server}`다.
+예제 원본은 GitHub의 `https://github.com/nayounsang/start-creation/tree/main/examples/{web|web-next|mobile-app|desktop-app|complex-nest-server}`다.
 
 1. 확정 기획에서 페르소나, 사용자 답변, 핵심 기능, 자유 설명과 첨부 파일(`answers.features.file_path`), 형태와 승인된 `design_path`를 읽는다. 다시 확인이 필요한 단계가 남아 있으면 기획으로 돌아간다.
-2. 기획에 맞는 기준 예제를 고른다. 서버 필요 여부와 복잡도도 기능과 자유 설명의 조건(가입 없이 쓰기 등)에서 판단하고, 판단 내용은 가정으로 기록해 알린다.
+2. 기획에 맞는 기준 예제를 고른다. 서버 필요 여부와 복잡도도 기능과 자유 설명의 조건(가입 없이 쓰기 등)에서 판단하고, 판단 내용은 가정으로 기록해 알린다. 웹 예제 두 가지 중 무엇을 쓸지는 아래 "SPA와 Next.js 중 고르기"를 따르고 알리지 않는다.
 3. 위 "시작 환경 준비"를 한 번에 처리한다.
 4. 운영체제의 실제 바탕화면(macOS `~/Desktop`, Windows는 OneDrive로 옮겨진 경우를 포함해 `[Environment]::GetFolderPath('Desktop')`) 아래에 새 프로젝트 폴더를 만든다. 기존 폴더는 덮어쓰지 않고 다른 이름을 정해 알린다. GitHub 저장소는 기본 비공개로 만든다.
 5. GitHub에서 해당 예제를 받아 통째로 프로젝트 시작점으로 쓴다. 받기는 `gh`(sparse checkout) 또는 웹 fetch(저장소 아카이브에서 해당 경로만 추출)만 쓰고, 이 컴퓨터의 로컬 사본이나 캐시는 쓰지 않는다. 실패하면 원인(네트워크 권한, `gh` 미설치·미로그인, 차단된 주소)을 찾아 사용자 화면 기준으로 해결 방법을 안내하고 다시 받는다. 이후에는 확정 기획과 승인된 디자인 시스템만 적용하고 예제의 코드·설정·스크립트·규칙·테스트·CI·스킬과 `AGENTS.md` 본문은 그대로 둔다. `AGENTS.md`에는 `product.md`·`MASTER.md`·`tickets/` 참조만 덧붙인다. Nest는 서버 예제를 받고, 확정 형태의 클라이언트 예제를 `apps/{형태}/`에 넣는다. 클라이언트의 스킬·`skills-lock.json`·Lefthook·CI·`.github` 설정은 루트 하나로 합친다.
@@ -216,9 +223,19 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 
 ## 웹
 
-### 만드는 방법과 기본 구성
+### SPA와 Next.js 중 고르기
 
-shadcn의 Vite 템플릿으로 React SPA를 만든다. 기본값은 Next.js가 아니라 Vite + React + React Router다. React Router의 Declarative mode로 경로를 구성하고, 서버 데이터 상태는 TanStack Query가 맡는다. 웹과 Electron 렌더러가 화면 구성을 공유하고, 초기 제품의 서버 기능은 Supabase에 둔다. 공통 설정을 적용한 뒤 라우트, UI 컴포넌트, 환경 변수, 테스트 파일을 제품 기능에 맞게 만든다. 공개 사용자 콘텐츠를 개별 주소로 검색 노출해야 하는 웹 전용 서비스만 Next.js 서버 렌더링 예외를 검토한다. React Router의 [mode 안내](https://reactrouter.com/start/modes)를 따른다.
+AI가 확정 기획으로 정한다. 사용자에게 묻거나 설명하거나 보고하지 않고, 쓴 예제만 `docs/agent/product.md`에 적는다. 다음을 모두 만족하면 Next.js(`examples/web-next/`)다.
+
+- 형태가 웹이고 공개 서비스다.
+- Nest를 쓰지 않는다.
+- 로그인하지 않은 방문자가 검색이나 공유 링크로 들어와 읽는 화면이 핵심 기능이다(랜딩 페이지, 블로그, 상품·글마다 주소가 있는 페이지).
+
+그 밖의 경우와 애매한 경우는 React SPA(`examples/web/`)다. 사용자가 둘 중 하나를 직접 지정하면 따른다.
+
+### SPA 구성
+
+shadcn의 Vite 템플릿으로 React SPA를 만든다. React Router의 Declarative mode로 경로를 구성하고, 서버 데이터 상태는 TanStack Query가 맡는다. 웹과 Electron 렌더러가 화면 구성을 공유하고, 초기 제품의 서버 기능은 Supabase에 둔다. 공통 설정을 적용한 뒤 라우트, UI 컴포넌트, 환경 변수, 테스트 파일을 제품 기능에 맞게 만든다. React Router의 [mode 안내](https://reactrouter.com/start/modes)를 따른다.
 
 | 역할 | 설치 구성 |
 | --- | --- |
@@ -234,13 +251,30 @@ shadcn의 Vite 템플릿으로 React SPA를 만든다. 기본값은 Next.js가 �
 
 정확한 버전은 공식 템플릿과 프레임워크·린트 도구의 호환성을 확인한 뒤 고정한다.
 
+### Next.js 구성
+
+`create-next-app`의 기본 구성(App Router, Cache Components, Partial Prefetching, Turbopack)을 따른다. SPA와 다른 것만 적는다.
+
+| 역할 | 구성 |
+| --- | --- |
+| 앱·라우팅 | App Router. 루트 `app/`에는 라우트 파일만 두고 `src/pages`의 화면을 다시 내보낸다. 빈 루트 `pages/`는 Next.js가 `src/pages`를 라우팅 폴더로 읽지 않게 한다. |
+| 서버 데이터 | 서버 컴포넌트와 `fetch`. TanStack Query와 Axios는 넣지 않는다. 브라우저 요청은 사용자의 조작 뒤에 바뀌는 내용에만 쓴다. |
+| 환경 변수 | @t3-oss/env-nextjs, NEXT_PUBLIC_ 공개 접두사 |
+| 글꼴 | `next/font/local`로 Pretendard Variable |
+| 흐름 검사 | 빌드한 결과물에 Playwright Test([공식 안내](https://nextjs.org/docs/app/guides/testing/playwright)의 권장) |
+| 검색·공유 | `metadata`, `app/sitemap.ts`, `app/robots.ts`, 고정 이미지 `app/opengraph-image.png`. `ImageResponse`는 woff2 글꼴을 읽지 못해 쓰지 않는다. |
+
+서버 규칙은 SPA와 같다. 비밀 키는 Supabase Edge Functions에만 둔다. Next.js 서버(서버 컴포넌트, Server Action)는 공개 키와 RLS 범위에서만 Supabase를 부르고, 호스팅 환경 변수에는 `NEXT_PUBLIC_` 값만 넣는다.
+
+보안 헤더는 `next.config.ts`에 둔다. nonce 방식 CSP는 모든 페이지를 요청마다 그리게 하므로 쓰지 않고 인라인 스크립트를 허용한다. 구조화 데이터(JSON-LD)는 `<`를 이스케이프한 JSON을 넣을 때만 `dangerouslySetInnerHTML` 금지의 예외다.
+
 ### 웹 전용 스킬과 검사
 
 - shadcn 공식 스킬로 컴포넌트와 테마를 적용한다.
 - react-best-practices, web-design-guidelines를 웹 화면 작업과 검토에 사용한다.
 - web-quality-audit 및 접근성·성능·Core Web Vitals·SEO·모범 사례 스킬을 적용한다.
 - Vitest, Testing Library, Playwright Test, axe, MSW로 단위·흐름·접근성·API 시나리오를 확인한다.
-- 공개 페이지가 있는 서비스는 정적 HTML, 메타 태그, 사이트맵, robots, JSON-LD와 Lighthouse 기준을 확인한다. 정적 사전 렌더링이 필요하면 Vite SPA와 호환되는 방법을 별도로 검증하고, 사용자별 동적 페이지의 SEO가 요구될 때만 Next.js 예외를 적용한다.
+- 공개 페이지가 있는 서비스는 정적 HTML, 메타 태그, 사이트맵, robots, JSON-LD와 Lighthouse 기준을 확인한다.
 - 공개 서비스의 웹 페이지에는 seo-audit, schema, ai-seo, site-architecture, copywriting 스킬을 추가한다. 공개 페이지를 검색에 노출하지 않으면 SEO 도구는 넣지 않는다.
 
 ### 웹 보안과 디자인
@@ -249,7 +283,7 @@ shadcn의 Vite 템플릿으로 React SPA를 만든다. 기본값은 Next.js가 �
 
 기획의 MASTER.md를 shadcn의 :root·.dark CSS 변수와 Tailwind 4 @theme inline에 연결한다. 테마 외 색상·간격을 임의로 추가하지 않는다. 디자인 시스템 화면은 axe와 넓은 화면·좁은 화면 스크린샷으로 확인한다. 공개 서비스의 공개 페이지를 검색에 노출해야 할 때만 SEO 구성을 추가한다.
 
-웹 화면과 동작은 승인 기획에서 정한 사용자 흐름으로 구현한다. 실행 확인에는 Playwright MCP를, 화면 오류와 요청 확인에는 Chrome DevTools MCP를 사용한다.
+웹 화면과 동작은 승인 기획에서 정한 사용자 흐름으로 구현한다. SPA의 실행 확인에는 Playwright MCP를, 화면 오류와 요청 확인에는 Chrome DevTools MCP를 사용한다. Next.js는 `next-dev-loop`로 실행·오류·요청을 확인하고 Chrome DevTools MCP는 Lighthouse 확인에 쓴다.
 
 ## 앱: 모바일·데스크톱
 
@@ -382,10 +416,12 @@ Nest 레퍼런스를 고정하기 전에 다음을 검증한다.
 | 대상 | 배포 | 자동 배포(`main`에 합칠 때) |
 | --- | --- | --- |
 | Supabase | 원격 프로젝트 하나(운영). 비용을 알리고 확인받은 뒤 무료 플랜으로 만든다. CLI로 마이그레이션·함수·비밀값을 올린다. | Supabase GitHub 연동. 데이터를 지우거나 바꾸는 마이그레이션은 `scripts/check-migrations.mjs`가 막고, 사용자가 영향을 확인한 파일만 통과한다. |
-| 웹 | Vercel CLI로 운영 배포. `vercel.json`에 보안 헤더와 SPA 경로 설정을 둔다. 주소는 `*.vercel.app`만 쓴다. | `vercel git connect`. 미리보기 배포는 끈다. |
+| 웹 | Vercel CLI로 운영 배포. SPA는 `vercel.json`에 보안 헤더와 경로 설정을 두고, Next.js는 `next.config.ts`의 헤더를 쓴다. 주소는 `*.vercel.app`만 쓴다. | `vercel git connect`. 미리보기 배포는 끈다. |
 | 모바일 | EAS Build 후 TestFlight 내부 테스트와 Google Play 내부 테스트까지. 스토어 심사 제출은 사용자 확인 뒤에만 한다. | EAS Workflows. 네이티브가 같으면 EAS Update, 바뀌면 빌드 후 내부 테스트에 제출한다. |
 | 데스크톱 | 비용을 알리고 확인받은 뒤 서명한다. 맥은 애플 개발자 계정으로 서명·공증, 윈도우는 사업자면 Azure Artifact Signing, 개인이면 클라우드 서명을 지원하는 OV 인증서. 설치 파일은 공개 저장소 `<이름>-releases`의 GitHub Releases에 올린다. 앱 안 자동 업데이트는 넣지 않고 사용자에게 안내하지 않는다(운영자가 정한다). | `package.json` 버전이 바뀐 `main` 병합 때 GitHub Actions가 맥·윈도우에서 빌드·서명·게시한다. |
 | Nest를 쓰는 프로젝트(클라이언트 포함) | 배포하지 않는다. "서비스를 인터넷에 올리는 기능은 지원 예정이에요. nayounsang722@gmail.com으로 요청해주세요."라고 안내한다. | 없음 |
+
+Vercel 무료 플랜은 [약관](https://vercel.com/legal/terms)상 개인·비상업용이다. 웹을 배포할 때 한 번 안내하고 진행은 막지 않는다.
 
 개발은 로컬 Supabase(`supabase start`)를 쓰고 개발용 원격 DB나 미리보기 DB는 만들지 않는다. 서명 없는 데스크톱 설치 파일은 운영체제 경고 때문에 비개발자가 설치하기 어려워 배포하지 않는다. Nest는 API 호스팅(AWS 등)이 정해지지 않았고 웹만 올리면 API에 의존하는 기능이 동작하지 않아 웹도 보류한다. 개인 도메인 연결은 추후 지원한다.
 

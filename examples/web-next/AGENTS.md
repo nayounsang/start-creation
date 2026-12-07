@@ -1,0 +1,47 @@
+# 작업 흐름
+
+기획에서 확정한 사용자와 페르소나, 기능, `design_path`를 기준으로 작업한다. 예제 코드에서 제품 요구를 추측하지 않는다.
+
+사용자에게 보이는 문장과 화면 설명은 기획의 입력 언어를 따른다. ASD-STE100 방식처럼 짧고 분명하게 쓴다. 기술, 전문 IT 용어 대신 서비스 사용자가 하는 행동, 화면에 보이는 선택과 결과를 설명한다. 기술, 전문 IT 용어가 불가피하게 필요하면 사용자에게 쉬운 말로 풀어 쓴다.
+
+기술 검증과 준비 작업은 AI가 직접 실행한다. 사용자에게 명령, 스크립트, 로그, 코드, 테스트, PR을 확인하거나 실행해 달라고 하지 않는다. 지침에서 정한 도구가 없으면 AI가 그 도구를 설치·연결해 실행한다. 다른 도구나 방법으로 바꾸지 않는다. 사용자는 실행 중인 프로그램의 화면과 흐름을 확인한다.
+
+0. **초기화** - 작업 시작시 local main은 origin main과 동일한 상태로 맞춘 뒤 브랜치를 만든다.
+1. **문제 이해** — 현재 요청, 관련 작업 티켓, 확정 기획을 읽는다. `product-context`와 `Superpowers`를 사용할 수 있으면 요구와 완료 조건을 정리한다. 결과를 사용자 행동과 눈에 보이는 변화로 표현한다.
+2. **설계** — 승인된 `design_path`와 페르소나를 따른다. 화면은 `ui-ux-pro-max`, `frontend-design`, shadcn 스킬을 사용하고, React 구성은 `composition-patterns`를 참고한다. FSD 위치를 정한 뒤 `pnpm architecture`를 실행한다. 루트 `app/`에는 라우트 파일만 두고 화면은 `src/pages`에서 다시 내보낸다. 루트 `pages/`는 비워 둔다. SOLID 5원칙(단일 책임, 개방-폐쇄, 리스코프 치환, 인터페이스 분리, 의존 역전)에 기반한 코드 설계를 한다.
+3. **구현** — `Ponytail`과 `Superpowers`를 사용해 필요한 만큼만 구현한다. 기존 코드와 설치된 의존성을 먼저 읽는다. Next.js 코드는 `node_modules/next/dist/docs/`의 해당 안내를 읽고 작성한다.
+   - 서버 컴포넌트를 기본으로 하고 `"use client"`는 누르기·입력처럼 브라우저가 필요한 부분에만 둔다.
+   - 검색과 공유로 읽는 내용은 서버에서 읽어 화면에 담는다. 브라우저 요청은 사용자의 조작 뒤에 바뀌는 내용에만 쓴다.
+   - 비밀 키는 Next.js 서버와 호스팅 환경 변수에 두지 않는다. 비밀 키가 필요한 일은 Supabase Edge Functions에 둔다. Next.js 서버는 공개 키와 RLS 범위에서만 Supabase를 부른다.
+   - 공개 페이지마다 제목과 설명(`metadata`)을 넣고 `app/sitemap.ts`에 주소를 추가한다.
+     인증·개인정보·비밀값을 다룰 때는 `security-baseline`과 `insecure-defaults`를 사용한다. 커밋은 시맨틱 커밋을 사용한다.
+4. **리뷰** — 변경 내용을 직접 읽고 코드 품질은 `code-review-and-quality`, 보안 영향은 `differential-review`와 `security-and-hardening`으로 검토한다. 성능에 영향을 주는 변경은 `next-performance`와 `next-bundle-optimizer`, 의존성 변경은 `supply-chain-risk-auditor`, 보안 경계 변경은 `insecure-defaults`를 사용한다.
+5. **검증**
+   - 먼저 `pnpm verify`를 실행한다. 이 명령은 타입 검사, 정적 검사, 테스트와 빌드를 실행한다.
+   - 화면, 경로, 폼 또는 반응형 동작을 바꾼 경우 검사가 통과한 뒤와 사용자 리뷰 전에 `pnpm dev`로 개발 서버를 시작하고 `next-dev-loop`로 확인한다. `agent-browser`는 프로젝트에 설치돼 있으니 `pnpm exec agent-browser`로 실행한다(처음 한 번, 그리고 브라우저가 오래됐다는 경고가 나올 때 `pnpm exec agent-browser install`). 승인된 사용자 흐름을 데스크톱(1280×800)과 휴대폰(390×844) 화면에서 실행하고 콘솔 오류와 요청 실패를 확인한다.
+   - `pnpm e2e`는 빌드한 결과물을 Playwright Test로 확인한다. 바뀐 흐름에 테스트가 없으면 승인된 티켓으로 테스트를 추가한다. 시작 확인 테스트만 통과한 결과는 흐름 검증으로 보지 않는다. 접근성은 `@axe-core/playwright`로 확인한다.
+   - 공개 페이지를 바꾸면 Chrome DevTools MCP의 Lighthouse 검사로 검색·접근성 점수를 확인한다. 첫 화면이나 화면 이동이 느리면 `next-cache-components-optimizer`, `next-partial-prefetching-optimizer`를 사용한다. 확인이 끝나면 개발 서버를 종료한다.
+   - 필요한 MCP가 없으면 AI가 연결한 뒤 사용한다. Supabase MCP와 ego lite는 해당 연결이 있고 작업에 필요할 때만 사용한다.
+6. **제출** — `git diff --check`와 `git status --short`를 실행한다. 출시 작업이면 `release-readiness`를 사용한다. PR과 CI는 AI가 확인하고 처리한다. 사용자에게는 실행 중인 프로그램에서 확인할 화면과 행동을 안내한다. CI가 성공하면 병합하고 실패하면 원인을 수정해 PR을 갱신한다.
+
+스킬과 MCP는 프로젝트에 실제 포함되거나 연결된 항목만 사용한다. 필요한 도구가 없으면 지침에 지정된 도구를 AI가 설치·연결해 실행한다. 다른 도구나 방법으로 대체하지 않는다. 스크립트는 읽고 끝내지 말고 AI가 직접 실행해 결과를 확인한다. 사용자 동작이 꼭 필요한 경우는 로그인, 권한 허용, 계정·대상 선택, 비용 승인, 실제 기기 조작처럼 AI가 대신할 수 없는 일로 제한한다. 이때 현재 화면에서 보이는 앱·페이지·메뉴·버튼 이름을 확인하고, 사용자가 할 조작을 한 번에 하나씩 정확한 순서로 안내한다. 사용자가 조작을 마치면 결과를 다시 확인하고 남은 일을 이어서 처리한다.
+
+dependabot이 만든 PR도 AI가 수시로 확인하고, 적용·검증한 뒤 병합한다. 작업을 시작할 때 `Security` 검사의 최근 결과도 확인하고, 실패했으면 해당 의존성을 올려 먼저 고친다.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

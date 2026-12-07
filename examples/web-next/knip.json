@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": ["steiger.config.js"],
+  "project": ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx,css}", "*.config.{js,ts}"],
+  "ignoreDependencies": [
+    "@hookform/resolvers",
+    "@testing-library/jest-dom",
+    "@testing-library/react",
+    "@testing-library/user-event",
+    "agent-browser",
+    "msw",
+    "react-hook-form"
+  ]
+}
