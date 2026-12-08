@@ -2,7 +2,9 @@
 
 Run this after the plan is confirmed and before any folder is created. Finish it before `create-project` continues. Installs cannot be skipped. A sign-in never stops the project: one that is skipped or does not work is asked for again when a step needs it.
 
-Setup is three conversation turns: P1, P2, P3. Each P is one turn and one message. Send the message once, as written, with its headings and lists. Never split a P into several messages, and never ask the user to confirm a step in between (no "열었어요" replies). The user replies once after P1 and once after P2. After P3 reports success, project creation starts at once in the same turn, with no reply needed.
+Setup is at most three conversation turns: P1, P2, P3. Each P is one turn with one message; P1 also has a short install note before its installs. Send each as written, with its headings and lists. Never split a message, and never ask the user to confirm a step in between (no "열었어요" replies). The user replies once after P1 and once after P2. A P that asks nothing of the user does not wait for a reply: go on in the same turn. After P3 reports success, project creation starts at once in the same turn, with no reply needed.
+
+**A message that asks for a reply is the last message of its turn, and it is complete.** Never shorten it to a summary such as "가입을 마치면 알려 주세요", and never point to something you said earlier: the app may fold earlier messages away, so the user may see only the last one. This also holds when the user wrote while you worked, or stopped the turn and told you to go on. Answer them in a line above, then send the whole message.
 
 ## Rules
 
@@ -17,6 +19,8 @@ Setup is three conversation turns: P1, P2, P3. Each P is one turn and one messag
 ## Build the list first
 
 Read the plan and PROJECT_CREATION.md's "시작 환경 준비" tables. GitHub is always on the list. Supabase only if the plan needs a server. Expo only for mobile. Vercel only for a public service whose form is web and that does not use Nest (the services `deploy-service` can put online). Do not copy the tables here. A service that is not on the list gets no line in P1, no section in P2 and no line in P3. Git, Node, pnpm, Python 3, `gh`, Betterleaks and OSV-Scanner are already installed at the start (`INSTALL.md` section 1). Check them with `--version` and install only what is missing. The other installs of the plan (the Supabase CLI and Docker for a server, the Expo tools for mobile, the Vercel CLI when Vercel is on the list, the Playwright browsers for web and desktop) belong to P1, except those below.
+
+Before P1, check the sign-in of each service on the list whose program is already installed, as "Checking a sign-in yourself" says. A connected service needs nothing from the user: no sign-up line in P1 and no section in P2, only its line in P3. Check the others again before P2, because a program installed in P1 may find an earlier sign-in.
 
 ## Installs that need the computer password
 
@@ -40,7 +44,7 @@ Find your client (Codex in the ChatGPT app, or Claude Code) and the operating sy
 
 ## Check the user's terminal before P2
 
-The user's terminal does not load what your shell loads. On a Mac, before you send P2, run every program of P2's sign-in lines in a clean login shell, as a new terminal would (keep only the services on the list):
+The user's terminal does not load what your shell loads. On a Mac, before you send P2, run every program of P2's sign-in lines in a clean login shell, as a new terminal would (keep only the programs of the sections you will send):
 
 ```sh
 env -i HOME="$HOME" TERM=xterm /bin/zsh -lic 'gh --version; supabase --version; eas --version; vercel --version' </dev/null
@@ -50,11 +54,11 @@ env -i HOME="$HOME" TERM=xterm /bin/zsh -lic 'gh --version; supabase --version; 
 
 ## Checking a sign-in yourself
 
-You cannot see the user's terminal. After the user's reply to P2, check every service on the list with your own shell. These rules hold for every later sign-in check too.
+You cannot see the user's terminal. Check with your own shell: before P1, before P2, and after the user's reply to P2. These rules hold for every later sign-in check too.
 
 **In Codex, ask to run each check with network access (outside the sandbox) before the first try.** The sandbox without network access reaches neither the network nor the macOS Keychain, so a successful sign-in looks missing there. An answer from inside it is not a result: do not act on it or tell the user about it. If the user does not allow the check, treat the service as not connected.
 
-- GitHub: `gh auth status`. It also names the account.
+- GitHub: `gh auth status`. It also names the account. It is connected only when the active account's `Token scopes` include `repo` and `workflow`. Without them, ask for the sign-in again with the P2 line, which adds them.
 - Supabase: `supabase projects list`. A table with only its headings means signed in with no project yet.
 - Expo: `eas whoami`.
 - Vercel: `vercel whoami`. The terminal text in P2 was checked with Vercel CLI 50.1.3 on 2026-12-05 (a device sign-in: it prints a `Visit https://vercel.com/oauth/device?user_code=…` line and "Press [ENTER] to open the browser"; the code is already in the address). The browser page was not checked; name its button from the screen.
@@ -63,16 +67,25 @@ You cannot see the user's terminal. After the user's reply to P2, check every se
 
 ## P1. Install and sign up (turn 1)
 
-Send this message first. Then install everything on the list yourself, except the installs that need the computer password, in the same turn, and end the turn only when every install is done. If an install needs the user (a permission prompt), the message already tells them what to do. Keep the Supabase, Expo and Vercel lines only for services on the list.
+Send the install note before the first install. Then install everything on the list yourself, except the installs that need the computer password, in the same turn. When every install is done, end the turn with the sign-up message. Keep a sign-up line only for a service that is on the list and not connected. Drop step 4 when Supabase has no sign-up line. The label is the one on Supabase's new organization screen, where Free is preselected (checked in the dashboard source on 2026-12-08).
+
+- Nothing to install: skip the note. Installed programs are not a reason to skip the sign-up message.
+- No service to sign up for: skip the sign-up message and go on to P2 in the same turn.
+
+The install note:
 
 ````markdown
-프로젝트를 만들기 전에 준비할 게 있어요. 필요한 프로그램은 제가 설치할게요. 설치하는 동안 아래 서비스에 가입해 주세요.
+프로젝트를 만들기 전에 준비할 게 있어요. 필요한 프로그램은 제가 설치할게요.
 
 ## 설치
 1. 프로그램을 설치할게요. 몇 분 걸려요.
 2. 컴퓨터가 허용을 물으면 '{허용 버튼 이름}' 버튼을 눌러 주세요.
 3. 컴퓨터 암호를 묻는 창이 뜨면 그 창에 직접 입력해 주세요. 저는 암호를 볼 수 없어요.
+````
 
+The sign-up message:
+
+````markdown
 ## 가입
 1. 아래 서비스에 가입해 주세요. 이미 계정이 있는 서비스는 건너뛰어도 돼요.
    - [GitHub](https://github.com/signup): 만든 앱의 파일을 안전하게 보관하고, 바뀐 내용을 기록해요.
@@ -81,13 +94,14 @@ Send this message first. Then install everything on the list yourself, except th
    - [Vercel](https://vercel.com/signup): 완성한 웹사이트를 누구나 링크로 열 수 있게 올려 줘요. GitHub 계정으로 가입하면 편해요.
 2. 이메일 주소와 비밀번호를 정해 가입해 주세요.
 3. 메일함에 온 확인 메일에서 확인 버튼이나 링크를 눌러 주세요.
+4. Supabase에서 요금제(Plan)를 물으면 'Free - $0/month'를 골라 주세요.
 
 가입을 마치면 "다 했어요"라고 알려 주세요. 다음은 로그인이에요. 로그인은 프로젝트를 만들고 작업하는 동안 필요한 설정이에요. 지금 하지 않아도 나중에 필요할 때 다시 요청드릴 수 있어요.
 ````
 
 ## P2. Password installs and sign-in (turn 2)
 
-Send this one message. Give each password install and each service on the list its own `##` section, in this order: Docker, other password installs, GitHub, Supabase, Expo, Vercel. Drop the Docker section when the plan needs no server, Docker already runs, or the computer runs Windows. The user does the sections one after another in the same terminal and replies once at the end.
+Send this one message. Give each password install and each service that is not connected its own `##` section, in this order: Docker, other password installs, GitHub, Supabase, Expo, Vercel. Drop the Docker section when the plan needs no server, Docker already runs, or the computer runs Windows. The user does the sections one after another in the same terminal and replies once at the end. With no password install and no service to sign in to, skip P2 and go on to P3 in the same turn. With password installs only, drop "로그인이 안 되는 서비스가 있어도 괜찮아요."
 
 ````markdown
 이제 직접 해 주셔야 할 일이 남았어요. 여기에는 '터미널'이 필요해요. 터미널은 글자만 나오는 창이에요. 위에서부터 차례로 해 주세요. 하나가 끝나면 같은 터미널에서 다음으로 넘어가 주세요.
@@ -145,7 +159,7 @@ Docker는 앱의 저장 기능을 내 컴퓨터에서 시험할 때 써요.
 
 ## P3. Result (turn 3)
 
-First check what the user installed in P2 (Docker: `docker info`). A required install that does not work is handled at the end of this section. Then check every service on the list as described above. A sign-in that does not work is not a reason to wait: fix only what needs nothing from the user, then send this message.
+First check what the user installed in P2 (Docker: `docker info`). A required install that does not work is handled at the end of this section. Then check every service on the list as described above. A sign-in that does not work is not a reason to wait: fix only what needs nothing from the user, then send this message. It names every service on the list, also those connected from the start. Drop "터미널은 닫아도 돼요." when you skipped P2.
 
 ````markdown
 준비가 끝났어요. 터미널은 닫아도 돼요.

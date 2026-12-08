@@ -46,6 +46,8 @@ Run every sign-in check below (`supabase`, `vercel`, `eas`) as `create-project`'
 5. If the project has social login, register the production apps and finish each provider's public step with `AUTH.md` of `work-ticket` (section "Production"), after the production address is known. Login does not work for the public before this is done.
 6. Run `supabase db advisors` against the remote project and fix every security finding.
 
+The cost message of item 2 also says: "일주일 동안 안 쓰면 멈출 수 있어요. 원하지 않으면 Supabase 요금제를 {가격} {플랜 이름} 플랜으로 업그레이드가 필요해요." Fill in the cheapest plan whose projects do not pause, from Supabase's current pricing page, and check the pause rule there.
+
 Development keeps using the local Supabase (`supabase start`). There is one remote project, the production one. No preview databases.
 
 ## 4. Web on Vercel
