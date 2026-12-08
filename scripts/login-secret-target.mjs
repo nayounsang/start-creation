@@ -1,6 +1,6 @@
 // Where a sign-in secret goes: an env file on this computer, or a Supabase project. The secret is never printed.
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -30,6 +30,8 @@ async function writeEnvFile(provider, clientId, clientSecret, file) {
       ? env.replace(new RegExp(`^${name}=.*$`, 'gm'), () => line)
       : `${env}${env && !env.endsWith('\n') ? '\n' : ''}${line}\n`;
   }
+  // The mode of writeFile only applies to a new file, so an existing one is closed to others before the secret goes in.
+  await chmod(file, 0o600).catch(error => (error.code === 'ENOENT' ? null : fail(`Cannot protect ${file} (${error.code}).`)));
   await writeFile(file, env, { mode: 0o600 }).catch(error => fail(`Cannot write ${file} (${error.code}).`));
   console.log(`Saved ${entries.map(([name]) => name).join(' and ')} to ${file}.`);
 }

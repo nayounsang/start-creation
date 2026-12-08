@@ -65,16 +65,19 @@ export async function authPage(params: URLSearchParams, nav: string) {
   const doneLine = kakao === 'refused' && chosen.includes('kakao')
     ? `예시) 이제 ${names.join(', ')}로 로그인할 수 있어요. 카카오가 이메일 제공을 승인하지 않아서, 카카오로 가입하면 처음 한 번 이메일을 직접 입력받아요.`
     : `예시) 이제 ${ready.join(', ')}로 로그인할 수 있어요.${chosen.includes('kakao') && kakao === 'pending' ? ' 카카오는 승인이 끝나면 바로 켤게요. 그동안 다른 로그인부터 쓸 수 있어요.' : ''}`;
+  const transfers = [
+    ...(chosen.some(id => id !== 'kakao') ? [work('비밀 값 파일을 내려받아 supabase/.env에 넣기 (값은 보지 않음)')] : []),
+    ...(chosen.includes('kakao') ? [work('복사한 카카오 값을 supabase/.env에 넣고 클립보드 비우기 (값은 보지 않음)')] : []),
+  ];
   const chat = [
     ...(off ? [turn(0, [work('앱 안 브라우저 도구 확인 → 쓸 수 없음'), m0.html]), user('다 했어요')] : []),
     turn(1, [work('앱 안 브라우저 도구 확인 → 쓸 수 있음'), work('supabase/config.toml에 고른 로그인 설정 추가, 빈 supabase/.env 만들기 (AI가 직접 실행)'), work(`앱 안의 브라우저에 ${names.join(', ')} 콘솔 열기 (AI가 직접 실행)`), m1.html]),
     user('다 했어요'),
     turn(2, [work(`브라우저에서 ${names.join(', ')} 앱 등록, 콜백 주소 입력 (AI가 직접 실행)`), ...(chosen.includes('kakao') ? [work('카카오 개인 개발자 비즈 앱 전환 신청 (AI가 직접 실행)')] : []), ...(chosen.includes('kakao') ? [work('카카오 REST API 키 창에 주소를 저장한 뒤, 화면을 보지 않고 창 다시 열기 (AI가 직접 실행)')] : []), work('비밀 값이 나오기 직전 화면에서 멈춤'), m2.html]),
     user('다 했어요'),
-    ...(failed ? [turn(3, [work(`supabase/.env를 ${mac ? '텍스트 편집기로' : '메모장으로'} 열기 (AI가 직접 실행)`), m3.html]), user('다 했어요')] : []),
+    ...(failed ? [turn(3, [...transfers, work('값을 받지 못함'), work(`supabase/.env를 ${mac ? '텍스트 편집기로' : '메모장으로'} 열기 (AI가 직접 실행)`), m3.html]), user('다 했어요')] : []),
     turn(failed ? 4 : 3, [
-      ...(chosen.some(id => id !== 'kakao') ? [work('비밀 값 파일을 내려받아 supabase/.env에 넣기 (값은 보지 않음)')] : []),
-      ...(chosen.includes('kakao') ? [work('복사한 카카오 값을 supabase/.env에 넣고 클립보드 비우기 (값은 보지 않음)')] : []),
+      ...(failed ? [] : transfers),
       work('값이 모두 들어갔는지 확인, 로컬 Supabase 다시 시작'), work(`실행 중인 앱에서 ${ready.join(', ')} 로그인 직접 확인`), ...(chosen.includes('kakao') && kakao === 'pending' ? [work('카카오 코드는 넣어 두고 승인 대기로 티켓에 기록')] : []), aside(doneLine)]),
   ].join('');
   const missing = [...(off ? [m0] : []), m1, m2, ...(failed ? [m3] : [])].reduce((n, m) => n + (m.rendered.match(/class="missing"/g)?.length ?? 0), 0);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, writeFile, chmod } from 'node:fs/promises';
+import { mkdtemp, rm, readFile, writeFile, chmod, stat } from 'node:fs/promises';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -509,7 +509,7 @@ test('login secrets move from the downloaded file into the env file without bein
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
-test('a production sign-in secret reaches the Supabase CLI only through its environment', async () => {
+test('a production sign-in secret reaches the Supabase CLI only through its environment', { skip: process.platform === 'win32' }, async () => {
   const dir = await mkdtemp(join(tmpdir(), 'push-test-'));
   try {
     const seen = join(dir, 'seen.json'), json = join(dir, 'client_secret.json');
@@ -537,7 +537,7 @@ console.error('failed near ' + process.env.LOGIN_CLIENT_SECRET);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
-test('a copied Kakao secret is saved and the clipboard emptied, without being printed', async () => {
+test('a copied Kakao secret is saved and the clipboard emptied, without being printed', { skip: process.platform === 'win32' }, async () => {
   const dir = await mkdtemp(join(tmpdir(), 'kakao-test-'));
   try {
     const clipboard = join(dir, 'clipboard'), env = join(dir, '.env');
@@ -558,10 +558,24 @@ test('a copied Kakao secret is saved and the clipboard emptied, without being pr
     }
 
     await writeFile(clipboard, 'KakaoSecret0123456789ABCDEF\n');
+    await writeFile(env, '');
+    await chmod(env, 0o644);
     const done = run();
     assert.equal(done.status, 0, done.stderr);
     assert.doesNotMatch(done.stdout + done.stderr, /KakaoSecret/);
     assert.match(await readFile(env, 'utf8'), /^SUPABASE_AUTH_EXTERNAL_KAKAO_CLIENT_SECRET=KakaoSecret0123456789ABCDEF$/m);
     assert.equal(await readFile(clipboard, 'utf8'), '');
+    assert.equal((await stat(env)).mode & 0o777, 0o600);
+
+    // What the user copies while the secret is being saved stays.
+    await writeFile(join(dir, 'supabase'), `#!${process.execPath}
+if (process.argv[2] === '--version') { console.log('3.5.0'); process.exit(0); }
+require('node:fs').writeFileSync(${JSON.stringify(clipboard)}, 'copied meanwhile');
+`);
+    await chmod(join(dir, 'supabase'), 0o755);
+    await writeFile(clipboard, 'KakaoSecret0123456789ABCDEF');
+    const pushed = spawnSync(process.execPath, ['../scripts/put-kakao-secret.mjs', 'supabase:abcdefghijklmnopqrst', '--client-id', 'restkey0123456789abcdef'], { encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
+    assert.equal(pushed.status, 0, pushed.stderr);
+    assert.equal(await readFile(clipboard, 'utf8'), 'copied meanwhile');
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

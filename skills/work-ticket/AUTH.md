@@ -87,6 +87,8 @@ Keep only the chosen methods. Name each button and value from the current screen
 
 ### L3. Only when a tool got no value
 
+Google and Kakao only. Apple has no value to copy, because its secret is made from the key file: ask the user to press the key's download button themselves and run the tool on that file. A key can be downloaded once; if the file is lost, have them create a new key.
+
 First open `supabase/.env` in the system text editor (`open -e` on macOS, `notepad` on Windows). In Codex run that command outside the sandbox (ask for that permission): inside it, it fails. Check that it succeeded. A file path alone is not an instruction: if the editor did not open, open the folder with the file selected instead (`open -R <full path>` on macOS, `explorer /select,<full path>` on Windows; in Codex outside the sandbox too) and use the by-hand lines. Repeat lines 1 and 3 for each value that is still empty.
 
 ````markdown
@@ -112,7 +114,7 @@ Run from `deploy-service` after the production address exists. Same division of 
 
 - Google and Apple: download the file as in step 6 and send it straight to the production project: `node ~/.start-creation/scripts/put-login-secret.mjs <google|apple> <file> supabase:<project ref>` (Apple with the same two options and the same key file as development). It changes only that sign-in method and prints no secret. In Codex run it outside the sandbox.
 - Kakao: `node ~/.start-creation/scripts/put-kakao-secret.mjs supabase:<project ref> --client-id <production REST API key>`, outside the sandbox in Codex. It turns "Allow users without an email" off, so turn it on afterwards when step 7 needs it.
-- A tool got no value: open the Supabase dashboard's provider settings (Authentication > Providers) for the user to paste it there.
+- A tool got no value: for Google and Kakao open the Supabase dashboard's provider settings (Authentication > Providers) for the user to paste it there; for Apple get the key file as L3 says.
 
 Never put production values in a file in the project.
 
