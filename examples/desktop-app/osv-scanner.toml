@@ -102,3 +102,13 @@ reason = "node-gyp does not support tar 8 yet"
 id = "GHSA-xm6h-2993-3ch9"
 ignoreUntil = 2027-01-07
 reason = "node-gyp does not support tar 8 yet"
+
+[[IgnoredVulns]]
+id = "GHSA-343g-5v7x-x325"
+ignoreUntil = 2027-01-07
+reason = "node-gyp does not support tar 8 yet"
+
+[[IgnoredVulns]]
+id = "GHSA-5qxq-cgm8-6j7r"
+ignoreUntil = 2027-01-07
+reason = "node-gyp does not support tar 8 yet"
