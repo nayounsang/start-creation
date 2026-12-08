@@ -186,7 +186,7 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 
 | 조건 | 항목 |
 | --- | --- |
-| 서버가 필요함 | Supabase 가입(요금제를 물으면 Free) 후 Supabase CLI 설치와 `supabase login`, Docker 런타임(로컬 Supabase), Supabase 공식 플러그인·MCP(대상 프로젝트로 제한), `supabase`·`supabase-postgres-best-practices` 스킬, 원격 Supabase 프로젝트 생성·연결(비용을 알리고 확인받은 뒤) |
+| 서버가 필요함 | Supabase 가입(요금제를 물으면 Free) 후 Supabase CLI 설치와 `supabase login`, Docker 런타임(로컬 Supabase), Supabase 공식 플러그인·MCP(대상 프로젝트로 제한), `supabase`·`supabase-postgres-best-practices` 스킬, 원격 Supabase 프로젝트 생성·연결(무료 플랜은 묻지 않고, 돈이 들 때만 알리고 확인받은 뒤) |
 | 공개 서비스 | 웹 SEO 스킬(seo-audit, schema, ai-seo, site-architecture, copywriting), 모바일 aso 스킬, privacy-and-legal, 가입 CAPTCHA 제공자 |
 | 공개 서비스이고 웹이며 Nest를 쓰지 않음 | Vercel 가입, Vercel CLI 설치와 `vercel login`. 배포는 아래 "배포"에서 한다. |
 | 기능별 | 위 기능별 스킬 표. 해당 기능을 구현할 때 계정과 키를 연결한다. |
@@ -399,7 +399,7 @@ Nest 레퍼런스를 고정하기 전에 다음을 검증한다.
 
 ## 로그인
 
-로그인은 Supabase Auth의 소셜 로그인만 쓴다. 기획의 로그인 카드에서 고른 방식(`answers.summary`의 `login`과 `google`·`kakao`·`apple`)을 그대로 따르고, 직접 가입(이메일과 비밀번호)과 네이버는 지원 예정이다. 로그인이 필요하면 서버(Supabase)가 필요한 것으로 본다. `create-project`는 로그인을 핵심 기능 티켓 하나로 만들고(`ui_change: true`, 다른 기능 티켓보다 앞 번호), 각 서비스의 앱 등록은 그 티켓을 작업할 때 AI가 앱 안의 브라우저로 직접 하고(`work-ticket`의 `AUTH.md`), 사용자는 콘솔 로그인·본인인증·결제와 비밀 값 복사만 한다. AI는 비밀 값이 나오는 화면 직전에서 멈추고 그 화면을 보지 않는다. 프로젝트 생성 때 미리 등록하지 않는다.
+로그인은 Supabase Auth의 소셜 로그인만 쓴다. 기획의 로그인 카드에서 고른 방식(`answers.summary`의 `login`과 `google`·`kakao`·`apple`)을 그대로 따르고, 직접 가입(이메일과 비밀번호)과 네이버는 지원 예정이다. 로그인이 필요하면 서버(Supabase)가 필요한 것으로 본다. `create-project`는 로그인을 핵심 기능 티켓 하나로 만들고(`ui_change: true`, 다른 기능 티켓보다 앞 번호), 각 서비스의 앱 등록은 그 티켓을 작업할 때 AI가 앱 안의 브라우저로 직접 하고(`work-ticket`의 `AUTH.md`), 사용자는 콘솔 로그인·본인인증·결제와, 비밀 값 버튼(Google·Apple의 만들기, 카카오의 복사) 누르기만 한다. AI는 비밀 값이 나오는 화면 직전에서 멈추고 그 화면을 보지 않는다. 개발용 값은 Google·Apple이면 AI가 앱 안의 브라우저로 내려받은 파일을(화면은 읽지 않는다) `scripts/put-login-secret.mjs`가 값을 출력하지 않고 `supabase/.env`에 옮기고, 파일이 없는 카카오는 사용자가 복사 버튼만 누르면 `scripts/put-kakao-secret.mjs`가 클립보드에서 옮기고 클립보드를 비운다. 프로젝트 생성 때 미리 등록하지 않는다. 등록 중에는 허락을 묻지 않는다. 콘솔 로그인 안내에서 필수 약관 동의까지 AI가 한다고 한 번 알리고, 비밀 값이 생기는 버튼은 사용자에게 누를 버튼으로 안내한다.
 
 | 방식 | 조건 |
 | --- | --- |
@@ -407,7 +407,7 @@ Nest 레퍼런스를 고정하기 전에 다음을 검증한다.
 | 카카오 | 이메일은 필수 동의로 받는다. 사업자 없이 "개인 개발자 비즈 앱 전환"(카카오 계정 본인인증 필요, 검수로 며칠 걸릴 수 있음)으로 가능하다. 전환을 기다리는 동안 다른 방식을 먼저 만들고, 끝내 전환되지 않으면 이메일 없이 붙이고 가정으로 기록한다(Supabase의 "Allow users without an email"). |
 | 애플 | 모바일 앱에서 구글이나 카카오를 쓰면 필수다(App Store 심사 지침 4.8). 기획 카드와 서버가 자동으로 넣는다. Apple 개발자 계정(유료)이 필요하다. |
 
-개발용과 배포용 앱은 서비스마다 따로 등록한다. 개발용은 로그인 티켓 때 로컬 주소(로컬 Supabase)로 등록하고 키는 프로젝트의 `supabase/.env`에 둔다(Git에 넣지 않는다). 배포용은 `deploy-service`가 실제 주소로 등록하고 키는 Supabase 대시보드에 사용자가 직접 넣는다. 키와 비밀값은 채팅으로 받지 않는다. 이메일은 필수로 받고, 사용자 식별은 이메일이 아니라 Supabase 사용자 ID로 한다. 계정 삭제 경로와 개인정보 목록(`data-inventory.md`)에 받는 항목을 기록한다. 서비스별 조건은 안내 전에 공식 문서로 다시 확인한다.
+개발용과 배포용 앱은 서비스마다 따로 등록한다. 개발용은 로그인 티켓 때 로컬 주소(로컬 Supabase)로 등록하고 키는 프로젝트의 `supabase/.env`에 둔다(Git에 넣지 않는다). 배포용은 `deploy-service`가 실제 주소로 등록한다. Google·Apple은 같은 CLI가 내려받은 파일을 운영 Supabase 프로젝트에 바로 넣고(그 로그인 항목만 바뀐다), 카카오도 같은 방식으로 `put-kakao-secret.mjs`가 넣는다. 키와 비밀값은 채팅으로 받지 않는다. 이메일은 필수로 받고, 사용자 식별은 이메일이 아니라 Supabase 사용자 ID로 한다. 계정 삭제 경로와 개인정보 목록(`data-inventory.md`)에 받는 항목을 기록한다. 서비스별 조건은 안내 전에 공식 문서로 다시 확인한다.
 
 ## 배포
 
@@ -415,7 +415,7 @@ Nest 레퍼런스를 고정하기 전에 다음을 검증한다.
 
 | 대상 | 배포 | 자동 배포(`main`에 합칠 때) |
 | --- | --- | --- |
-| Supabase | 원격 프로젝트 하나(운영). 비용을 알리고 확인받은 뒤 무료 플랜으로 만든다. CLI로 마이그레이션·함수·비밀값을 올린다. | Supabase GitHub 연동. 데이터를 지우거나 바꾸는 마이그레이션은 `scripts/check-migrations.mjs`가 막고, 사용자가 영향을 확인한 파일만 통과한다. |
+| Supabase | 원격 프로젝트 하나(운영). 무료 플랜으로 묻지 않고 만들고 알린다. CLI로 마이그레이션·함수·비밀값을 올린다. | Supabase GitHub 연동. 데이터를 지우거나 바꾸는 마이그레이션은 `scripts/check-migrations.mjs`가 막고, 사용자가 영향을 확인한 파일만 통과한다. |
 | 웹 | Vercel CLI로 운영 배포. SPA는 `vercel.json`에 보안 헤더와 경로 설정을 두고, Next.js는 `next.config.ts`의 헤더를 쓴다. 주소는 `*.vercel.app`만 쓴다. | `vercel git connect`. 미리보기 배포는 끈다. |
 | 모바일 | EAS Build 후 TestFlight 내부 테스트와 Google Play 내부 테스트까지. 스토어 심사 제출은 사용자 확인 뒤에만 한다. | EAS Workflows. 네이티브가 같으면 EAS Update, 바뀌면 빌드 후 내부 테스트에 제출한다. |
 | 데스크톱 | 비용을 알리고 확인받은 뒤 서명한다. 맥은 애플 개발자 계정으로 서명·공증, 윈도우는 사업자면 Azure Artifact Signing, 개인이면 클라우드 서명을 지원하는 OV 인증서. 설치 파일은 공개 저장소 `<이름>-releases`의 GitHub Releases에 올린다. 앱 안 자동 업데이트는 넣지 않고 사용자에게 안내하지 않는다(운영자가 정한다). | `package.json` 버전이 바뀐 `main` 병합 때 GitHub Actions가 맥·윈도우에서 빌드·서명·게시한다. |
@@ -440,4 +440,4 @@ Supabase 무료 프로젝트는 한동안 쓰지 않으면 [일시 정지](https
 | 모바일(개인용) | EAS 내부 배포. 안드로이드는 APK 설치 링크로 무료 설치한다. 아이폰은 애플 개발자 계정(유료)으로 기기를 등록해 설치하며, 비용을 원하지 않으면 지원 예정으로 안내한다. JavaScript만 바뀌면 EAS Update(`personal` 채널), 네이티브가 바뀌면 다시 빌드한다. |
 | Nest를 쓰는 프로젝트 | 지원 예정으로 안내한다. |
 
-서버가 있으면 실제 데이터를 개발 DB(티켓 작업 중 초기화될 수 있음)와 분리하기 위해 원격 Supabase 프로젝트 하나를 무료 플랜으로, 비용을 알리고 확인받은 뒤 만든다. 무료 프로젝트의 일시 정지 조건은 공식 문서로 확인해 알린다.
+서버가 있으면 실제 데이터를 개발 DB(티켓 작업 중 초기화될 수 있음)와 분리하기 위해 원격 Supabase 프로젝트 하나를 무료 플랜으로 묻지 않고 만들고 알린다. 무료 프로젝트의 일시 정지 조건은 공식 문서로 확인해 알린다.

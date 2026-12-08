@@ -7,6 +7,8 @@ description: Turn what the user wants next in a project made by create-project i
 
 **First, once per conversation:** follow `~/.start-creation/skills/start-creation/UPDATE.md`, which checks for a newer start-creation.
 
+**Before you ask the user anything:** follow `~/.start-creation/skills/start-creation/ASKING.md`.
+
 Run this inside a project made by `create-project`. `~/.start-creation/docs/PROJECT_CREATION.md` ("작업 티켓") is the single source for the format, how to split, `depends_on` and when a ticket is done; do not copy it here. The user is a non-developer: no technical questions. Choose defaults yourself, record assumptions in the ticket, and report them. Write user-facing text in the plan's language, in short plain sentences, without development terms. Call tickets "작업" or "다음에 만들 기능" when you talk to the user.
 
 ## 1. Understand the request

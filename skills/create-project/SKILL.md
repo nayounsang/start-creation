@@ -7,6 +7,8 @@ description: Create the real project from a confirmed start-creation plan. Sets 
 
 **First, once per conversation:** follow `~/.start-creation/skills/start-creation/UPDATE.md`, which checks for a newer start-creation.
 
+**Before you ask the user anything:** follow `~/.start-creation/skills/start-creation/ASKING.md`.
+
 Start only after `start-creation` finished: the summary was confirmed and `read_flow` shows no `needs_review`. If it does, go back to planning. Use the session UUID from the conversation.
 
 `~/.start-creation/docs/PROJECT_CREATION.md` is the single source for what goes into the project. Read it first, especially "시작 환경 준비" and "기획과 공통 설정을 적용하는 순서". Do not copy its details here or invent other choices. The user is a non-developer: no technical or legal questions. Choose defaults yourself, record assumptions, and report them. Write user-facing text in the plan's language, in short plain sentences, without development terms.
@@ -88,7 +90,7 @@ Depends on the plan (the only conditions):
 
 | Condition | Add |
 | --- | --- |
-| The plan needs a server (always for Nest) | Supabase official plugin and MCP limited to the target project, the `supabase` and `supabase-postgres-best-practices` skills, and the remote project after cost confirmation |
+| The plan needs a server (always for Nest) | Supabase official plugin and MCP limited to the target project, the `supabase` and `supabase-postgres-best-practices` skills, and the remote project (free plan without asking; confirm first only if it costs money) |
 | Public service | The public-service skills in PROJECT_CREATION.md |
 | Cost can occur | `cost-guard` skill and `docs/agent/costs.md` |
 | Claude Code | `security-guidance` |

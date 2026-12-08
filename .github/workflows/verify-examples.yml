@@ -3,10 +3,10 @@ name: Verify examples
 
 on:
   pull_request:
-    paths: [app/**, docs/**, examples/**, skills/**, .github/workflows/verify-examples.yml]
+    paths: [app/**, docs/**, examples/**, scripts/**, skills/**, .github/workflows/verify-examples.yml]
   push:
     branches: [main]
-    paths: [app/**, docs/**, examples/**, skills/**, .github/workflows/verify-examples.yml]
+    paths: [app/**, docs/**, examples/**, scripts/**, skills/**, .github/workflows/verify-examples.yml]
   workflow_dispatch:
 
 permissions:

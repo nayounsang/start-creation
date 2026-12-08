@@ -7,6 +7,8 @@ description: Run the start-creation planning flow in Codex or Claude Code Deskto
 
 **First, once per conversation:** follow `~/.start-creation/skills/start-creation/UPDATE.md`, which checks for a newer start-creation.
 
+**Before you ask the user anything:** follow `~/.start-creation/skills/start-creation/ASKING.md`.
+
 ## Check the base tools first
 
 Before step 1, check the base tools, silently. Run the checks of `~/.start-creation/INSTALL.md` section 1 (Windows: W1) in one shell command, then the `pnpm --version` check of section 3. Skip `codex`: the app does not need it after the install. If every check passes, say nothing about it and go on to step 1.
