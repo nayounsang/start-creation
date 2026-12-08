@@ -14,7 +14,7 @@ Node가 필요한 명령(`node`, `pnpm`, `npx`, 훅이 도는 `git commit`·`git
 4. **리뷰** — 변경 코드를 읽는다. `code-review-and-quality`, `differential-review`, `security-and-hardening`을 적용한다. 성능 변경에는 `performance-optimization`, 의존성 변경에는 `supply-chain-risk-auditor`를 적용한다.
 5. **검증**
    - 먼저 `pnpm verify`를 실행한다. 이 명령은 코드 검사, Expo Doctor와 iOS·Android·Web 번들 생성을 실행한다. React Native Reusables 컴포넌트를 추가하거나 바꾸면 `pnpm ui:doctor`도 실행한다.
-   - 화면이나 앱 흐름을 바꾼 경우 검사가 통과한 뒤와 사용자 리뷰 전에 실제 가상 기기에서 앱을 연다. iOS는 `pnpm ios`, Android는 `pnpm android`를 실행한다. Expo CLI가 시뮬레이터나 에뮬레이터를 켜고 앱을 연다. 두 플랫폼을 지원하는 화면 변경은 iOS와 Android에서 모두 확인하고, 한 플랫폼만 바뀌면 해당 기기만 켠다. 가상 기기나 Maestro CLI가 없으면 AI가 설치·설정한다. 사용자는 실제 기기 권한이 필요할 때만 안내한다.
+   - 화면이나 앱 흐름을 바꾼 경우 검사가 통과한 뒤와 사용자 리뷰 전에 실제 가상 기기에서 앱을 연다. iOS는 `pnpm ios`, Android는 `pnpm android`를 실행한다. Expo CLI가 시뮬레이터나 에뮬레이터를 켜고 앱을 연다. 두 플랫폼을 지원하는 화면 변경은 iOS와 Android에서 모두 확인하고, 한 플랫폼만 바뀌면 해당 기기만 켠다. Windows에서는 iOS 화면 확인을 생략하고 Android만 확인한다. iOS는 `pnpm verify`의 번들 생성까지만 확인한다. 이 사실은 프로젝트를 만들 때 한 번 알렸으므로 작업마다 다시 말하지 않는다. 가상 기기나 Maestro CLI가 없으면 AI가 설치·설정한다. 사용자는 실제 기기 권한이 필요할 때만 안내한다.
    - Metro가 실행 중인 동안 Maestro CLI(`maestro test <flow.yaml>`)로 승인된 티켓의 사용자 흐름과 화면 결과를 확인한다. 필요한 흐름 파일이 없으면 승인 티켓에 있는 동작만 테스트로 만든다. 티켓이 없는 시작 화면은 앱이 열리고 첫 화면이 보이는지 확인한다. Web 번들 검사는 네이티브 기기 실행을 대신하지 않는다.
    - Expo Go에 없는 네이티브 모듈이나 네이티브 설정을 바꾼 경우에는 `pnpm exec expo run:ios` 또는 `pnpm exec expo run:android`로 개발 앱을 빌드해 연 뒤 Maestro를 실행한다. 확인이 끝나도 Metro와 가상 기기는 끄지 않는다. 사용자가 화면을 볼 수 있게 켠 채 두고, 이 프로젝트의 것이 이미 켜져 있으면 그대로 쓴다. 필요한 권한이나 실제 기기 조작만 사용자에게 요청한다. 실패하면 AI가 원인을 고치고 다시 실행한다.
 6. **제출** — AI가 변경을 정리하고 가능한 저장소 제출·자동 검사 흐름을 처리한다. 출시 작업에는 `release-readiness`를 적용한다. 사용자는 실행 중인 앱에서 확인할 화면과 행동만 안내받는다.
