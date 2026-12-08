@@ -579,3 +579,23 @@ require('node:fs').writeFileSync(${JSON.stringify(clipboard)}, 'copied meanwhile
     assert.equal(await readFile(clipboard, 'utf8'), 'copied meanwhile');
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+test('a test plan is confirmed through the real server, with an approved design and nothing to review', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'plan-test-'));
+  let id: string | undefined;
+  try {
+    const made = spawnSync(process.execPath, ['dist/tools/dev/test-plan.js', 'mobile', 'public', 'google', '--no-open'], { encoding: 'utf8', env: { ...process.env, FLOW_STATE_DIR: dir } });
+    assert.equal(made.status, 0, made.stderr);
+    id = made.stdout.match(/\$create-project ([0-9a-f-]{36})/)?.[1];
+    assert.ok(id, made.stdout);
+    const state = JSON.parse(await readFile(join(dir, `${id}.json`), 'utf8'));
+    assert.deepEqual(state.needs_review, []);
+    assert.equal(state.answers.summary.form, 'mobile');
+    assert.equal(state.answers.summary.apple, 'yes', 'the server adds Apple on mobile');
+    assert.ok((await readFile(join(state.answers.elements.design_path, 'preview.html'))).length > 0);
+    assert.equal(spawnSync(process.execPath, ['dist/tools/dev/test-plan.js', 'toaster', '--no-open'], { env: { ...process.env, FLOW_STATE_DIR: dir } }).status, 1);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+    if (id) await rm(join('.generated', id), { recursive: true, force: true });
+  }
+});
