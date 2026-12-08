@@ -14,9 +14,9 @@ Node가 필요한 명령(`node`, `pnpm`, `npx`, 훅이 도는 `git commit`·`git
 4. **리뷰** — 변경 코드를 읽는다. `code-review-and-quality`, `differential-review`, `security-and-hardening`으로 동작과 보안 경계를 확인한다. 성능 변경에는 `performance-optimization`, 의존성 변경에는 `supply-chain-risk-auditor`를 적용한다.
 5. **검증**
    - Betterleaks 1.10.1을 공식 릴리스 체크섬으로 확인한 뒤 `pnpm verify`를 실행한다. 이 명령은 코드 검사, 패키징, Electron E2E와 의존성 검사를 실행한다.
-   - 화면, 탐색, IPC 또는 접근성 동작을 바꾼 경우 검사가 통과한 뒤와 사용자 리뷰 전에 `pnpm start`로 개발용 Electron 창을 연다. `pnpm e2e`의 Playwright Test Electron API로 실제 창과 사용자 흐름을 확인하고, `axe`로 접근성을 검사한다. 바뀐 흐름에 테스트가 없으면 승인 티켓으로 테스트를 추가한다. 테스트가 없어 통과한 결과는 흐름 검증으로 보지 않는다. 확인이 끝나도 개발용 창은 끄지 않는다. 사용자가 화면을 볼 수 있게 켠 채 두고, 이미 켜져 있으면 그대로 쓴다.
+   - 화면, 탐색, IPC 또는 접근성 동작을 바꾼 경우 검사가 통과한 뒤와 사용자 리뷰 전에 `pnpm start`로 개발용 Electron 창을 연다. `pnpm e2e`의 Playwright Test Electron API로 실제 창과 사용자 흐름을 확인하고, `axe`로 접근성을 검사한다. 바뀐 흐름에 테스트가 없으면 승인 티켓으로 테스트를 추가한다. 테스트가 없어 통과한 결과는 흐름 검증으로 보지 않는다. 확인이 끝나도 개발용 창은 끄지 않는다. 사용자가 화면을 볼 수 있게 켠 채 두고, 이 프로젝트의 것이 이미 켜져 있으면 그대로 쓴다.
    - Forge, 보안 퓨즈 또는 패키징 설정을 바꾼 경우에는 `pnpm verify`에서 생성된 패키지를 `out/`에서 찾아 macOS `open`, Windows `start`, Linux `xdg-open`으로 실행한다. `mcp__cua_repl`로 패키지 창이 열리고 첫 화면이 보이는지 확인한다. IPC는 Playwright Test의 Electron 실행으로 확인한다. Chrome DevTools MCP와 Playwright MCP는 브라우저 앱을 검사할 때만 사용하며 Electron IPC 검증을 대신하지 않는다.
-   - 확인이 끝나면 개발 서버와 앱 창을 닫는다. 실패는 AI가 고치고 다시 실행한다.
+   - 확인이 끝나면 패키지 앱 창은 닫는다. 실패는 AI가 고치고 다시 실행한다.
 6. **제출** — AI가 변경과 검사 결과를 확인하고 저장소 제출 흐름을 처리한다. 출시 작업에는 `release-readiness`를 적용한다. 사용자에게는 앱에서 할 수 있는 일과 결과를 쉬운 말로 알린다.
 
 기획 응답으로 제품 문서·티켓·디자인 기준을 만든 뒤 `PROJECT_CONTENTS.md`를 삭제한다. 폴더 구조와 도구가 검사하는 항목은 별도 문서로 반복하지 않는다. 사용자가 해야 할 일은 로그인, 권한 허용, 계정 선택, 비용 승인, 실제 기기 조작처럼 AI가 대신할 수 없는 일로 제한한다. 이때 현재 화면에 보이는 이름과 버튼 순서만 안내한다. 확인은 비용, 데이터 삭제처럼 되돌리기 어려운 일, 제품의 모습과 동작에 대해서만 받는다. 기술 선택이나 동의 말고는 길이 없는 일은 묻지 않고 처리한다.

@@ -6,13 +6,13 @@ An app reads a project's own tools (its MCP servers) and skills only in a conver
 
 The screen check servers are the ones among `playwright`, `chrome-devtools` and `maestro` that the project lists in `.codex/config.toml` (Codex) or `.mcp.json` (Claude Code). Their tools must be callable now (Claude Code: look for them with one ToolSearch call). Check this before you change anything.
 
-- Callable: go on.
-- Not callable, and this conversation did not start in the project folder: send message C1 and stop.
-- Not callable although it did start there: find out why (folder not trusted, server not approved, server failed to start), fix what you can and say the exact step on their screen for the rest. Do not send C1 again.
+- This conversation did not start in the project folder (a Git worktree of it counts): send message C1 and stop, even when tools with those names are callable. They are not the project's, and its skills are missing.
+- It did, and the tools are callable: go on.
+- It did, but they are not callable: find out why (folder not trusted, server not approved, server failed to start), fix what you can and say the exact step on their screen for the rest. Do not send C1 again.
 
 ## C1. Continue in the project's own conversation
 
-The link opens a new conversation with the folder chosen and the command typed but not sent. `<folder>` is the project's full path, encoded with `node -e 'console.log(encodeURIComponent(process.argv[1]))' "<path>"`. `<skill>` is the skill to run next, such as `work-ticket`.
+The link opens a new conversation with the folder chosen and the command typed but not sent. `<folder>` is the project's full path, encoded with `node -e 'console.log(encodeURIComponent(process.argv[1]))' "<path>"`. `<skill>` is the skill to run next, such as `work-ticket`. The new conversation knows nothing of this one: when the user asked for something specific (a task number, a repair), add `%20<request>` to the end of the link, their words encoded the same way, and show the same words after `{명령}`.
 
 | App | `{링크}` | `{명령}` | `{신뢰 버튼 이름}` |
 | --- | --- | --- | --- |

@@ -22,7 +22,7 @@ Node가 필요한 명령(`node`, `pnpm`, `npx`, 훅이 도는 `git commit`·`git
    - 먼저 `pnpm verify`를 실행한다. 이 명령은 타입 검사, 정적 검사, 테스트와 빌드를 실행한다.
    - 화면, 경로, 폼 또는 반응형 동작을 바꾼 경우 검사가 통과한 뒤와 사용자 리뷰 전에 `pnpm dev`로 개발 서버를 시작하고 `next-dev-loop`로 확인한다. `agent-browser`는 프로젝트에 설치돼 있으니 `pnpm exec agent-browser`로 실행한다(처음 한 번, 그리고 브라우저가 오래됐다는 경고가 나올 때 `pnpm exec agent-browser install`). 승인된 사용자 흐름을 데스크톱(1280×800)과 휴대폰(390×844) 화면에서 실행하고 콘솔 오류와 요청 실패를 확인한다.
    - `pnpm e2e`는 빌드한 결과물을 Playwright Test로 확인한다. 바뀐 흐름에 테스트가 없으면 승인된 티켓으로 테스트를 추가한다. 시작 확인 테스트만 통과한 결과는 흐름 검증으로 보지 않는다. 접근성은 `@axe-core/playwright`로 확인한다.
-   - 공개 페이지를 바꾸면 Chrome DevTools MCP의 Lighthouse 검사로 검색·접근성 점수를 확인한다. 첫 화면이나 화면 이동이 느리면 `next-cache-components-optimizer`, `next-partial-prefetching-optimizer`를 사용한다. 확인이 끝나도 개발 서버는 끄지 않는다. 사용자가 화면을 볼 수 있게 켠 채 두고, 이미 켜져 있으면 그대로 쓴다.
+   - 공개 페이지를 바꾸면 Chrome DevTools MCP의 Lighthouse 검사로 검색·접근성 점수를 확인한다. 첫 화면이나 화면 이동이 느리면 `next-cache-components-optimizer`, `next-partial-prefetching-optimizer`를 사용한다. 확인이 끝나도 개발 서버는 끄지 않는다. 사용자가 화면을 볼 수 있게 켠 채 두고, 이 프로젝트의 것이 이미 켜져 있으면 그대로 쓴다.
    - 필요한 MCP가 없으면 AI가 연결한 뒤 사용한다. Supabase MCP와 ego lite는 해당 연결이 있고 작업에 필요할 때만 사용한다.
 6. **제출** — `git diff --check`와 `git status --short`를 실행한다. 출시 작업이면 `release-readiness`를 사용한다. PR과 CI는 AI가 확인하고 처리한다. 사용자에게는 실행 중인 프로그램에서 확인할 화면과 행동을 안내한다. CI가 성공하면 병합하고 실패하면 원인을 수정해 PR을 갱신한다.
 
