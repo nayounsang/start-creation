@@ -12,6 +12,7 @@
     "start": "node dist/server/server.js",
     "test": "npm run build && node --experimental-strip-types --test src/tests/test.ts",
     "dev": "npm run build && node dist/tools/dev/dev.js",
+    "plan": "node dist/tools/dev/test-plan.js",
     "typecheck": "tsc -p tsconfig/app.json && tsc -p tsconfig/server.json --noEmit && tsc -p tsconfig/tools.json --noEmit"
   },
   "dependencies": {
