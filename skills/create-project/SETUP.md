@@ -8,7 +8,7 @@ Setup is at most three conversation turns: P1, P2, P3. Each P is one turn with o
 
 ## Rules
 
-- The user is not a developer. Use plain Korean (해요체), one idea per sentence. Say what you do, why it helps them, and what happens next.
+- The user is not a developer. Use plain Korean (해요체), one idea per sentence. Say what you do, why it helps them, and what happens next. This also holds for the short notes you write while installing: never write them in English.
 - Do not use these words with the user: CLI, 명령어, 토큰, 인증, OAuth. Say 프로그램, 허용, 확인, 로그인 instead. Say "터미널" only where the messages below do, and explain it once as "글자만 나오는 창".
 - Name each button exactly as it appears on the current screen. Look at the screen before you describe it.
 - Send each message as the markdown shown below. Replace every `{...}` with a real value. When a P says to drop a part, drop it and renumber the list. Every service gets its own `##` section; never merge two services into one list.
@@ -18,7 +18,7 @@ Setup is at most three conversation turns: P1, P2, P3. Each P is one turn with o
 
 ## Build the list first
 
-Read the plan and PROJECT_CREATION.md's "시작 환경 준비" tables. GitHub is always on the list. Supabase only if the plan needs a server. Expo only for mobile. Vercel only for a public service whose form is web and that does not use Nest (the services `deploy-service` can put online). Do not copy the tables here. A service that is not on the list gets no line in P1, no section in P2 and no line in P3. Git, Node, pnpm, Python 3, `gh`, Betterleaks and OSV-Scanner are already installed at the start (`INSTALL.md` section 1). Check them with `--version` and install only what is missing. The other installs of the plan (the Supabase CLI and Docker for a server, the Expo tools for mobile, the Vercel CLI when Vercel is on the list, the Playwright browsers for web and desktop) belong to P1, except those below.
+Read the plan and PROJECT_CREATION.md's "시작 환경 준비" tables. GitHub is always on the list. Supabase only if the plan needs a server. Expo only for mobile. Vercel only for a public service whose form is web and that does not use Nest (the services `deploy-service` can put online). Do not copy the tables here. A service that is not on the list gets no line in P1, no section in P2 and no line in P3. Git, Node, pnpm, Python 3, `gh`, Betterleaks and OSV-Scanner are already installed at the start (`INSTALL.md` section 1). Check them with `--version` and install only what is missing. The other installs of the plan (the Supabase CLI and Docker for a server, the Expo tools and the tools of "Mobile tools" below for mobile, the Vercel CLI when Vercel is on the list, the Playwright browsers for web and desktop) belong to P1, except those below.
 
 Before P1, check the sign-in of each service on the list whose program is already installed, as "Checking a sign-in yourself" says. A connected service needs nothing from the user: no sign-up line in P1 and no section in P2, only its line in P3. Check the others again before P2, because a program installed in P1 may find an earlier sign-in.
 
@@ -27,9 +27,53 @@ Before P1, check the sign-in of each service on the list whose program is alread
 Your shell has no place to type a password. On a Mac, do not run these yourself. Each one gets its own `##` section in P2:
 
 - Docker Desktop. Homebrew links its programs into a system folder, which needs the password.
-- Any other install on the list that stops for the password (for example `sudo: a terminal is required to read the password`), such as a JDK installed from a `.pkg` for mobile. Give its section the same shape as Docker's, with the one line from its official instructions.
+- Any other install on the list that stops for the password (for example `sudo: a terminal is required to read the password`), such as Java for mobile ("Mobile tools"). Give its section the same shape as Docker's, with the one line from its official instructions.
 
 Never work around the password: no `sudo -S`, no password dialog of your own, no copying the files by hand, no other tool in its place. On Windows run the install yourself; Windows shows its own permission window and the user answers there (not verified).
+
+## Mobile tools
+
+Only for a mobile app. Install them as below; do not look for another way. Taken from the official Expo, Maestro and Google pages on 2026-12-08. The Windows column is not yet verified in a real run.
+
+| Tool | macOS | Windows |
+| --- | --- | --- |
+| Java 17 | The user, because it needs the password: P2 "Java" | `winget install Microsoft.OpenJDK.17` |
+| Android Studio | `brew install --cask android-studio` | `winget install Google.AndroidStudio` |
+| Maestro | `brew tap mobile-dev-inc/tap`, `brew trust --formula mobile-dev-inc/tap/maestro`, `brew install mobile-dev-inc/tap/maestro` | Unzip `https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip` to `$HOME\maestro` and add its `bin` folder to the user's `Path` |
+| Xcode, for the iPhone screen | The user, from the App Store: P2 "Xcode" | Not available |
+
+Before P2, open Android Studio: its first setup holds a license that only the user agrees to. When Xcode is missing on a Mac, open the App Store too.
+
+After the user's reply to P2, finish these yourself:
+
+1. Set `JAVA_HOME` (macOS: `/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home`) and `ANDROID_HOME` (macOS: `$HOME/Library/Android/sdk`, Windows: `%LOCALAPPDATA%\Android\Sdk`), and put its `platform-tools` and `emulator` folders on the path. macOS: in `~/.zshrc`. Windows: as user environment variables with `[Environment]::SetEnvironmentVariable`, not `setx`, which can cut a long path off.
+2. When `emulator -list-avds` is empty, create one virtual device with a recent Pixel.
+3. Windows: when `emulator -accel-check` finds no acceleration, send A1.
+
+**Xcode does not hold the project back**, because its download takes long. Create the project without it and check the app on Android for now. When it has arrived (`/Applications/Xcode.app` exists), or a task needs the iPhone screen, send X1.
+
+X1:
+
+````markdown
+## Xcode 마무리
+1. Xcode를 열고 약관에 동의하는 'Agree' 버튼을 눌러 주세요. 암호를 물으면 그 창에 직접 입력해 주세요.
+2. 위쪽 메뉴에서 Xcode → Settings → Locations를 눌러 주세요. 'Command Line Tools'에서 가장 최신 항목을 골라 주세요.
+3. 같은 창의 Components에서 iOS 옆의 'Get' 버튼을 눌러 주세요.
+
+내려받기가 시작되면 "다 했어요"라고 알려 주세요.
+````
+
+A1 (Windows):
+
+````markdown
+## 가상 휴대폰 설정
+컴퓨터 안에 가상 휴대폰을 띄우려면 Windows 기능 하나를 켜야 해요.
+1. 시작 메뉴에서 "Windows 기능 켜기/끄기"를 검색해 열어 주세요.
+2. "Windows 하이퍼바이저 플랫폼"에 체크하고 '확인' 버튼을 눌러 주세요.
+3. 컴퓨터를 다시 켜 주세요.
+
+다시 켠 뒤 이 대화에 "다 했어요"라고 알려 주세요.
+````
 
 ## Pick the terminal wording
 
@@ -99,14 +143,28 @@ The sign-up message:
 가입을 마치면 "다 했어요"라고 알려 주세요. 다음은 로그인이에요. 로그인은 프로젝트를 만들고 작업하는 동안 필요한 설정이에요. 지금 하지 않아도 나중에 필요할 때 다시 요청드릴 수 있어요.
 ````
 
-## P2. Password installs and sign-in (turn 2)
+## P2. The user's own installs and sign-in (turn 2)
 
-Send this one message. Give each password install and each service that is not connected its own `##` section, in this order: Docker, other password installs, GitHub, Supabase, Expo, Vercel. Drop the Docker section when the plan needs no server, Docker already runs, or the computer runs Windows. The user does the sections one after another in the same terminal and replies once at the end. With no password install and no service to sign in to, skip P2 and go on to P3 in the same turn. With password installs only, drop "로그인이 안 되는 서비스가 있어도 괜찮아요."
+Send this one message. Give each install the user does and each service that is not connected its own `##` section, in this order: Xcode, Android Studio, Docker, Java, other password installs, GitHub, Supabase, Expo, Vercel. Xcode and Android Studio are mobile only; Xcode and Java are macOS only. Drop the section of what is already set up, and "터미널 열기" when no section below it uses the terminal. Drop the Docker section when the plan needs no server, Docker already runs, or the computer runs Windows. The user does the sections one after another in the same terminal and replies once at the end. With nothing for the user to install and no service to sign in to, skip P2 and go on to P3 in the same turn. With installs only, drop "로그인이 안 되는 서비스가 있어도 괜찮아요."
 
 ````markdown
-이제 직접 해 주셔야 할 일이 남았어요. 여기에는 '터미널'이 필요해요. 터미널은 글자만 나오는 창이에요. 위에서부터 차례로 해 주세요. 하나가 끝나면 같은 터미널에서 다음으로 넘어가 주세요.
+이제 직접 해 주셔야 할 일이 남았어요. 위에서부터 차례로 해 주세요.
+
+## Xcode
+Xcode는 아이폰 화면을 컴퓨터에서 확인할 때 써요. 커서 받는 데 오래 걸려요.
+1. App Store에서 Xcode를 찾아 '{받기 버튼 이름}' 버튼을 눌러 주세요.
+2. 애플 계정을 물으면 로그인해 주세요.
+3. 내려받기가 시작되면 기다리지 말고 다음으로 넘어가 주세요. 다 받지 않아도 괜찮아요.
+
+## Android Studio
+Android Studio는 컴퓨터 안에 가상 휴대폰을 띄울 때 써요.
+1. 열려 있는 Android Studio 창에서 'Next' 버튼을 눌러 주세요.
+2. 'Standard'를 고르고 'Next' 버튼을 눌러 주세요. 다음 화면에서도 'Next' 버튼을 눌러 주세요.
+3. [이용 약관](https://developer.android.com/studio/terms) 화면에서 'Accept'를 골라 동의하고 'Next' 버튼을 눌러 주세요. 약관이 여러 개면 하나씩 모두 골라 주세요.
+4. 내려받기가 끝나면 'Finish' 버튼을 눌러 주세요. 받는 동안 다음 일을 해도 돼요.
 
 ## 터미널 열기
+터미널은 글자만 나오는 창이에요. 아래부터는 같은 터미널에서 이어서 해 주세요.
 1. {터미널 여는 안내}
 
 ## Docker
@@ -117,6 +175,14 @@ Docker는 앱의 저장 기능을 내 컴퓨터에서 시험할 때 써요.
    ```
 2. 컴퓨터 암호를 물으면 직접 입력하고 Enter를 눌러 주세요. 입력해도 화면에 아무것도 안 보이는 게 맞아요.
 3. Docker 창이 열리면 이용 약관에 동의하는 'Accept' 버튼을 눌러 주세요.
+
+## Java
+Java는 앱 화면을 자동으로 확인할 때 써요.
+1. 아래 한 줄을 복사해서 터미널에 붙여 넣고({붙여넣기 키}) Enter를 눌러 주세요.
+   ```
+   {brew 경로} install --cask zulu@17
+   ```
+2. 컴퓨터 암호를 물으면 직접 입력하고 Enter를 눌러 주세요. 입력해도 화면에 아무것도 안 보이는 게 맞아요.
 
 ## GitHub
 1. 아래 한 줄을 복사해서 터미널에 붙여 넣고({붙여넣기 키}) Enter를 눌러 주세요.
@@ -159,7 +225,7 @@ Docker는 앱의 저장 기능을 내 컴퓨터에서 시험할 때 써요.
 
 ## P3. Result (turn 3)
 
-First check what the user installed in P2 (Docker: `docker info`). A required install that does not work is handled at the end of this section. Then check every service on the list as described above. A sign-in that does not work is not a reason to wait: fix only what needs nothing from the user, then send this message. It names every service on the list, also those connected from the start. Drop "터미널은 닫아도 돼요." when you skipped P2.
+First check what the user installed in P2 (Docker: `docker info`; Java: `java -version`; Android Studio: the `ANDROID_HOME` folder exists). Xcode is not checked here as a required install. A required install that does not work is handled at the end of this section. Then check every service on the list as described above. A sign-in that does not work is not a reason to wait: fix only what needs nothing from the user, then send this message. It names every service on the list, also those connected from the start. Drop "터미널은 닫아도 돼요." when you skipped P2.
 
 ````markdown
 준비가 끝났어요. 터미널은 닫아도 돼요.
@@ -174,6 +240,8 @@ First check what the user installed in P2 (Docker: `docker info`). A required in
 ````
 
 For a service the user skipped, write its line as `- {서비스 이름}: 지금은 건너뛰었어요. ({P1에 쓴 용도 한 줄}) 필요할 때 다시 요청드릴 수 있어요.` instead of "연결됐어요". For a service that is still not connected, use `- {서비스 이름}: 아직 연결되지 않았어요. ({P1에 쓴 용도 한 줄}) 필요할 때 다시 요청드릴 수 있어요.`.
+
+For a mobile app, add one line about the iPhone screen under the services: on a Mac while Xcode is not ready `- 아이폰 화면: Xcode를 받는 중이에요. 다 받으면 마저 설정할게요.`, on Windows `- 아이폰 화면: Windows에서는 확인할 수 없어서, 안드로이드 화면으로 확인해요. 아이폰에서 직접 보고 싶다면 [안내(영어)](https://docs.expo.dev/get-started/set-up-your-environment/?platform=ios&device=physical&mode=expo-go)를 보세요. 유료 애플 개발자 계정이 필요해요.` This is the only time you say it: do not repeat it after each task
 
 This message is not a stopping point. Do not end the turn after it and do not wait for the user to answer it (no "알겠습니다" needed). Start `SKILL.md` step 3 right away, in the same turn.
 

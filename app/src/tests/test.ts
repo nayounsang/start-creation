@@ -309,6 +309,14 @@ test('development preview serves isolated stage fixtures', async () => {
     const setup = await (await fetch(`${origin}/setup/`)).text();
     assert.match(setup, /<h2[^>]*>GitHub<\/h2>/);
     assert.doesNotMatch(setup, /class="missing"/);
+    assert.doesNotMatch(setup, />Xcode<\/h2>/);
+    const mac = await (await fetch(`${origin}/setup/?form=mobile-server`)).text();
+    for (const name of ['Xcode', 'Android Studio', 'Java']) assert.match(mac, new RegExp(`>${name}</h2>`));
+    assert.doesNotMatch(mac, /class="missing"/);
+    const windows = await (await fetch(`${origin}/setup/?form=mobile-server&os=Windows`)).text();
+    assert.match(windows, />Android Studio<\/h2>/);
+    for (const page of [mac, windows]) assert.match(page, /developer\.android\.com\/studio\/terms/);
+    assert.doesNotMatch(windows, />(Xcode|Java|Docker)<\/h2>/);
     const desktop = await (await fetch(`${origin}/desktop/`)).text();
     assert.match(desktop, /<h2[^>]*>Claude<\/h2>/);
     assert.match(desktop, /<h2[^>]*>Codex<\/h2>/);
