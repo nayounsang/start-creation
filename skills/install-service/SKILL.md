@@ -9,6 +9,10 @@ description: Set up a project made by create-project for everyday use on the use
 
 **Before you ask the user anything:** follow `~/.start-creation/skills/start-creation/ASKING.md`.
 
+**Before you run `node`, `pnpm`, `npx` or `git commit` in the project:** follow `~/.start-creation/skills/start-creation/NODE.md`.
+
+**Before any work in the project:** follow `~/.start-creation/skills/start-creation/PROJECT_CHAT.md`.
+
 Run this inside a project made by `create-project`. `~/.start-creation/docs/PROJECT_CREATION.md` ("내 기기에서 쓰기") is the single source; do not invent other tools. The user is a non-developer: no technical questions. Choose defaults yourself, record assumptions in `docs/agent/install.md`, and report them. Write user-facing text in the plan's language, in short plain sentences, without development terms. Ask the user only for what you cannot do: sign up, log in, grant a permission, approve a cost, or operate a device.
 
 ## 1. Which way?
@@ -27,7 +31,7 @@ If `docs/agent/install.md` already exists, the service is set up: run only the "
 
 ## 2. Checks and real data
 
-1. Connect GitHub as the `work-ticket` skill says under "Pick the ticket" (only what is missing). Update `main` with a fast-forward pull. Work on `chore/install` for the files this skill adds. `nvm use`, `pnpm install`, `pnpm verify`. A failed check stops here; fix it first.
+1. Connect GitHub as the `work-ticket` skill says under "Pick the ticket" (only what is missing). Update `main` with a fast-forward pull. Work on `chore/install` for the files this skill adds. `pnpm install`, `pnpm verify`, with the Node of `NODE.md`. A failed check stops here; fix it first.
 2. If the project has `supabase/`: the user's real data must not live in the development database, which tickets may reset. Create one remote Supabase project for it exactly as `deploy-service` step 3 items 1, 2, 3 and 6 say (free plan; ask only if it costs money). Set the Auth site URL and redirect URLs to the address of step 3. If the project has social login, register the apps for that address with `AUTH.md` of `work-ticket` ("Production"). Tell the user that a free project can pause when nobody uses it for a while, and that opening the Supabase dashboard resumes it; check that rule on the official page first.
 
 ## 3. Set it up

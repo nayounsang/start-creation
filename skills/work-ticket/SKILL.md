@@ -1,6 +1,6 @@
 ---
 name: work-ticket
-description: Build the next task (ticket) of a project made by create-project. Use whenever the user asks in plain words to build, continue or finish the next feature, for example "다음 기능 만들어줘", "이어서 해줘", "작업 목록 진행해줘", "3번 기능 해줘", or names a task in tickets/. For tasks that change the screen, shows up to three screen options in a chat card first and gets the user's approval, then builds the approved option, checks it on screen and merges it.
+description: Build the next task (ticket) of a project made by create-project. Use whenever the user asks in plain words to build, continue or finish the next feature, for example "다음 기능 만들어줘", "이어서 해줘", "작업 목록 진행해줘", "3번 기능 해줘", or just "다음" after a finished task, or names a task in tickets/. For tasks that change the screen, shows up to three screen options in a chat card first and gets the user's approval, then builds the approved option, checks it on screen and merges it.
 ---
 
 # Work a ticket
@@ -8,6 +8,10 @@ description: Build the next task (ticket) of a project made by create-project. U
 **First, once per conversation:** follow `~/.start-creation/skills/start-creation/UPDATE.md`, which checks for a newer start-creation.
 
 **Before you ask the user anything:** follow `~/.start-creation/skills/start-creation/ASKING.md`.
+
+**Before you run `node`, `pnpm`, `npx` or `git commit` in the project:** follow `~/.start-creation/skills/start-creation/NODE.md`.
+
+**Before any work in the project:** follow `~/.start-creation/skills/start-creation/PROJECT_CHAT.md`.
 
 Run this inside a project made by `create-project`. Tickets are `tickets/NNN-<name>.md`; the format is in `~/.start-creation/docs/PROJECT_CREATION.md` ("tickets"). The user is a non-developer: no technical questions. Choose defaults yourself, record assumptions in the ticket, and report them. Write user-facing text in the plan's language, in short plain sentences, without development terms.
 
@@ -45,4 +49,4 @@ The login ticket also follows `AUTH.md` in this skill's folder: it registers the
 2. Run the project's verification commands from `AGENTS.md`. A failed check is not done.
 3. Start the app and do the ticket's "how to check on screen" steps with the project's browser tools. For a UI ticket, compare the result with the approved option at desktop and narrow width.
 4. Set `status: done` in the last commit of the branch. Commit, open the pull request and merge it after CI passes, as `AGENTS.md` says. The ticket is done only when that merge is on `main`; if it cannot be merged, fix the cause and do not report it as done.
-5. Tell the user, in plain words, what they can now do on screen and any assumption you made. Offer the next ticket that can start now. When no ticket is left, read `answers.summary.purpose` and `form` in `.start-creation/state.json`: for a public service, offer to put it online with `deploy-service`; for a personal service, offer to set it up for everyday use on their computer or phone with `install-service`. If `docs/agent/deploy.md` exists, the service is already online: say that this change went online with the merge. For a desktop app, raise the `package.json` version in the ticket's pull request (patch for a fix, minor for a feature) so the merge publishes a new download. If `docs/agent/install.md` exists, run the "update" part of `install-service` step 3 for the new `main` and say that the change is on their device. Ask the user only for what you cannot do yourself: log in, grant a permission, approve a cost, or operate a device.
+5. Leave the app running with the changed screen open for the user: in the app's in-app browser for web, the app window for desktop, the simulator for mobile. Never stop it, even when an older `AGENTS.md` says to. Then tell the user, in plain words, what they can now do on that screen and any assumption you made. When another ticket can start now, end with these two lines, in the plan's language: `다음 작업: **{작업 이름}**` and `이어서 만들려면 "다음"이라고, 고칠 점이 있으면 그대로 말해 주세요.` When no ticket is left, read `answers.summary.purpose` and `form` in `.start-creation/state.json`: for a public service, offer to put it online with `deploy-service`; for a personal service, offer to set it up for everyday use on their computer or phone with `install-service`. If `docs/agent/deploy.md` exists, the service is already online: say that this change went online with the merge. For a desktop app, raise the `package.json` version in the ticket's pull request (patch for a fix, minor for a feature) so the merge publishes a new download. If `docs/agent/install.md` exists, run the "update" part of `install-service` step 3 for the new `main` and say that the change is on their device. Ask the user only for what you cannot do yourself: log in, grant a permission, approve a cost, or operate a device.

@@ -6,6 +6,8 @@
 
 명령, 설치, 기술 확인은 AI가 실행한다. 사용자에게 코드·로그·명령·검사 결과를 확인해 달라고 하지 않는다. 정해진 도구가 없으면 AI가 그 도구를 설치하거나 연결한다. 다른 도구로 바꾸지 않는다. 사용자가 확인하는 것은 실행 중인 앱의 화면과 흐름이다.
 
+Node가 필요한 명령(`node`, `pnpm`, `npx`, 훅이 도는 `git commit`·`git push`)은 매번 프로젝트 폴더에서 `source ~/.nvm/nvm.sh && nvm use >/dev/null &&`로 시작한다. Windows에서는 먼저 `nvm use <.nvmrc의 버전>`을 실행한다. 앱에 함께 들어 있는 Node는 쓰지 않는다. 네이티브 모듈을 불러오지 못해 서명 오류가 나며, 컴퓨터의 문제가 아니다.
+
 1. **문제 이해** — 요청, 관련 티켓, `docs/agent/product.md`를 읽는다. `product-context`와 `Superpowers`로 요구와 완료 조건을 정리한다. 결과는 사용자 행동과 화면에서 보이는 변화로 표현한다.
 2. **설계** — 승인된 `design_path`와 페르소나를 따른다. 화면에는 `expo-design-system`, `expo-native-ui`, `frontend-design`, `ui-ux-pro-max`를 적용한다. Expo·라우팅은 `expo-overview`, `expo-project-structure`, `expo-router`를 읽고, 동작은 `vercel-react-native-skills`와 `expo-animation`을 참고한다. FSD 위치는 Steiger로 확인한다. 코드는 SOLID 5원칙을 따른다.
 3. **구현** — `Ponytail`과 `Superpowers`를 사용해 필요한 만큼만 만든다. Expo API는 현재 SDK의 공식 문서를 확인한다. React Compiler를 추가하지 않는다. 로그인·개인정보·비밀값에는 `security-baseline`, `insecure-defaults`를 적용한다.
@@ -14,7 +16,7 @@
    - 먼저 `pnpm verify`를 실행한다. 이 명령은 코드 검사, Expo Doctor와 iOS·Android·Web 번들 생성을 실행한다. React Native Reusables 컴포넌트를 추가하거나 바꾸면 `pnpm ui:doctor`도 실행한다.
    - 화면이나 앱 흐름을 바꾼 경우 검사가 통과한 뒤와 사용자 리뷰 전에 실제 가상 기기에서 앱을 연다. iOS는 `pnpm ios`, Android는 `pnpm android`를 실행한다. Expo CLI가 시뮬레이터나 에뮬레이터를 켜고 앱을 연다. 두 플랫폼을 지원하는 화면 변경은 iOS와 Android에서 모두 확인하고, 한 플랫폼만 바뀌면 해당 기기만 켠다. 가상 기기나 Maestro CLI가 없으면 AI가 설치·설정한다. 사용자는 실제 기기 권한이 필요할 때만 안내한다.
    - Metro가 실행 중인 동안 Maestro CLI(`maestro test <flow.yaml>`)로 승인된 티켓의 사용자 흐름과 화면 결과를 확인한다. 필요한 흐름 파일이 없으면 승인 티켓에 있는 동작만 테스트로 만든다. 티켓이 없는 시작 화면은 앱이 열리고 첫 화면이 보이는지 확인한다. Web 번들 검사는 네이티브 기기 실행을 대신하지 않는다.
-   - Expo Go에 없는 네이티브 모듈이나 네이티브 설정을 바꾼 경우에는 `pnpm exec expo run:ios` 또는 `pnpm exec expo run:android`로 개발 앱을 빌드해 연 뒤 Maestro를 실행한다. 확인이 끝나면 Metro를 종료하고 가상 기기를 끈다. 필요한 권한이나 실제 기기 조작만 사용자에게 요청한다. 실패하면 AI가 원인을 고치고 다시 실행한다.
+   - Expo Go에 없는 네이티브 모듈이나 네이티브 설정을 바꾼 경우에는 `pnpm exec expo run:ios` 또는 `pnpm exec expo run:android`로 개발 앱을 빌드해 연 뒤 Maestro를 실행한다. 확인이 끝나도 Metro와 가상 기기는 끄지 않는다. 사용자가 화면을 볼 수 있게 켠 채 두고, 이 프로젝트의 것이 이미 켜져 있으면 그대로 쓴다. 필요한 권한이나 실제 기기 조작만 사용자에게 요청한다. 실패하면 AI가 원인을 고치고 다시 실행한다.
 6. **제출** — AI가 변경을 정리하고 가능한 저장소 제출·자동 검사 흐름을 처리한다. 출시 작업에는 `release-readiness`를 적용한다. 사용자는 실행 중인 앱에서 확인할 화면과 행동만 안내받는다.
 
 스킬과 연결 도구는 설치된 항목만 사용한다. 필요한 MCP가 없으면 AI가 연결한 뒤 사용한다. 스크립트는 읽기만 하지 말고 AI가 직접 실행한다. 사용자가 해야 할 일은 로그인, 권한 허용, 계정·대상 선택, 비용 승인, 실제 기기 조작처럼 AI가 대신할 수 없는 일로 제한한다. 이때 현재 화면의 앱·페이지·메뉴·버튼 이름을 확인하고 정확한 순서로 안내한다. 사용자가 마치면 결과를 다시 확인하고 남은 일을 처리한다. 확인은 비용, 데이터 삭제처럼 되돌리기 어려운 일, 제품의 모습과 동작에 대해서만 받는다. 기술 선택이나 동의 말고는 길이 없는 일은 묻지 않고 처리한다.

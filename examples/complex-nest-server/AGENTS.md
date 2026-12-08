@@ -6,6 +6,8 @@
 
 명령, 설치, 기술 확인은 AI가 실행한다. 사용자에게 코드·로그·명령·검사 결과를 확인해 달라고 하지 않는다. 정한 도구가 없으면 AI가 설치하거나 연결한다. 사용자가 확인하는 것은 실행 중인 프로그램의 화면과 흐름이다.
 
+Node가 필요한 명령(`node`, `pnpm`, `npx`, 훅이 도는 `git commit`·`git push`)은 매번 프로젝트 폴더에서 `source ~/.nvm/nvm.sh && nvm use >/dev/null &&`로 시작한다. Windows에서는 먼저 `nvm use <.nvmrc의 버전>`을 실행한다. 앱에 함께 들어 있는 Node는 쓰지 않는다. 네이티브 모듈을 불러오지 못해 서명 오류가 나며, 컴퓨터의 문제가 아니다.
+
 1. **문제 이해** — 요청, 티켓, `docs/agent/product.md`, 필요한 경우 `docs/agent/backend.md`를 읽는다. `product-context`와 `Superpowers`로 사용자 행동과 완료 조건을 정리한다.
 2. **설계** — `backend-conventions`와 NestJS·Turborepo 공식 문서를 참고한다. Supabase로 처리할 수 없는 확인된 요구가 있는지 먼저 판단한다. 계약은 `packages/contracts`에 둔다. SOLID 5원칙에 따라 설계한다.
 3. **구현** — `Ponytail`과 `Superpowers`를 적용한다. 입력·환경 변수·토큰·서비스 응답은 Zod로 확인한다. 인증은 기본 차단하고 공개 경로만 표시한다. 비밀값·개인정보에는 `security-baseline`과 `insecure-defaults`를 적용한다.

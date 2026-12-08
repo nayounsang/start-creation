@@ -9,6 +9,10 @@ description: Put a public service made by create-project online after all its ti
 
 **Before you ask the user anything:** follow `~/.start-creation/skills/start-creation/ASKING.md`.
 
+**Before you run `node`, `pnpm`, `npx` or `git commit` in the project:** follow `~/.start-creation/skills/start-creation/NODE.md`.
+
+**Before any work in the project:** follow `~/.start-creation/skills/start-creation/PROJECT_CHAT.md`.
+
 Run this inside a project made by `create-project`. `~/.start-creation/docs/PROJECT_CREATION.md` ("배포") is the single source; do not invent other hosts or tools. The user is a non-developer: no technical questions. Choose defaults yourself, record assumptions in `docs/agent/deploy.md`, and report them. Write user-facing text in the plan's language, in short plain sentences, without development terms. Ask the user only for what you cannot do: sign up, log in, grant a permission, approve a cost, or operate a device.
 
 ## 1. Can this project be deployed?
@@ -34,7 +38,7 @@ Then connect GitHub as the `work-ticket` skill says under "Pick the ticket" (onl
 Run every sign-in check below (`supabase`, `vercel`, `eas`) as `create-project`'s `SETUP.md` "Checking a sign-in yourself" says. In Codex a check from the sandbox is not a result.
 
 1. Follow the global Git workflow: update `main` with a fast-forward pull and work on `chore/deploy`.
-2. `nvm use`, `pnpm install`, `pnpm verify`. Run `scripts/check-inventory.mjs` if the project has it. A failed check stops the deployment; fix it first.
+2. `pnpm install`, `pnpm verify`, with the Node of `NODE.md`. Run `scripts/check-inventory.mjs` if the project has it. A failed check stops the deployment; fix it first.
 3. The privacy policy and terms drafts in `docs/legal/` exist and match `docs/legal/data-inventory.md`. If they are missing, write them as PROJECT_CREATION.md says before going on.
 4. Web only: run the project's `seo-audit` skill on the public pages and fix what it finds, so a shared link shows the service's title, description and preview image (meta tags, Open Graph, `robots`, sitemap). Make the preview image from the approved design.
 5. Read each service's current free limits and prices from the official pages and update `docs/agent/costs.md` (Supabase, Vercel or EAS, for mobile the Apple and Google developer fees, and for desktop the Apple fee and the Windows signing service or certificate).
