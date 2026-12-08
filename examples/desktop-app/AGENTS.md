@@ -6,13 +6,15 @@
 
 명령, 설치, 기술 확인은 AI가 실행한다. 사용자에게 코드·로그·명령·검사 결과를 확인해 달라고 하지 않는다. 정한 도구가 없으면 AI가 설치하거나 연결한다. 사용자가 확인하는 것은 실행 중인 앱의 화면과 흐름이다.
 
+Node가 필요한 명령(`node`, `pnpm`, `npx`, 훅이 도는 `git commit`·`git push`)은 매번 프로젝트 폴더에서 `source ~/.nvm/nvm.sh && nvm use >/dev/null &&`로 시작한다. Windows에서는 먼저 `nvm use <.nvmrc의 버전>`을 실행한다. 앱에 함께 들어 있는 Node는 쓰지 않는다. 네이티브 모듈을 불러오지 못해 서명 오류가 나며, 컴퓨터의 문제가 아니다.
+
 1. **문제 이해** — 요청, 티켓, `docs/agent/product.md`를 읽는다. `product-context`와 `Superpowers`로 필요한 행동과 완료 조건을 정리한다.
 2. **설계** — 승인된 `design_path`와 페르소나를 따른다. 화면은 `ui-ux-pro-max`, `frontend-design`, `shadcn`을 참고한다. React 구성은 `composition-patterns`를 참고하고 FSD 위치를 정한 뒤 `pnpm architecture`를 실행한다. 코드는 SOLID 5원칙을 따른다.
 3. **구현** — `Ponytail`과 `Superpowers`를 적용한다. Electron 경계는 `electron-security`와 현재 Electron 공식 문서를 따른다. React 코드는 `vercel-react-best-practices`를 참고한다. 인증·개인정보·비밀값은 `security-baseline`과 `insecure-defaults`를 따른다.
 4. **리뷰** — 변경 코드를 읽는다. `code-review-and-quality`, `differential-review`, `security-and-hardening`으로 동작과 보안 경계를 확인한다. 성능 변경에는 `performance-optimization`, 의존성 변경에는 `supply-chain-risk-auditor`를 적용한다.
 5. **검증**
    - Betterleaks 1.10.1을 공식 릴리스 체크섬으로 확인한 뒤 `pnpm verify`를 실행한다. 이 명령은 코드 검사, 패키징, Electron E2E와 의존성 검사를 실행한다.
-   - 화면, 탐색, IPC 또는 접근성 동작을 바꾼 경우 검사가 통과한 뒤와 사용자 리뷰 전에 `pnpm start`로 개발용 Electron 창을 연다. `pnpm e2e`의 Playwright Test Electron API로 실제 창과 사용자 흐름을 확인하고, `axe`로 접근성을 검사한다. 바뀐 흐름에 테스트가 없으면 승인 티켓으로 테스트를 추가한다. 테스트가 없어 통과한 결과는 흐름 검증으로 보지 않는다.
+   - 화면, 탐색, IPC 또는 접근성 동작을 바꾼 경우 검사가 통과한 뒤와 사용자 리뷰 전에 `pnpm start`로 개발용 Electron 창을 연다. `pnpm e2e`의 Playwright Test Electron API로 실제 창과 사용자 흐름을 확인하고, `axe`로 접근성을 검사한다. 바뀐 흐름에 테스트가 없으면 승인 티켓으로 테스트를 추가한다. 테스트가 없어 통과한 결과는 흐름 검증으로 보지 않는다. 확인이 끝나도 개발용 창은 끄지 않는다. 사용자가 화면을 볼 수 있게 켠 채 두고, 이미 켜져 있으면 그대로 쓴다.
    - Forge, 보안 퓨즈 또는 패키징 설정을 바꾼 경우에는 `pnpm verify`에서 생성된 패키지를 `out/`에서 찾아 macOS `open`, Windows `start`, Linux `xdg-open`으로 실행한다. `mcp__cua_repl`로 패키지 창이 열리고 첫 화면이 보이는지 확인한다. IPC는 Playwright Test의 Electron 실행으로 확인한다. Chrome DevTools MCP와 Playwright MCP는 브라우저 앱을 검사할 때만 사용하며 Electron IPC 검증을 대신하지 않는다.
    - 확인이 끝나면 개발 서버와 앱 창을 닫는다. 실패는 AI가 고치고 다시 실행한다.
 6. **제출** — AI가 변경과 검사 결과를 확인하고 저장소 제출 흐름을 처리한다. 출시 작업에는 `release-readiness`를 적용한다. 사용자에게는 앱에서 할 수 있는 일과 결과를 쉬운 말로 알린다.
