@@ -7,6 +7,8 @@ description: Put a public service made by create-project online after all its ti
 
 **First, once per conversation:** follow `~/.start-creation/skills/start-creation/UPDATE.md`, which checks for a newer start-creation.
 
+**Before you ask the user anything:** follow `~/.start-creation/skills/start-creation/ASKING.md`.
+
 Run this inside a project made by `create-project`. `~/.start-creation/docs/PROJECT_CREATION.md` ("배포") is the single source; do not invent other hosts or tools. The user is a non-developer: no technical questions. Choose defaults yourself, record assumptions in `docs/agent/deploy.md`, and report them. Write user-facing text in the plan's language, in short plain sentences, without development terms. Ask the user only for what you cannot do: sign up, log in, grant a permission, approve a cost, or operate a device.
 
 ## 1. Can this project be deployed?
@@ -40,13 +42,13 @@ Run every sign-in check below (`supabase`, `vercel`, `eas`) as `create-project`'
 ## 3. Supabase (only when the project has `supabase/`)
 
 1. Check `supabase projects list --agent no`. If it fails, ask for the sign-in with the terminal and Supabase parts of `create-project`'s `SETUP.md` P2, then continue. If `create-project` left out the remote project's MCP, add it once the project exists.
-2. Before creating the remote project, tell the user what it costs (free plan first) and wait for approval. Create it on the free plan in the region closest to the plan's audience; record the region as an assumption. Never put the database password in chat or in files; let the CLI generate and keep it.
+2. Create the remote project on the free plan, in the region closest to the plan's audience, without asking for approval; record the region as an assumption. Tell the user once that it is free and go on without waiting. Ask first only if creating it would cost money. Never put the database password in chat or in files; let the CLI generate and keep it.
 3. `supabase link`, then `supabase db push` and `supabase functions deploy`, always with `--agent no`. Set function secrets with `supabase secrets set`; never commit them.
-4. Set the Auth site URL and redirect URLs to the production address once it is known (step 4, 5 or 5D; for desktop, the app's own sign-in return address), and turn on CAPTCHA for sign-up as PROJECT_CREATION.md says.
+4. Set the Auth site URL and redirect URLs to the production address once it is known (step 4, 5 or 5D; for mobile and desktop, the app's own sign-in return address), and turn on CAPTCHA for sign-up as PROJECT_CREATION.md says.
 5. If the project has social login, register the production apps and finish each provider's public step with `AUTH.md` of `work-ticket` (section "Production"), after the production address is known. Login does not work for the public before this is done.
 6. Run `supabase db advisors` against the remote project and fix every security finding.
 
-The cost message of item 2 also says: "일주일 동안 거의 안 쓰면 멈출 수 있어요. 원하지 않으면 Supabase 요금제를 {가격} {플랜 이름} 플랜으로 업그레이드가 필요해요." Fill in the cheapest plan whose projects do not pause, from Supabase's current pricing page, and check the pause rule there.
+The message of item 2 also says: "일주일 동안 거의 안 쓰면 멈출 수 있어요. 원하지 않으면 Supabase 요금제를 {가격} {플랜 이름} 플랜으로 업그레이드가 필요해요." Fill in the cheapest plan whose projects do not pause, from Supabase's current pricing page, and check the pause rule there.
 
 Development keeps using the local Supabase (`supabase start`). There is one remote project, the production one. No preview databases.
 
@@ -62,7 +64,7 @@ Development keeps using the local Supabase (`supabase start`). There is one remo
 ## 5. Mobile through EAS
 
 1. Check `eas whoami`. If it fails, ask for the Expo sign-in from `SETUP.md` P2.
-2. `eas init`, `eas build:configure` and `eas update:configure`. Use the plan's name for the bundle identifier and package (already set by `create-project`).
+2. `eas init`, `eas build:configure` and `eas update:configure`. Use the plan's name for the bundle identifier and package (already set by `create-project`). EAS does not get the project's `.env` files, because Git ignores them: set every `EXPO_PUBLIC_` value the app needs in production (such as the Supabase URL and public key) with `eas env:set --name <name> --value <value> --environment production --visibility plaintext`, give the production build profile in `eas.json` `"environment": "production"`, and run every `eas update` with `--environment production`. A server key is never an `EXPO_PUBLIC_` value.
 3. Send the store accounts message from `STORE.md` (S1). The Apple and Google developer accounts cost money and only the user can buy them. Continue with what does not need them; never wait in silence.
 4. `eas build --platform all --profile production`. When the accounts are ready, `eas submit` to TestFlight internal testing and the Google Play internal testing track. Google requires the very first Android upload in Play Console by hand; follow `STORE.md` for that step.
 5. Install the build from internal testing on the user's device only with their help (`STORE.md` S2), and walk through the main flow with Maestro on a simulator first.

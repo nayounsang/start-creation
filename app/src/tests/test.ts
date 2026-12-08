@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
+import { mkdtemp, rm, readFile, writeFile, chmod } from 'node:fs/promises';
+import { generateKeyPairSync, verify } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -472,4 +473,95 @@ test('a preview that would come up empty fails the build', async () => {
       await assert.rejects(readFile(join(design, 'preview.html')), body);
     }
   } finally { await rm(design, { recursive: true, force: true }); }
+});
+
+test('login secrets move from the downloaded file into the env file without being printed', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'secret-test-'));
+  const run = (...args: string[]) => spawnSync(process.execPath, ['../scripts/put-login-secret.mjs', ...args], { encoding: 'utf8' });
+  try {
+    const env = join(dir, '.env'), json = join(dir, 'client_secret.json'), key = join(dir, 'AuthKey_ABCDE12345.p8');
+    await writeFile(env, 'KEEP=1\nSUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=\nSUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET=\n');
+    await writeFile(json, JSON.stringify({ web: { client_id: 'id.example', client_secret: 'GOCSPX-a$&b' } }));
+    const google = run('google', json, env);
+    assert.equal(google.status, 0, google.stderr);
+    assert.doesNotMatch(google.stdout + google.stderr, /GOCSPX|id\.example/);
+    const saved = 'KEEP=1\nSUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=id.example\nSUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET=GOCSPX-a$&b\n';
+    assert.equal(await readFile(env, 'utf8'), saved);
+    await assert.rejects(readFile(json));
+
+    await writeFile(json, '{"web": GOCSPX-broken');
+    const broken = run('google', json, env);
+    assert.notEqual(broken.status, 0);
+    assert.doesNotMatch(broken.stdout + broken.stderr, /GOCSPX/);
+    assert.equal(await readFile(env, 'utf8'), saved);
+
+    const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    await writeFile(key, pair.privateKey.export({ type: 'pkcs8', format: 'pem' }));
+    const apple = run('apple', key, env, '--team-id', 'TEAM123456', '--client-id', 'com.example.web');
+    assert.equal(apple.status, 0, apple.stderr);
+    const [head, body, signature] = (await readFile(env, 'utf8')).match(/APPLE_CLIENT_SECRET=(.+)/)![1].split('.');
+    assert.ok(verify('sha256', Buffer.from(`${head}.${body}`), { key: pair.publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64url')));
+    const claims = JSON.parse(Buffer.from(body, 'base64url').toString());
+    assert.deepEqual([claims.iss, claims.sub, claims.aud], ['TEAM123456', 'com.example.web', 'https://appleid.apple.com']);
+    assert.ok(claims.exp - claims.iat <= 15777000);
+    assert.ok(!(apple.stdout + apple.stderr).includes(signature));
+    await readFile(key);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('a production sign-in secret reaches the Supabase CLI only through its environment', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'push-test-'));
+  try {
+    const seen = join(dir, 'seen.json'), json = join(dir, 'client_secret.json');
+    // A stand-in CLI that records what it was given and echoes the secret, as a careless error message would.
+    await writeFile(join(dir, 'supabase'), `#!${process.execPath}
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+if (args[0] === '--version') { console.log('3.5.0'); process.exit(0); }
+const work = args[args.indexOf('--workdir') + 1];
+fs.writeFileSync(${JSON.stringify(seen)}, JSON.stringify({ args, config: fs.readFileSync(work + '/supabase/config.toml', 'utf8'), secret: process.env.LOGIN_CLIENT_SECRET, work }));
+console.error('failed near ' + process.env.LOGIN_CLIENT_SECRET);
+`);
+    await chmod(join(dir, 'supabase'), 0o755);
+    await writeFile(json, JSON.stringify({ web: { client_id: 'id.example', client_secret: 'GOCSPX-prod' } }));
+    const run = spawnSync(process.execPath, ['../scripts/put-login-secret.mjs', 'google', json, 'supabase:abcdefghijklmnopqrst'], { encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
+    assert.equal(run.status, 0, run.stderr);
+    assert.doesNotMatch(run.stdout + run.stderr, /GOCSPX/);
+    const given = JSON.parse(await readFile(seen, 'utf8'));
+    assert.equal(given.secret, 'GOCSPX-prod');
+    assert.deepEqual(given.args.slice(0, 3), ['config', 'push', '--remote=abcdefghijklmnopqrst']);
+    assert.doesNotMatch(given.args.join(' ') + given.config, /GOCSPX/);
+    assert.deepEqual(given.config.match(/^\[.+\]$/gm), ['[auth.external.google]']);
+    await assert.rejects(readFile(join(given.work, 'supabase', 'config.toml')));
+    await assert.rejects(readFile(json));
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('a copied Kakao secret is saved and the clipboard emptied, without being printed', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'kakao-test-'));
+  try {
+    const clipboard = join(dir, 'clipboard'), env = join(dir, '.env');
+    // Stand-ins first on PATH, so the real clipboard is never read or changed.
+    await writeFile(join(dir, 'pbpaste'), `#!${process.execPath}\nprocess.stdout.write(require('node:fs').readFileSync(${JSON.stringify(clipboard)}));\n`);
+    await writeFile(join(dir, 'pbcopy'), `#!${process.execPath}\nconst fs = require('node:fs');\nfs.writeFileSync(${JSON.stringify(clipboard)}, fs.readFileSync(0));\n`);
+    for (const name of ['pbpaste', 'pbcopy']) await chmod(join(dir, name), 0o755);
+    const run = () => spawnSync(process.execPath, ['../scripts/put-kakao-secret.mjs', env, '--client-id', 'restkey0123456789abcdef'], { encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
+
+    // Something else on the clipboard is neither saved, shown nor removed.
+    for (const other of ['my private note', 'restkey0123456789abcdef']) {
+      await writeFile(clipboard, other);
+      const wrong = run();
+      assert.notEqual(wrong.status, 0);
+      assert.doesNotMatch(wrong.stdout + wrong.stderr, new RegExp(other));
+      assert.equal(await readFile(clipboard, 'utf8'), other);
+      await assert.rejects(readFile(env));
+    }
+
+    await writeFile(clipboard, 'KakaoSecret0123456789ABCDEF\n');
+    const done = run();
+    assert.equal(done.status, 0, done.stderr);
+    assert.doesNotMatch(done.stdout + done.stderr, /KakaoSecret/);
+    assert.match(await readFile(env, 'utf8'), /^SUPABASE_AUTH_EXTERNAL_KAKAO_CLIENT_SECRET=KakaoSecret0123456789ABCDEF$/m);
+    assert.equal(await readFile(clipboard, 'utf8'), '');
+  } finally { await rm(dir, { recursive: true, force: true }); }
 });
