@@ -54,6 +54,7 @@ export async function setupPage(params: URLSearchParams, nav: string) {
   const term = s.terminal[`${client}|${system}`];
   const values: Record<string, string> = {
     '허용 버튼 이름': '허용',
+    '받기 버튼 이름': '받기',
     '붙여넣기 키': term?.paste ?? '',
     '터미널 여는 안내': term && /[가-힣]/.test(term.guide) ? term.guide : '(현재 화면을 보고 AI가 쓰는 터미널 여는 안내)',
     '계정 이름': 'example-user',
@@ -64,7 +65,7 @@ export async function setupPage(params: URLSearchParams, nav: string) {
     const lines = raw.split('\n'), out: string[] = [];
     let skipping = false;
     lines.forEach((line, i) => {
-      if (line.startsWith('## ')) { const name = line.match(/^## (Docker|Supabase|Expo)$/)?.[1]; skipping = (name === 'Docker' && !docker) || (name === 'Supabase' && !server) || (name === 'Expo' && !mobile); }
+      if (line.startsWith('## ')) { const mac = system === 'macOS'; skipping = ({ Docker: !docker, Supabase: !server, Expo: !mobile, 'Android Studio': !mobile, Xcode: !mobile || !mac, Java: !mobile || !mac } as Record<string, boolean>)[line.slice(3)] ?? false; }
       else if (skipping && line === '' && !/^(\d+\.|\s)/.test(lines[i + 1] ?? '')) skipping = false;
       if (!skipping) out.push(line);
     });
@@ -82,7 +83,7 @@ export async function setupPage(params: URLSearchParams, nav: string) {
   const mNote = message('P1', '설치 안내', m => compose(s.note, m));
   const m1 = message('P1', '가입 안내', m => compose(dropP1(s.p1), m));
   // This placeholder sits inside a code block, where the highlight tag would show as text.
-  const m2 = message('P2', '터미널에서 할 일', m => compose(dropP2(s.p2).replace('{brew 경로}', '/opt/homebrew/bin/brew'), m));
+  const m2 = message('P2', '터미널에서 할 일', m => compose(dropP2(s.p2).replaceAll('{brew 경로}', '/opt/homebrew/bin/brew'), m));
   const mFail = message('P3', '설치가 안 됐고 원인을 못 찾았을 때', m => compose(s.fail, m));
   const mDone = message('P3', '결과', m => compose(result(s.done, m), m));
 

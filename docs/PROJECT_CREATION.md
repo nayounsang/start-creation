@@ -179,7 +179,7 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 | 형태 | 항목 |
 | --- | --- |
 | 웹·데스크톱 (클라이언트가 있는 Nest 포함) | Playwright 브라우저. Playwright MCP와 Chrome DevTools MCP는 예제의 `.mcp.json`(Claude)과 `.codex/config.toml`(Codex)에 서버 이름 `playwright`, `chrome-devtools`로 들어 있다. 같은 서버는 중복 등록하지 않는다. 데스크톱 실행 확인은 Playwright Electron을 쓴다. Next.js 웹은 Playwright MCP 없이 `chrome-devtools`만 넣고, `pnpm install` 뒤 `pnpm exec agent-browser install`로 확인용 브라우저를 받는다. |
-| 모바일 | Expo 가입과 `eas login`, Expo 공식 플러그인(Claude Code `claude plugin install expo@claude-plugins-official --scope project`, Codex `codex plugin add expo@openai-curated`), Android Studio·에뮬레이터·JDK, Maestro CLI. Maestro MCP(`maestro mcp`)는 예제의 `.mcp.json`과 `.codex/config.toml`에 `maestro`로 들어 있다. macOS는 Xcode와 iOS 시뮬레이터도 설치한다. Windows에서는 iOS 확인을 생략하고 그 사실을 알린다. |
+| 모바일 | Expo 가입과 `eas login`, Expo 공식 플러그인(Claude Code `claude plugin install expo@claude-plugins-official --scope project`, Codex `codex plugin add expo@openai-curated`), Android Studio·에뮬레이터·JDK, Maestro CLI. Maestro MCP(`maestro mcp`)는 예제의 `.mcp.json`과 `.codex/config.toml`에 `maestro`로 들어 있다. macOS는 Xcode와 iOS 시뮬레이터도 설치한다. Windows에서는 iOS 확인을 생략하고 그 사실을 알린다. 설치 방법과 사용자가 할 일은 `create-project`의 `SETUP.md` "Mobile tools"가 정한다. Xcode는 받는 데 오래 걸려 프로젝트 생성을 막지 않고, 아이폰 화면이 필요할 때 마저 설정한다. |
 | Nest | 클라이언트를 함께 만들면 해당 클라이언트 항목을 모두 적용한다. 테스트에 쓰는 HTTP 클라이언트는 `pnpm`으로 받는다. |
 
 **기획에 따라 판단해 추가하는 것**
