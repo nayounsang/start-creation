@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, writeFile, chmod, stat } from 'node:fs/promises';
+import { mkdtemp, rm, readFile, readdir, writeFile, chmod, stat } from 'node:fs/promises';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -645,4 +645,21 @@ test('a design answer reaches the conversation with the user\'s own opinion, and
   assert.match(ticket, /Do not inspect the options in a browser first/);
   assert.match(ticket, /apply it at once\. Never end the turn with a summary of it/);
   assert.doesNotMatch(ticket, /working enough to try/);
+});
+
+test('every skill is installed, and dependency updates never hold a ticket back', async () => {
+  const install = await readFile('../INSTALL.md', 'utf8');
+  for (const name of await readdir('../skills')) {
+    assert.match(install, new RegExp(`for skill in [^\\n]*\\b${name}\\b`), `${name} missing in the macOS link loop`);
+    assert.match(install, new RegExp(`foreach \\(\\$skill in [^\\n]*'${name}'`), `${name} missing in the Windows link loop`);
+  }
+  const skill = await readFile('../skills/security-update/SKILL.md', 'utf8');
+  assert.match(skill, /^name: security-update$/m);
+  assert.match(skill, /Never part of work-ticket/);
+  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /never hold a ticket back[\s\S]*security-update/);
+  for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app', 'complex-nest-server']) {
+    const agents = await readFile(`../examples/${example}/AGENTS.md`, 'utf8');
+    assert.match(agents, /`Security` 검사 실패는 작업을 막지 않는다/, example);
+    assert.doesNotMatch(agents, /먼저 고친다|수시로 확인하고/, example);
+  }
 });
