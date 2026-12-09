@@ -93,6 +93,7 @@ depends_on: []
 - Betterleaks, OSV-Scanner, pnpm audit, Dependabot, 지원되는 저장소의 GitHub Code Scanning
 - GitHub Actions: SHA 고정, 최소 권한, zizmor 검사
 - pnpm 12 잠금 파일에는 Dependabot 보안 알림과 보안 업데이트가 만들어지지 않는다(버전 업데이트는 된다. [지원 범위](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)). 취약점은 프로젝트의 `security.yml`(OSV-Scanner)로 찾는다.
+- Dependabot PR과 `Security` 검사 실패는 작업 티켓을 막지 않는다. `work-ticket`은 건드리지 않고, 사용자가 요청하면 `security-update` 스킬이 따로 처리한다. `work-ticket`은 `main`의 `Security`가 실패해 있을 때 끝 안내에 한 줄로만 알린다.
 - 프로젝트 CI와 에이전트가 함께 쓰는 pnpm check와 pnpm verify
 - React 프로젝트에는 React Hooks 규칙을 적용한다.
 
