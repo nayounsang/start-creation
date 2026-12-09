@@ -677,16 +677,15 @@ test('login setup says up front which console buttons the AI presses, so it does
   assert.match(blocks[1] ?? '', /'저장'·'만들기'·'다음'/, 'the second block is L1');
 });
 
-test('login setup has the AI press the download button of the secret file itself, and asks the user only after a failed try', async () => {
+test('login setup has the user press create and download in one go, so the AI waits for no second turn', async () => {
   const auth = await readFile('../skills/work-ticket/AUTH.md', 'utf8');
   const table = auth.split('### Buttons in the consoles')[1]?.split('### L0')[0] ?? '';
-  assert.match(table, /\| The download button of the file that holds it .* \| you \|/);
-  assert.match(table, /### Getting the file/);
-  assert.match(table, /The host app asks to allow a download \| Ask the user in one line to press its allow button\. This is not a failure\./);
-  assert.match(table, /You have not clicked it yet \| Do not ask the user to press it\. Click it\./);
-  assert.match(auth, /never ask the user to press the download button before you have clicked it yourself/);
-  // L2 names the download button and the host's allow prompt in advance, so the user's reply is the approval.
+  assert.match(table, /\(Google and Apple: create, then download the file; Kakao: copy\) \| the user \|/);
+  assert.match(auth, /each Google or Apple file is already in Downloads, because L2 had the user press the download button too/);
+  assert.doesNotMatch(auth, /download each Google or Apple file yourself|Getting the file/);
+  // L2 asks for both buttons in one message, and for the host's allow button, so the reply covers everything.
   const blocks = sectionBlocks(auth, /^## (Development)$/).Development ?? [];
-  assert.match(blocks[2] ?? '', /'\{다운로드 버튼 이름\}' 버튼은 제가 눌러 파일을 받을게요/, 'the third block is L2');
-  assert.match(blocks[2] ?? '', /앱이 허용을 물으면 '\{허용 버튼 이름\}' 버튼을 눌러 주세요/);
+  const l2 = blocks[2] ?? '';
+  assert.equal(l2.match(/'\{다운로드 버튼 이름\}' 버튼을 눌러 파일을 받아 주세요/g)?.length, 2, 'Google and Apple each ask for the download in the same message');
+  assert.match(l2, /앱이 허용을 물으면 '\{허용 버튼 이름\}' 버튼을 눌러 주세요/);
 });
