@@ -663,3 +663,11 @@ test('every skill is installed, and dependency updates never hold a ticket back'
     assert.doesNotMatch(agents, /먼저 고친다|수시로 확인하고/, example);
   }
 });
+
+test('login setup says up front which console buttons the AI presses, so it does not ask at each one', async () => {
+  const auth = await readFile('../skills/work-ticket/AUTH.md', 'utf8');
+  assert.match(auth, /입력과 '저장'·'만들기'·'다음' 같은 버튼 누르기, 꼭 필요한 약관 동의까지 제가 이어서 해요/);
+  const table = auth.split('## Buttons in the consoles')[1]?.split('### L0')[0] ?? '';
+  for (const row of [/\| Save, create .* \| you \| Press without asking\. \|/, /\| The button that creates or reveals a client secret or key .* \| the user \|/, /do not ask "may I continue\?" between screens/]) assert.match(table, row);
+  assert.match(auth, /The table "Buttons in the consoles" below/);
+});
