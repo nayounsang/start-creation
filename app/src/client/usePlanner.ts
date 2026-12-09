@@ -101,7 +101,7 @@ export function usePlanner() {
           : image,
       );
       saved = true;
-      await continueConversation(step);
+      await continueConversation(step, answers);
       setDone(true);
       setStatus(
         browser
