@@ -676,3 +676,17 @@ test('login setup says up front which console buttons the AI presses, so it does
   assert.ok(blocks.length >= 4, 'the Development section must still hold the messages L0-L3');
   assert.match(blocks[1] ?? '', /'저장'·'만들기'·'다음'/, 'the second block is L1');
 });
+
+test('login setup has the user press create and download in one go, so the AI waits for no second turn', async () => {
+  const auth = await readFile('../skills/work-ticket/AUTH.md', 'utf8');
+  const table = auth.split('### Buttons in the consoles')[1]?.split('### L0')[0] ?? '';
+  assert.match(table, /\(Google and Apple: create, then download the file; Kakao: copy\) \| the user \|/);
+  assert.match(auth, /each Google or Apple file is already in Downloads, because L2 had the user press the download button too/);
+  assert.doesNotMatch(auth, /download each Google or Apple file yourself|Getting the file/);
+  // L2 asks for both buttons in one message, and for the host's allow button, so the reply covers everything.
+  const blocks = sectionBlocks(auth, /^## (Development)$/).Development ?? [];
+  const l2 = blocks[2] ?? '';
+  assert.equal(l2.match(/파일을 받는 버튼을 눌러 주세요/g)?.length, 2, 'Google and Apple each ask for the download in the same message');
+  assert.match(l2, /앱이 허용을 물으면 허용 버튼을 눌러 주세요/);
+  assert.doesNotMatch(l2, /\{다운로드 버튼 이름\}|\{허용 버튼 이름\}/, 'L2 is sent before the user presses create, so it names no button of a later screen');
+});
