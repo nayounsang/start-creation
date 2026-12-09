@@ -19,7 +19,7 @@ The AI registers the apps itself in the provider consoles. The user does only wh
 5. **Stop before any secret appears.** Do not click the button that creates or reveals a client secret or key, and do not take a screenshot or read the page while one is shown. Never ask whether to create it (for Google: fill in the whole client form and leave its create button unpressed). Leave each console on the screen just before the secret (Kakao is the one exception, below) and send message L2 as written.
    - Google and Apple: the user only presses the button that creates the value; you download the file and the tool puts it in (step 6). Do not open `supabase/.env` for them.
    - Kakao has no file: the user presses the copy button of the client secret and the tool takes it from the clipboard (step 6). Do not press it yourself: the in-app browser keeps its own clipboard, which the tool cannot read (from Codex's documentation; not verified). In the REST API key's edit window the secret does not show at first, only after saving and opening the window again. So enter the callback there, save, and note the REST API key (not secret); then, as your very last step, open the window again by clicking by name, with no snapshot or screenshot, and leave it open for the user.
-6. When the user replies, download each Google or Apple file with the in-app browser, by clicking the download button by its name only: take no snapshot or screenshot and read nothing while a secret is on the screen, then close that window. If the browser cannot download (Claude Code Desktop: not verified), ask the user to press the download button. Put each file in with the tool. It prints no secret; never open or print the file yourself.
+6. When the user replies, download each Google or Apple file yourself with the in-app browser, by clicking the download button by its name only: take no snapshot or screenshot and read nothing while a secret is on the screen, then close that window. L2 told the user you would, so their reply is the approval for these files: do not ask again, and never ask the user to press the download button before you have clicked it yourself. The table "Getting the file" below says what to do when the file does not arrive. Put each file in with the tool. It prints no secret; never open or print the file yourself.
    - Google: `node ~/.start-creation/scripts/put-login-secret.mjs google <the new client_secret_*.json in Downloads> supabase/.env`. The tool removes the downloaded file; if it says it could not, remove that one file.
    - Apple: `node ~/.start-creation/scripts/put-login-secret.mjs apple <the new AuthKey_*.p8> supabase/.env --team-id <Team ID> --client-id <Services ID>`. Then move the key file out of Downloads to a folder outside the project.
    - Kakao: `node ~/.start-creation/scripts/put-kakao-secret.mjs supabase/.env --client-id <REST API key>`. It saves what the user copied and empties the clipboard. In Codex run it outside the sandbox: inside it the clipboard cannot be read. Never read the clipboard yourself.
@@ -39,10 +39,20 @@ The user's reply to L1 is their approval for every row marked "you". Do not ask 
 | The provider's required terms that block the work | you | L1 covers it. |
 | Submitting Kakao's business app conversion, after the user's identity check | you | Step 7. |
 | The button that creates or reveals a client secret or key (Google and Apple: create; Kakao: copy) | the user | Step 5: leave it unpressed. |
+| The download button of the file that holds it (Google: JSON download; Apple: the key's download) | you | Step 6, after the user's reply to L2. Not the row above: the secret is already made. |
 | Sign-in, identity check, payment, password | the user | Never fill or submit them. |
 | Moving a Google app from testing to production | not now | `deploy-service` does it ("Production"). |
 | Deleting or overwriting something that already exists in the console, or anything that costs | ask | `ASKING.md`. |
-| A permission prompt of the host app (for example to allow the browser) | the user | Not yours to answer. |
+| A permission prompt of the host app (for example to allow the browser, or to allow a download) | the user | Not yours to answer: ask for it in one line, then go on ("Getting the file"). |
+
+### Getting the file
+
+| What you see after clicking the download button | You do |
+| --- | --- |
+| The host app asks to allow a download | Ask the user in one line to press its allow button. This is not a failure. After their reply, look in Downloads first (file names only): the file often arrives by itself. Click the button again only if no new file is there. |
+| A new `client_secret_*.json` (Google) or `AuthKey_*.p8` (Apple) in Downloads | Run the tool of step 6. |
+| You could not click the button (Claude Code Desktop: not verified), or a second click brought no file | Only now ask the user to press the download button, naming it from the screen, in one line. Apple: a key downloads once; if it is gone, L3 says to create a new one. |
+| You have not clicked it yet | Do not ask the user to press it. Click it. |
 
 ### L0. Turn on the in-app browser
 
@@ -88,18 +98,20 @@ Keep only the chosen methods. Name each button and value from the current screen
 
 ## 구글
 1. 브라우저의 구글 화면에서 '{만들기 버튼 이름}' 버튼을 눌러 주세요.
-2. 나온 창은 닫지 말고 그대로 두세요. 파일은 제가 받을게요.
+2. 나온 창은 닫지 말고 그대로 두세요. '{다운로드 버튼 이름}' 버튼은 제가 눌러 파일을 받을게요.
 
 ## 애플
 1. {키를 만드는 버튼 순서}
-2. 다음 화면은 그대로 두세요. 파일은 제가 받을게요.
+2. 다음 화면은 그대로 두세요. '{다운로드 버튼 이름}' 버튼은 제가 눌러 파일을 받을게요.
 
 ## 카카오
 1. 열려 있는 카카오 창에서 **클라이언트 시크릿 → 카카오 로그인 → 코드**를 복사해 주세요.
 2. 다른 것을 복사하지 말고 바로 진행해 주세요.
 
-모두 끝나면 "다 했어요"라고 알려 주세요.
+모두 끝나면 "다 했어요"라고 알려 주세요. 파일을 받을 때 앱이 허용을 물으면 '{허용 버튼 이름}' 버튼을 눌러 주세요.
 ````
+
+Keep the last sentence only when Google or Apple is chosen.
 
 ### L3. Only when a tool got no value
 
