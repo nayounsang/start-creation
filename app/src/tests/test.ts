@@ -607,3 +607,21 @@ test('a test plan is confirmed through the real server, with an approved design 
     if (id) await rm(join('.generated', id), { recursive: true, force: true });
   }
 });
+
+test('sign-in screens follow each provider\'s own button design, in the previews and in the build', async () => {
+  const ticket = await readFile('../skills/work-ticket/SKILL.md', 'utf8');
+  assert.match(ticket, /fix errors\. A screen with sign-in buttons also follows `LOGIN_UI\.md`/);
+  assert.match(ticket, /Every screen with sign-in buttons follows `LOGIN_UI\.md`/);
+  const guide = await readFile('../skills/work-ticket/LOGIN_UI.md', 'utf8');
+  const links = [...guide.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map(m => m[1]);
+  for (const link of [
+    'https://developers.google.com/static/identity/images/g-logo.png',
+    'https://developers.google.com/static/identity/images/signin-assets.zip',
+    'https://devimages-cdn.apple.com/design/resources/download/Logo-Sign-in-with-Apple.dmg',
+    'https://docs.expo.dev/versions/latest/sdk/apple-authentication/',
+    'https://developers.kakao.com/tool/images/resource/preview/login-complete-ko.svg',
+    'https://developers.kakao.com/docs/ko/kakaologin/design-guide',
+  ]) assert.ok(links.includes(link), link);
+  for (const value of ['#FEE500', '#131314', '#747775', 'AppleAuthenticationButton', '12 px', '카카오 로그인']) assert.ok(guide.includes(value), value);
+  assert.match(await readFile('../docs/PROJECT_CREATION.md', 'utf8'), /LOGIN_UI\.md/);
+});
