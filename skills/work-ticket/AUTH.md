@@ -28,7 +28,7 @@ The AI registers the apps itself in the provider consoles. The user does only wh
 7. Kakao: start its business app conversion in step 4 when the identity check is done; it can take days. Do not wait: finish the ticket with the other methods, keep the Kakao code behind its config and record it in the ticket. When it is approved, turn email to required consent and check again. If it is refused, connect Kakao without email: set "Allow users without an email" in the Kakao provider settings, ask the email on first sign-in if the service needs it, and record the assumption.
 8. Apple on the web needs a signing key file; the tool of step 6 turns it into the secret. The secret expires after six months: write the date the tool prints in the ticket and tell the user in one line. Not yet verified with a real Apple account. Apple inside the mobile app needs no secret, key file or `.env` line: put the app's bundle identifier in `client_id` yourself (`config.toml`, and the production project) and leave Apple out of L2.
 
-## Buttons in the consoles
+### Buttons in the consoles
 
 The user's reply to L1 is their approval for every row marked "you". Do not ask for it again, do not ask "may I continue?" between screens, and do not report between screens: one message when you stop (L2).
 
