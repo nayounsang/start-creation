@@ -1,4 +1,5 @@
 import { App } from "@modelcontextprotocol/ext-apps";
+import { ticketHandoff } from "./handoff";
 import type { Step } from "./types";
 
 export const browser = location.protocol === "http:";
@@ -114,7 +115,7 @@ export async function loadOption(step: Step, option: string) {
   return JSON.parse(text) as { html: string; policy: string | null };
 }
 
-export async function continueConversation(step: Step) {
+export async function continueConversation(step: Step, answers: Record<string, string>) {
   if (!app) return;
   const response = await app.sendMessage({
     role: "user",
@@ -123,7 +124,7 @@ export async function continueConversation(step: Step) {
         type: "text",
         text:
           step.stage === "ticket_design"
-            ? `티켓 ${step.ticket}의 시안 답변을 제출했습니다. 세션 ${step.session_id}. read_flow로 확인하고 work-ticket 지침에 따라 이어서 진행해 주세요.`
+            ? ticketHandoff(step, answers)
             : `기획 답변을 제출했습니다. 세션 ${step.session_id}, 단계 ${step.stage}. read_flow로 확인하고 start-creation 지침에 따라 다음 단계로 진행해 주세요.`,
       },
     ],

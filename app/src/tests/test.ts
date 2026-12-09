@@ -9,6 +9,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { moodPresets } from '../client/stages/moods.ts';
 import { isVisible } from '../client/visible.ts';
+import { ticketHandoff } from '../client/handoff.ts';
 
 test('planning answers persist and earlier changes mark later steps for review', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'flow-test-'));
@@ -624,4 +625,24 @@ test('sign-in screens follow each provider\'s own button design, in the previews
   ]) assert.ok(links.includes(link), link);
   for (const value of ['#FEE500', '#131314', '#747775', 'AppleAuthenticationButton', '12 px', '카카오 로그인']) assert.ok(guide.includes(value), value);
   assert.match(await readFile('../docs/PROJECT_CREATION.md', 'utf8'), /LOGIN_UI\.md/);
+});
+
+test('a design answer reaches the conversation with the user\'s own opinion, and the skill acts on it before anything else', async () => {
+  const step = { ticket: '001', session_id: '5B1F9E57-6409-4786-B4C7-595471B0B5A5' };
+  const change = ticketHandoff(step, { decision: 'change', feedback: '로그인 버튼에 공식 로고를 써 주세요' });
+  assert.match(change, /티켓 001의 시안을 고쳐 주세요/);
+  assert.ok(change.includes('"로그인 버튼에 공식 로고를 써 주세요"') && change.includes(step.session_id));
+  assert.match(change, /같은 카드로 다시 보여 주세요/);
+  assert.match(ticketHandoff(step, { decision: 'change' }), /첨부한 이미지를 봐 주세요/);
+  const accept = ticketHandoff(step, { decision: 'accept', choice: 'b' });
+  assert.match(accept, /시안을 승인했어요/);
+  assert.match(accept, /선택한 안 B/);
+  assert.doesNotMatch(accept, /고쳐 주세요/);
+  const ticket = await readFile('../skills/work-ticket/SKILL.md', 'utf8');
+  assert.match(ticket, /the design card is the first thing you make after reading the ticket: before the login-app registration/);
+  assert.match(ticket, /after the design is accepted and before you build/);
+  assert.match(ticket, /as a mockup: show the states with sample content/);
+  assert.match(ticket, /Do not inspect the options in a browser first/);
+  assert.match(ticket, /apply it at once\. Never end the turn with a summary of it/);
+  assert.doesNotMatch(ticket, /working enough to try/);
 });

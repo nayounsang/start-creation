@@ -35,7 +35,7 @@
 | 제품 맥락 | docs/agent/product.md는 확정 기획에서 만든다. 서버가 있으면 backend.md를 필요한 범위에서 둔다. 코드와 도구가 이미 제공하는 구조·검사 설명 문서는 만들지 않는다. |
 | 디자인 기준 | 실제 프로젝트 생성 때 확정 기획의 승인된 design_path에서 만드는 design-system/{제품}/MASTER.md. 형태별 레퍼런스에는 넣지 않는다. |
 | 한글 글꼴 | 한국어 UI에는 Pretendard Variable을 앱에 포함하고 `font-sans` 토큰에 연결한다. 승인된 design_path의 글꼴 선택이 있으면 이를 따른다. |
-| 기획 이력 | 사용자 행동 단위의 기대 결과를 담은 tickets/. 형식·쪼개기·의존·완료는 아래 "작업 티켓"을 따르고 `work-ticket` 스킬이 한 장씩 처리한다. 화면이 바뀌는 티켓은 구현 전에 시안을 최대 3개 보여 주고 사용자의 피드백과 승인을 받는다. |
+| 기획 이력 | 사용자 행동 단위의 기대 결과를 담은 tickets/. 형식·쪼개기·의존·완료는 아래 "작업 티켓"을 따르고 `work-ticket` 스킬이 한 장씩 처리한다. 화면이 바뀌는 티켓은 구현 전에, 다른 준비보다 먼저 시안을 최대 3개 보여 주고 사용자의 피드백과 승인을 받는다. 시안은 동작하는 화면이 아니라 눈으로 보는 목업이면 된다. |
 | 설치된 스킬 | .agents/skills/ 원본, .claude/skills/ 연결, skills-lock.json의 고정 정보 |
 | 실행 설정 | 필요한 프로젝트 범위 MCP·플러그인 설정, hooks와 CI |
 | 런타임·패키지 | package.json, 잠금 파일, tsconfig, ESLint·Prettier·Lefthook 설정. 형태별 Node 버전을 .nvmrc와 engines에 고정하고 packageManager로 패키지 관리자를 고정한다. |
