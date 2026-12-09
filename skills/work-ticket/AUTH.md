@@ -15,7 +15,7 @@ The AI registers the apps itself in the provider consoles. The user does only wh
    - Create `supabase/.env` with two empty lines per method, `SUPABASE_AUTH_EXTERNAL_<GOOGLE|KAKAO|APPLE>_CLIENT_ID=` and `..._CLIENT_SECRET=`, and use these names in `config.toml`. Write and check it with shell commands that print no value, never with your file tools: a file you opened with them can be shown to you again after the user changes it. Check that Git ignores it before writing; add it to `.gitignore` if not.
    - The callback address to register is `http://127.0.0.1:54321/auth/v1/callback`. Check it against `supabase status`.
 3. Open each chosen console in the in-app browser and send message L1. Wait for the reply.
-4. Register the apps yourself: project and consent screen (Google), app and Kakao Login with the callback (Kakao), identifier with Sign in with Apple (Apple). Read each provider's current official setup page and Supabase's guide for it first. Do not ask before any of it: L1 told the user you would, and their reply covers the provider's required terms. Choose every name, type and address yourself, and put none of them in a question. Never fill or submit a payment, identity or password screen.
+4. Register the apps yourself: project and consent screen (Google), app and Kakao Login with the callback (Kakao), identifier with Sign in with Apple (Apple). Read each provider's current official setup page and Supabase's guide for it first. Do not ask before any of it: L1 told the user you would, and their reply covers it. The table "Buttons in the consoles" below says which buttons you press and which you leave. Choose every name, type and address yourself, and put none of them in a question. Never fill or submit a payment, identity or password screen.
 5. **Stop before any secret appears.** Do not click the button that creates or reveals a client secret or key, and do not take a screenshot or read the page while one is shown. Never ask whether to create it (for Google: fill in the whole client form and leave its create button unpressed). Leave each console on the screen just before the secret (Kakao is the one exception, below) and send message L2 as written.
    - Google and Apple: the user only presses the button that creates the value; you download the file and the tool puts it in (step 6). Do not open `supabase/.env` for them.
    - Kakao has no file: the user presses the copy button of the client secret and the tool takes it from the clipboard (step 6). Do not press it yourself: the in-app browser keeps its own clipboard, which the tool cannot read (from Codex's documentation; not verified). In the REST API key's edit window the secret does not show at first, only after saving and opening the window again. So enter the callback there, save, and note the REST API key (not secret); then, as your very last step, open the window again by clicking by name, with no snapshot or screenshot, and leave it open for the user.
@@ -27,6 +27,22 @@ The AI registers the apps itself in the provider consoles. The user does only wh
    Then check that every line of `supabase/.env` has a value without printing it, restart local Supabase and sign in with each method in the running app. A method that fails is not done.
 7. Kakao: start its business app conversion in step 4 when the identity check is done; it can take days. Do not wait: finish the ticket with the other methods, keep the Kakao code behind its config and record it in the ticket. When it is approved, turn email to required consent and check again. If it is refused, connect Kakao without email: set "Allow users without an email" in the Kakao provider settings, ask the email on first sign-in if the service needs it, and record the assumption.
 8. Apple on the web needs a signing key file; the tool of step 6 turns it into the secret. The secret expires after six months: write the date the tool prints in the ticket and tell the user in one line. Not yet verified with a real Apple account. Apple inside the mobile app needs no secret, key file or `.env` line: put the app's bundle identifier in `client_id` yourself (`config.toml`, and the production project) and leave Apple out of L2.
+
+### Buttons in the consoles
+
+The user's reply to L1 is their approval for every row marked "you". Do not ask for it again, do not ask "may I continue?" between screens, and do not report between screens: one message when you stop (L2).
+
+| Button or screen | Who | Rule |
+| --- | --- | --- |
+| Fields: names, types, callback and site addresses | you | Choose them yourself; put none of them in a question. |
+| Save, create (project, app, identifier, client), add, enable, next, continue | you | Press without asking. |
+| The provider's required terms that block the work | you | L1 covers it. |
+| Submitting Kakao's business app conversion, after the user's identity check | you | Step 7. |
+| The button that creates or reveals a client secret or key (Google and Apple: create; Kakao: copy) | the user | Step 5: leave it unpressed. |
+| Sign-in, identity check, payment, password | the user | Never fill or submit them. |
+| Moving a Google app from testing to production | not now | `deploy-service` does it ("Production"). |
+| Deleting or overwriting something that already exists in the console, or anything that costs | ask | `ASKING.md`. |
+| A permission prompt of the host app (for example to allow the browser) | the user | Not yours to answer. |
 
 ### L0. Turn on the in-app browser
 
@@ -60,7 +76,7 @@ Keep only the chosen methods, in this order.
 1. 열린 카카오 디벨로퍼스 화면에서 카카오 계정으로 로그인해 주세요.
 2. 본인인증을 물으면 직접 해 주세요. 카카오의 승인에 필요해요.
 
-모두 끝나면 "다 했어요"라고 알려 주세요. 그러면 설정은 제가 이어서 하고, 꼭 필요한 약관 동의도 제가 눌러요.
+모두 끝나면 "다 했어요"라고 알려 주세요. 그러면 입력과 '저장'·'만들기'·'다음' 같은 버튼 누르기, 꼭 필요한 약관 동의까지 제가 이어서 해요. 비밀 값을 만드는 버튼과 결제는 직접 해 주셔야 해요.
 ````
 
 ### L2. Get the secret values
