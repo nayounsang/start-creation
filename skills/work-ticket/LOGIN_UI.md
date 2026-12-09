@@ -58,7 +58,7 @@ Used by `work-ticket` for every screen with sign-in buttons: the option previews
 
 | Rule | Do | Do not |
 | --- | --- | --- |
-| Size | Same height, width, corner radius and gap for every button (Google: "approximately the same size and similar visual weight"; Apple: no smaller than the others). | Make one button smaller or weaker. |
+| Size | Stack the buttons vertically (Apple's 140 pt minimum width does not fit three side by side on a phone). Same height, width, corner radius and gap for every button (Google: "approximately the same size and similar visual weight"; Apple: no smaller than the others). | Make one button smaller or weaker. |
 | Visible | All buttons visible without scrolling, also on a 360×640 screen (Apple). | Hide one behind scrolling or a "more" link. |
 | Order | The order of the plan: `google`, `kakao`, `apple`. No provider fixes an order. | Put a provider first to push the others down. |
 | Wording | The provider's own title, in the service's language: `Google로 계속하기`, `Apple로 계속하기` (our translation of the official titles; both providers allow translation), and Kakao's own `카카오 로그인`. Same verb for Google and Apple. | A bare provider name, or your own words such as `구글 로그인하기`. |
@@ -73,7 +73,8 @@ Used by `work-ticket` for every screen with sign-in buttons: the option previews
 | Read in the project's browser or device tools | Expected |
 | --- | --- |
 | Fill, stroke and text color of each button | Exactly the values of section 2 |
-| Label of each button | Exactly the wording of section 3 |
+| Label of each custom button | Exactly the wording of section 3 |
+| Native Apple button | The `buttonType` you chose; its title is translated by the system, so do not compare it with the wording of section 3 |
 | Height, width, corner radius and gap | Equal on every button |
-| Screenshot at 390 px wide and at 360×640 | All buttons visible side by side without scrolling |
+| Screenshot at 390 px wide and at 360×640 | All buttons visible without scrolling, stacked vertically |
 | Logo of each button | From a file of section 1 (or the native Apple button), not an icon-library glyph |
