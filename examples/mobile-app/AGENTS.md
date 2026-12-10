@@ -23,4 +23,4 @@ Node가 필요한 명령(`node`, `pnpm`, `npx`, 훅이 도는 `git commit`·`git
 
 dependabot이 만든 PR과 `Security` 검사 실패는 작업을 막지 않는다. 작업 중에는 확인하거나 병합하지 않고, 사용자가 보안 업데이트를 요청하면 따로 처리한다.
 
-PR 생성·CI 확인·병합은 `gh`로 한다. Codex에서는 처음부터 샌드박스 밖에서 실행한다. 브라우저로 GitHub 승인을 요청하거나 `gh auth login`을 직접 실행하지 않는다. 샌드박스 밖의 `gh auth status`가 로그인되지 않았다고 할 때만 `create-project`의 `SETUP.md` P2로 로그인을 요청한다.
+PR 생성·CI 확인·병합은 `gh`로 한다. Codex와 샌드박스를 켠 Claude Code에서는 처음부터 샌드박스 밖에서 실행한다. 브라우저로 GitHub 승인을 요청하거나 `gh auth login`을 직접 실행하지 않는다. 샌드박스 밖의 `gh auth status`가 로그인되지 않았다고 할 때만 `create-project`의 `SETUP.md` P2로 로그인을 요청한다.
