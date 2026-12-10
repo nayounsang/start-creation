@@ -699,11 +699,21 @@ test('a ticket runs to the end: open details become assumptions, technical choic
   assert.match(part, /In Codex, and in Claude Code when its command sandbox is on, run `gh`, `git push`, `supabase`, builds, checks and the dev server outside the sandbox from the first try/);
   assert.match(part, /Never ask the user to sign in again because of an error from inside the sandbox\./);
   assert.match(part, /Never ask first\./);
+  assert.match(skill, /A ticket, once started, is never paused until it is merged on `main`/);
 });
 
 test('pull requests and merges go through gh, never a GitHub approval in the browser', async () => {
   assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /Never open GitHub in the browser for approval and never run `gh auth login` yourself/);
   for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app', 'complex-nest-server']) {
     assert.match(await readFile(`../examples/${example}/AGENTS.md`, 'utf8'), /PR 생성·CI 확인·병합은 `gh`로 한다\. .*브라우저로 GitHub 승인을 요청하거나/, example);
+  }
+});
+
+test('every new project tells its AI to settle technical details itself and to ask only what the user alone can do', async () => {
+  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /\| A check would sign in or delete an account \| Create local test users yourself/);
+  for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app', 'complex-nest-server']) {
+    const agents = await readFile(`../examples/${example}/AGENTS.md`, 'utf8');
+    assert.match(agents, /기획에 영향을 주지 않는 기술 구현.*사용자에게 묻지 않는다\./, example);
+    assert.match(agents, /질문은 사용자만 할 수 있는 일\(로그인, 비밀 값, 결제, 권한 창\)로 줄이고/, example);
   }
 });

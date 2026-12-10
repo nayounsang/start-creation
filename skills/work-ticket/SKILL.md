@@ -19,7 +19,7 @@ The cards need the `start-creation` MCP tools (`show_ticket_design`, `prepare_ti
 
 ## Finish in one go
 
-The user sees only the result. Once a ticket starts, end your turn only at one of these: the design card (step 2), a message of `AUTH.md` or `SETUP.md` that needs the user's own hands (sign-in, secret, payment, password, a permission window), or the ticket merged on `main` with the app open (step 3.5). A status report ("아직 마무리되지 않았어요", what is left, what failed, what is undecided) is never an end: do the next thing instead.
+A ticket, once started, is never paused until it is merged on `main`: keep working through every step without waiting for the user. The user sees only the result. Once a ticket starts, end your turn only at one of these: the design card (step 2), a message of `AUTH.md` or `SETUP.md` that needs the user's own hands (sign-in, secret, payment, password, a permission window), or the ticket merged on `main` with the app open (step 3.5). A status report ("아직 마무리되지 않았어요", what is left, what failed, what is undecided) is never an end: do the next thing instead.
 
 | What happens | You do |
 | --- | --- |
@@ -28,6 +28,7 @@ The user sees only the result. Once a ticket starts, end your turn only at one o
 | A key may have been shown (in a log, the chat or a screenshot) | A local Supabase key works only with the local Supabase on this computer: nothing to do. A key of a real online project: make a new one yourself in its dashboard or CLI, update the env files and the production settings, and go on. |
 | A command fails because of the environment (sandbox, network, Keychain, port, file-watch limit, a missing tool) | Find the cause, fix it, run it again. In Codex, and in Claude Code when its command sandbox is on, run `gh`, `git push`, `supabase`, builds, checks and the dev server outside the sandbox from the first try: inside it the network, the Keychain and local ports are blocked, so its errors, "not signed in" included, are not results. Never ask the user to sign in again because of an error from inside the sandbox. |
 | Pull request, CI and merge | `gh` only, outside the sandbox (Codex, and Claude Code with its sandbox on). Never open GitHub in the browser for approval and never run `gh auth login` yourself. Ask for a sign-in (`SETUP.md` P2) only when `gh auth status` outside the sandbox says not signed in. |
+| A check would sign in or delete an account | Create local test users yourself and check with them, deletion included: the local Supabase is not the user's real Google or Kakao account, so nothing real is touched. Only the real Google or Kakao sign-in needs the user: ask for it once, in the final message. |
 | A step needs something no connected tool does (for example deploying a Supabase Edge Function) | Use the official CLI the project already has (`supabase functions deploy`), outside the sandbox in Codex. |
 | Still failing after you tried two different fixes | Finish everything else of the ticket first. Then one short message in plain words: what does not work yet on screen, and what the user can do, if anything. No technical terms, no error text. |
 
