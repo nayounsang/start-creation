@@ -699,6 +699,7 @@ test('a ticket runs to the end: open details become assumptions, technical choic
   assert.match(part, /In Codex, and in Claude Code when its command sandbox is on, run `gh`, `git push`, `supabase`, builds, checks and the dev server outside the sandbox from the first try/);
   assert.match(part, /Never ask the user to sign in again because of an error from inside the sandbox\./);
   assert.match(part, /Never ask first\./);
+  assert.match(skill, /A ticket, once started, is never paused until it is merged on `main`/);
 });
 
 test('pull requests and merges go through gh, never a GitHub approval in the browser', async () => {

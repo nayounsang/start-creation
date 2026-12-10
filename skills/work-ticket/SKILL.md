@@ -19,7 +19,7 @@ The cards need the `start-creation` MCP tools (`show_ticket_design`, `prepare_ti
 
 ## Finish in one go
 
-The user sees only the result. Once a ticket starts, end your turn only at one of these: the design card (step 2), a message of `AUTH.md` or `SETUP.md` that needs the user's own hands (sign-in, secret, payment, password, a permission window), or the ticket merged on `main` with the app open (step 3.5). A status report ("아직 마무리되지 않았어요", what is left, what failed, what is undecided) is never an end: do the next thing instead.
+A ticket, once started, is never paused until it is merged on `main`: keep working through every step without waiting for the user. The user sees only the result. Once a ticket starts, end your turn only at one of these: the design card (step 2), a message of `AUTH.md` or `SETUP.md` that needs the user's own hands (sign-in, secret, payment, password, a permission window), or the ticket merged on `main` with the app open (step 3.5). A status report ("아직 마무리되지 않았어요", what is left, what failed, what is undecided) is never an end: do the next thing instead.
 
 | What happens | You do |
 | --- | --- |
