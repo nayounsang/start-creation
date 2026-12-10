@@ -100,7 +100,7 @@ env -i HOME="$HOME" TERM=xterm /bin/zsh -lic 'gh --version; supabase --version; 
 
 You cannot see the user's terminal. Check with your own shell: before P1, before P2, and after the user's reply to P2. These rules hold for every later sign-in check too.
 
-**In Codex, ask to run each check with network access (outside the sandbox) before the first try.** The sandbox without network access reaches neither the network nor the macOS Keychain, so a successful sign-in looks missing there. An answer from inside it is not a result: do not act on it or tell the user about it. If the user does not allow the check, treat the service as not connected.
+**In Codex, and in Claude Code when its command sandbox is on, ask to run each check with network access (outside the sandbox) before the first try.** The sandbox without network access reaches neither the network nor the macOS Keychain, so a successful sign-in looks missing there (Claude Code: from its issue reports, not verified here). An answer from inside it is not a result: do not act on it or tell the user about it. If the user does not allow the check, treat the service as not connected.
 
 - GitHub: `gh auth status`. It also names the account. It is connected only when the active account's `Token scopes` include `repo` and `workflow`. Without them, ask for the sign-in again with the P2 line, which adds them.
 - Supabase: `supabase projects list`. A table with only its headings means signed in with no project yet.
