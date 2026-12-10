@@ -690,3 +690,13 @@ test('login setup has the user press create and download in one go, so the AI wa
   assert.match(l2, /앱이 허용을 물으면 허용 버튼을 눌러 주세요/);
   assert.doesNotMatch(l2, /\{다운로드 버튼 이름\}|\{허용 버튼 이름\}/, 'L2 is sent before the user presses create, so it names no button of a later screen');
 });
+
+test('a ticket runs to the end: open details become assumptions, technical choices and environment errors never stop it', async () => {
+  const skill = await readFile('../skills/work-ticket/SKILL.md', 'utf8');
+  const part = skill.split('## Finish in one go')[1]?.split('## 1. Pick the ticket')[0] ?? '';
+  assert.match(part, /A status report .* is never an end: do the next thing instead\./);
+  assert.match(part, /keys and their rotation, .* \| Yours\./);
+  assert.match(part, /In Codex run `gh`, `git push`, `supabase`, builds, checks and the dev server outside the sandbox from the first try/);
+  assert.match(part, /Never ask the user to sign in again because of an error from inside the sandbox\./);
+  assert.match(part, /Never ask first\./);
+});

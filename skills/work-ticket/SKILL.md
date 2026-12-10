@@ -17,6 +17,19 @@ Run this inside a project made by `create-project`. Tickets are `tickets/NNN-<na
 
 The cards need the `start-creation` MCP tools (`show_ticket_design`, `prepare_ticket_design`, `read_flow`). If a UI ticket needs them and they are not callable, stop and tell the user. Do not replace them with another tool.
 
+## Finish in one go
+
+The user sees only the result. Once a ticket starts, end your turn only at one of these: the design card (step 2), a message of `AUTH.md` or `SETUP.md` that needs the user's own hands (sign-in, secret, payment, password, a permission window), or the ticket merged on `main` with the app open (step 3.5). A status report ("아직 마무리되지 않았어요", what is left, what failed, what is undecided) is never an end: do the next thing instead.
+
+| What happens | You do |
+| --- | --- |
+| A detail of the plan or ticket is open (for example what happens to posts when an account is deleted) | Choose what similar services usually do, build it, and write it in the ticket as an assumption. At the end tell the user in one line, and that they can change it by just saying so (it becomes a ticket through `add-ticket`). Never ask first. |
+| A technical choice: keys and their rotation, libraries, structure, security settings | Yours. Decide, do it in this turn, record it in the ticket. Never put it in a question or leave it "undecided" in a message. |
+| A key may have been shown (in a log, the chat or a screenshot) | A local Supabase key works only with the local Supabase on this computer: nothing to do. A key of a real online project: make a new one yourself in its dashboard or CLI, update the env files and the production settings, and go on. |
+| A command fails because of the environment (sandbox, network, Keychain, port, file-watch limit, a missing tool) | Find the cause, fix it, run it again. In Codex run `gh`, `git push`, `supabase`, builds, checks and the dev server outside the sandbox from the first try: inside it the network, the Keychain and local ports are blocked, so its errors, "not signed in" included, are not results. Never ask the user to sign in again because of an error from inside the sandbox. |
+| A step needs something no connected tool does (for example deploying a Supabase Edge Function) | Use the official CLI the project already has (`supabase functions deploy`), outside the sandbox in Codex. |
+| Still failing after you tried two different fixes | Finish everything else of the ticket first. Then one short message in plain words: what does not work yet on screen, and what the user can do, if anything. No technical terms, no error text. |
+
 ## 1. Pick the ticket
 
 - Connect GitHub first, doing only what is missing: if `gh` is not signed in (check as `create-project`'s `SETUP.md` "Checking a sign-in yourself" says), ask for the sign-in with the terminal and GitHub parts of `SETUP.md` P2; if git has no name or email, set them from the GitHub account; if the project has no `origin` remote, create the private repository and push as `create-project` step 9 says.
