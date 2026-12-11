@@ -695,7 +695,8 @@ test('a ticket runs to the end: open details become assumptions, technical choic
   const skill = await readFile('../skills/work-ticket/SKILL.md', 'utf8');
   const part = skill.split('## Finish in one go')[1]?.split('## 1. Pick the ticket')[0] ?? '';
   assert.match(part, /A status report .* is never an end: do the next thing instead\./);
-  assert.match(part, /keys and their rotation, .* \| Yours\./);
+  assert.match(part, /A technical choice: keys, .* \| Yours\./);
+  assert.doesNotMatch(part, /A key may have been shown/);
   assert.match(part, /In Codex, and in Claude Code when its command sandbox is on, run `gh`, `git push`, `supabase`, builds, checks and the dev server outside the sandbox from the first try/);
   assert.match(part, /Never ask the user to sign in again because of an error from inside the sandbox\./);
   assert.match(part, /Never ask first\./);
@@ -719,10 +720,22 @@ test('every new project tells its AI to settle technical details itself and to a
 });
 
 test('an online secret key is never fetched or printed, admin code runs where the key already is, and the user never sees key names', async () => {
-  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /Put that code in a Supabase Edge Function: it already has `SUPABASE_SERVICE_ROLE_KEY`\. Never fetch, print or copy a key of an online project/);
+  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /Put that code in a Supabase Edge Function: it already has `SUPABASE_SERVICE_ROLE_KEY`\. Never fetch or print a secret key of the online project/);
   for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app', 'complex-nest-server']) {
     const agents = await readFile(`../examples/${example}/AGENTS.md`, 'utf8');
-    assert.match(agents, /온라인 프로젝트의 비밀 키\(Supabase `service_role` 등\)는 조회·출력·복사하지 않는다/, example);
+    assert.match(agents, /Supabase 관리자 키\(`service_role`·secret\)는 조회·출력하지 않는다\. 공개 키가 필요하면 `~\/\.start-creation\/scripts\/supabase-public-key\.mjs`로만/, example);
     assert.match(agents, /사용자에게는 키·설정 이름\(`service_role`, API Keys 같은 말\)을 쓰지 않고/, example);
   }
+});
+
+test('online Supabase changes deploy from main, and the deploy keeps every secret key out of logs', async () => {
+  const deploy = await readFile('../skills/deploy-service/SKILL.md', 'utf8');
+  assert.match(deploy, /put-supabase-ci-secrets\.mjs --project-ref <ref>/);
+  assert.match(deploy, /\.github\/workflows\/supabase-deploy\.yml/);
+  assert.match(deploy, /never with `supabase projects api-keys` alone/);
+  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /never deploy to the online project from a ticket/);
+  const ci = await readFile('../scripts/put-supabase-ci-secrets.mjs', 'utf8');
+  assert.match(ci, /'Supabase CLI'/);
+  assert.doesNotMatch(ci, /console\.log\((token|password)/);
+  assert.doesNotMatch(await readFile('../scripts/supabase-public-key.mjs', 'utf8'), /console\.(log|error)\(listed/);
 });
