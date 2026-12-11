@@ -717,3 +717,12 @@ test('every new project tells its AI to settle technical details itself and to a
     assert.match(agents, /질문은 사용자만 할 수 있는 일\(로그인, 비밀 값, 결제, 권한 창\)로 줄이고/, example);
   }
 });
+
+test('an online secret key is never fetched or printed, admin code runs where the key already is, and the user never sees key names', async () => {
+  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /Put that code in a Supabase Edge Function: it already has `SUPABASE_SERVICE_ROLE_KEY`\. Never fetch, print or copy a key of an online project/);
+  for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app', 'complex-nest-server']) {
+    const agents = await readFile(`../examples/${example}/AGENTS.md`, 'utf8');
+    assert.match(agents, /온라인 프로젝트의 비밀 키\(Supabase `service_role` 등\)는 조회·출력·복사하지 않는다/, example);
+    assert.match(agents, /사용자에게는 키·설정 이름\(`service_role`, API Keys 같은 말\)을 쓰지 않고/, example);
+  }
+});
