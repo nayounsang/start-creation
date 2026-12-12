@@ -720,10 +720,10 @@ test('every new project tells its AI to settle technical details itself and to a
 });
 
 test('an online secret key is never fetched or printed, admin code runs where the key already is, and the user never sees key names', async () => {
-  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /Put that code in a Supabase Edge Function: it already has `SUPABASE_SERVICE_ROLE_KEY`\. Never fetch or print a secret key of the online project/);
+  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /A secret value of any service \(Supabase, GitHub, Apple, Vercel, Expo, Google, Kakao, any other[\s\S]*Never look at it[\s\S]*Put that code in a Supabase Edge Function: it already has `SUPABASE_SERVICE_ROLE_KEY`/);
   for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app', 'complex-nest-server']) {
     const agents = await readFile(`../examples/${example}/AGENTS.md`, 'utf8');
-    assert.match(agents, /Supabase 관리자 키\(`service_role`·secret\)는 조회·출력하지 않는다\. 공개 키가 필요하면 `~\/\.start-creation\/scripts\/supabase-public-key\.mjs`로만/, example);
+    assert.match(agents, /어느 서비스의 비밀 값이든\(Supabase·GitHub·Apple·Vercel·Expo·구글·카카오·외부 서비스의 키, 토큰, 비밀번호, 인증서\) 보지 않는다/, example);
     assert.match(agents, /사용자에게는 키·설정 이름\(`service_role`, API Keys 같은 말\)을 쓰지 않고/, example);
   }
 });
