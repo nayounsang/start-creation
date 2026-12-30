@@ -1,6 +1,6 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 import { ticketHandoff } from "./handoff";
-import type { Step } from "./types";
+import type { Step, Attachment } from "./types";
 
 export const browser = location.protocol === "http:";
 const app = browser
@@ -28,12 +28,7 @@ export async function connect(onStep: (step: Step) => void) {
   }
 }
 
-const fileTypes = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "application/pdf",
-];
+const fileTypes = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
 
 const toDataUrl = (file: File) =>
   new Promise<string>((resolve, reject) => {
@@ -49,11 +44,34 @@ export async function save(
   step: Step,
   answers: Record<string, string>,
   file?: File,
+  attachments: Attachment[] = [],
 ) {
-  if (file && file.size > 5000000) throw Error("파일은 5MB 이하여야 합니다.");
+  if (file && file.size > 5_000_000) throw Error("파일은 5MB 이하여야 합니다.");
   const reference = step.stage === "features";
   if (file && reference && !fileTypes.includes(file.type))
     throw Error("PNG, JPEG, WebP 이미지나 PDF를 선택해 주세요.");
+  const files = [];
+  for (const { field, file, description } of attachments) {
+    const video = ["video/mp4", "video/quicktime", "video/webm"].includes(
+      file.type,
+    );
+    if (!video && !fileTypes.includes(file.type))
+      throw Error(file.name + " 파일은 지원하지 않는 형식이에요.");
+    if (file.size > (video ? 25_000_000 : 5_000_000))
+      throw Error(
+        file.name +
+          (video
+            ? " 동영상은 25MB 이하여야 합니다."
+            : " 파일은 5MB 이하여야 합니다."),
+      );
+    files.push({
+      field,
+      name: file.name,
+      description: description.trim(),
+      data: await toDataUrl(file),
+    });
+  }
+  const references = files.length ? { attachments: files } : {};
   const data = file ? await toDataUrl(file) : undefined;
   if (browser) {
     const response = await fetch("submit", {
@@ -61,6 +79,7 @@ export async function save(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         answers,
+        ...references,
         ...(reference ? { file: data } : { image: data }),
       }),
     });
@@ -81,6 +100,7 @@ export async function save(
           stage: step.stage,
           ...(step.ticket ? { ticket: step.ticket } : {}),
           answers,
+          ...references,
           ...(attached ? { file: data } : {}),
         },
       });
@@ -115,7 +135,10 @@ export async function loadOption(step: Step, option: string) {
   return JSON.parse(text) as { html: string; policy: string | null };
 }
 
-export async function continueConversation(step: Step, answers: Record<string, string>) {
+export async function continueConversation(
+  step: Step,
+  answers: Record<string, string>,
+) {
   if (!app) return;
   const response = await app.sendMessage({
     role: "user",
@@ -125,7 +148,9 @@ export async function continueConversation(step: Step, answers: Record<string, s
         text:
           step.stage === "ticket_design"
             ? ticketHandoff(step, answers)
-            : `기획 답변을 제출했습니다. 세션 ${step.session_id}, 단계 ${step.stage}. read_flow로 확인하고 start-creation 지침에 따라 다음 단계로 진행해 주세요.`,
+            : step.stage === "draft" && answers.decision === "change"
+              ? `초안을 수정해 주세요. ${answers.feedback} (세션 ${step.session_id}) read_flow로 해당 부분을 확인하고 show_draft로 다시 보여 주세요.`
+              : `기획 답변을 제출했습니다. 세션 ${step.session_id}, 단계 ${step.stage}. read_flow로 확인하고 start-creation 지침에 따라 다음 단계로 진행해 주세요.`,
       },
     ],
   });

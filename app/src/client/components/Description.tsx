@@ -8,7 +8,7 @@ export function Description({ text }: { text?: string }) {
   // Kept with the text it belongs to, so the notice does not carry over to the next card.
   const [refused, setRefused] = useState<{ url: string; text?: string }>();
   return (
-    <div id="description">
+    <div id="step-description">
       <Markdown
         disallowedElements={["img"]}
         components={{

@@ -1,0 +1,9 @@
+pre-commit:
+  commands:
+    secrets:
+      run: betterleaks git --pre-commit --staged --redact=100 --no-color --no-banner
+
+pre-push:
+  commands:
+    verify:
+      run: pnpm verify

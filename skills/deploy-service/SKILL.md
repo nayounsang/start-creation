@@ -22,14 +22,9 @@ Read `.start-creation/state.json` (`answers.summary.purpose` and `form`) and the
 | Project | What to do |
 | --- | --- |
 | `purpose` is not `public` | Do not deploy. Say in one line that a personal service is not put online, and offer `install-service` to use it every day on their computer or phone. Stop. |
-| Uses Nest (`apps/api/`), any client | Do not deploy anything, not even the web app. Send the message below. Stop. |
 | Desktop app | Steps 2, 3, 5D and 6. |
 | Web | Steps 2, 3, 4 and 6. |
 | Mobile app | Steps 2, 3, 5 and 6. |
-
-The message for Nest, as one line:
-
-> 서비스를 인터넷에 올리는 기능은 지원 예정이에요. nayounsang722@gmail.com으로 요청해주세요.
 
 Then connect GitHub as the `work-ticket` skill says under "Pick the ticket" (only what is missing), update `main` with a fast-forward pull and check that every ticket in `tickets/` there has `status: done`. If one is not done, say which feature is left and offer `work-ticket` for it instead. If `docs/agent/deploy.md` already exists, the service is online and merging into `main` deploys it: say so and stop, unless the user asks to fix a broken deployment.
 
@@ -39,13 +34,15 @@ Run every sign-in check below (`supabase`, `vercel`, `eas`) as `create-project`'
 
 1. Follow the global Git workflow: update `main` with a fast-forward pull and work on `chore/deploy`.
 2. `pnpm install`, `pnpm verify`, with the Node of `NODE.md`. Run `scripts/check-inventory.mjs` if the project has it. A failed check stops the deployment; fix it first.
-3. The privacy policy and terms drafts in `docs/legal/` exist and match `docs/legal/data-inventory.md`. If they are missing, write them as PROJECT_CREATION.md says before going on.
+3. If public contact or business details are missing, offer to include them now in the legal drafts. They are optional. Never invent or publish personal details without the user providing them for publication. The privacy policy and terms drafts in `docs/legal/` exist and match `docs/legal/data-inventory.md`. If they are missing, write them as PROJECT_CREATION.md says before going on.
 4. Web only: run the project's `seo-audit` skill on the public pages and fix what it finds, so a shared link shows the service's title, description and preview image (meta tags, Open Graph, `robots`, sitemap). Make the preview image from the approved design.
 5. Read each service's current free limits and prices from the official pages and update `docs/agent/costs.md` (Supabase, Vercel or EAS, for mobile the Apple and Google developer fees, and for desktop the Apple fee and the Windows signing service or certificate).
 
+For deployment, group missing account requests for Supabase (if the project has `supabase/`) and Vercel (web only) after checking existing connections. Reuse only their relevant P1 and P2 instructions from `create-project/SETUP.md`. Skip connected accounts.
+
 ## 3. Supabase (only when the project has `supabase/`)
 
-1. Check `supabase projects list --agent no`. If it fails, ask for the sign-in with the terminal and Supabase parts of `create-project`'s `SETUP.md` P2, then continue. If `create-project` left out the remote project's MCP, add it once the project exists.
+1. Check `supabase projects list --agent no`. If it fails, ask for the sign-in with the terminal and Supabase parts of `create-project`'s `SETUP.md` P2, then continue. For personal installation, include the Supabase signup from P1 if needed. Once the project exists, add the official Supabase plugin and MCP scoped to that project if missing.
 2. Create the remote project on the free plan, in the region closest to the plan's audience, without asking for approval; record the region as an assumption. Tell the user once that it is free and go on without waiting. Ask first only if creating it would cost money. The database password goes only to GitHub, never to chat or files: in one shell command, generate it into `SUPABASE_DB_PASSWORD` without printing it (`node -e` with `crypto.randomBytes`), create the project with `--db-password "$SUPABASE_DB_PASSWORD" -o json`, read the project ref from that output, and run `node ~/.start-creation/scripts/put-supabase-ci-secrets.mjs --project-ref <ref>`. The tool gives the repository the Supabase CLI's own sign-in token, the password and the ref, and prints no secret. In Codex run it outside the sandbox.
 3. `supabase link`, then `supabase db push` and `supabase functions deploy`, always with `--agent no`. Set function secrets with `supabase secrets set`; never commit them. Then add `.github/workflows/supabase-deploy.yml` from Supabase's official GitHub Actions guides ("Edge Functions: GitHub Actions", "Managing Environments"): on pushes to `main` that change `supabase/`, `supabase/setup-cli`, then `supabase link --project-ref ${{ vars.SUPABASE_PROJECT_ID }}`, `supabase db push` and `supabase functions deploy`, with `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` from the secrets. From then on every database or function change goes online when it is merged; tickets never touch the online project.
 4. Set the Auth site URL and redirect URLs to the production address once it is known (step 4, 5 or 5D; for mobile and desktop, the app's own sign-in return address), and turn on CAPTCHA for sign-up as PROJECT_CREATION.md says.

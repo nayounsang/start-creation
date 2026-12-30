@@ -1,3 +1,4 @@
+import { AppleLoginHint } from "../components/AppleLoginHint";
 import { useEffect } from "react";
 import { ChoiceField, CheckboxField } from "../components/Fields";
 import type { StageProps } from "../types";
@@ -6,7 +7,7 @@ const providers = ["google", "kakao", "apple"];
 
 // The login card: whether the service needs login, then the social login methods.
 // Direct sign-up (email and password) is not offered yet, so the card only says so.
-// On a mobile app, Apple login is required as soon as another social login is chosen.
+// On a mobile app, we include Apple login as soon as another social login is chosen.
 export function LoginStage({ step, values, update }: StageProps) {
   const need = step.fields.find((f) => f.id === "login");
   const methods = step.fields.filter((f) => providers.includes(f.id));
@@ -39,8 +40,7 @@ export function LoginStage({ step, values, update }: StageProps) {
           ))}
           {appleLocked && (
             <p className="hint" role="note">
-              아이폰 앱에 다른 소셜 로그인이 있으면 애플 로그인이 꼭 필요해서
-              함께 넣어요.
+              <AppleLoginHint />
             </p>
           )}
         </fieldset>

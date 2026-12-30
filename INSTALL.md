@@ -1,6 +1,6 @@
 # start-creation 설치 (AI용)
 
-이 문서는 사용자의 AI(Codex 또는 Claude Code Desktop)가 읽고 설치합니다. 웹 채팅처럼 그 앱 밖에서 읽고 있다면 아무것도 설치하지 말고 `https://github.com/nayounsang/start-creation/blob/main/skills/start-creation/DESKTOP.md`를 읽고 따릅니다. 사용자가 이 문서의 링크를 주며 start-creation을 쓰고 싶다고 하면 설치를 요청한 것으로 보고, 요청이 있을 때만 진행합니다. 업데이트를 요청하면 "업데이트" 절(Windows는 "Windows 업데이트와 제거")만 따릅니다. 바꾼 내용은 마지막에 알립니다. 위에서 아래로 실행하고, 각 단계의 확인이 통과해야 다음으로 넘어갑니다. 설정 파일은 이 문서의 명령으로만 고칩니다. 파일 전체를 다시 쓰거나 다른 서버 항목을 지우지 않습니다.
+이 문서는 사용자의 AI(Codex 또는 Claude Code Desktop)가 읽고 설치합니다. 데스크톱 앱의 일반 채팅에서 읽고 있다면 설치하지 않습니다. ChatGPT는 왼쪽 위 ChatGPT 메뉴의 Codex, Claude는 사이드바 상단의 `</>`(Code) 버튼을 해당 앱의 캡처(`skills/start-creation/DESKTOP.md`의 해당 이미지)와 함께 안내합니다. 해당 모드에서 새 대화에 처음 보낸 설치 요청과 아이디어를 그대로 붙여 넣도록 안내한 뒤 멈춥니다. 웹 채팅 등 그 밖의 환경에서는 아무것도 설치하지 말고 `https://github.com/nayounsang/start-creation/blob/main/skills/start-creation/DESKTOP.md`를 읽고 따릅니다. 사용자가 이 문서의 링크를 주며 start-creation을 쓰고 싶다고 하면 설치를 요청한 것으로 보고, 요청이 있을 때만 진행합니다. 업데이트를 요청하면 "업데이트" 절(Windows는 "Windows 업데이트와 제거")만 따릅니다. 바꾼 내용은 마지막에 알립니다. 위에서 아래로 실행하고, 각 단계의 확인이 통과해야 다음으로 넘어갑니다. 설정 파일은 이 문서의 명령으로만 고칩니다. 파일 전체를 다시 쓰거나 다른 서버 항목을 지우지 않습니다.
 
 1~7단계는 macOS 기준입니다. 1단계는 프로젝트와 상관없이 처음에 필요한 기반 도구이고, `start-creation` 스킬이 시작할 때 같은 확인을 다시 합니다. Windows는 맨 아래 "Windows" 절의 같은 번호 단계를 대신 따릅니다. 사용하는 앱의 항목만 등록하고, 둘 다 쓰면 둘 다 등록합니다.
 

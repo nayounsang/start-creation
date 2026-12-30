@@ -29,6 +29,8 @@ h1{margin:0;font-size:1.5rem;line-height:1.3}
 .note{font-size:.78rem;color:var(--muted)}
 .md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
 .md h2{margin:18px 0 6px;font-size:1.08rem;line-height:1.4}
+.md blockquote{margin:1em 0;padding:12px 16px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:6px}
+.md blockquote>:last-child{margin-bottom:0}
 .md p{margin:0 0 .7em}
 .md ol,.md ul{margin:.2em 0 .8em;padding-left:1.5em}
 .md li{margin:.25em 0}

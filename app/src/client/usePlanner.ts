@@ -1,6 +1,7 @@
+import { keywordList, serviceIntro } from "../server/draftSettings";
 import { useEffect, useState } from "react";
 import { browser, connect, save, continueConversation } from "./transport";
-import type { Step } from "./types";
+import type { Step, Attachment } from "./types";
 import { isVisible } from "./visible";
 
 export function usePlanner() {
@@ -10,6 +11,7 @@ export function usePlanner() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [image, setImage] = useState<File>();
 
   useEffect(() => {
@@ -24,6 +26,7 @@ export function usePlanner() {
       Object.fromEntries(step.fields.map((f) => [f.id, f.value || ""])),
     );
     setImage(undefined);
+    setAttachments([]);
     setDone(false);
   }, [step]);
 
@@ -35,10 +38,20 @@ export function usePlanner() {
     event.preventDefault();
     if (!step || busy || done) return;
     const answers = Object.fromEntries(
-      Object.entries(values)
+      (step.draft
+        ? Array.from(new FormData(event.currentTarget), ([k, v]) => [
+            k,
+            String(v),
+          ])
+        : Object.entries(values)
+      )
         .map(([key, value]) => [key, value.trim()])
         .filter(([, value]) => value),
     );
+    if (step.stage === "idea" && answers.keywords) {
+      answers.keywords = keywordList(answers.keywords).join(",");
+      if (!answers.keywords) delete answers.keywords;
+    }
     const shown = step.fields.filter((f) => isVisible(f, values));
     for (const f of step.fields) if (!shown.includes(f)) delete answers[f.id];
     if (step.stage === "mood" && answers.mood) delete answers.custom_mood;
@@ -87,6 +100,14 @@ export function usePlanner() {
       setStatus("핵심 기능을 하나 이상 적어 주세요.");
       return;
     }
+    if (browser && step.stage === "draft") {
+      setStatus(
+        answers.decision === "change"
+          ? "미리보기에서는 수정 요청을 보내지 않아요. 실제 대화에서는 AI가 초안을 고쳐드려요."
+          : "미리보기는 여기까지예요. 실제 프로젝트는 생성되지 않아요.",
+      );
+      return;
+    }
     setBusy(true);
     setStatus("저장하고 다음 단계로 진행하는 중입니다…");
     let saved = false;
@@ -99,8 +120,37 @@ export function usePlanner() {
             answers.decision !== "change")
           ? undefined
           : image,
+        attachments.filter((a) => shown.some((f) => f.id === a.field)),
       );
       saved = true;
+      if (browser && step.stage === "idea") {
+        const response = await fetch("../draft/step");
+        if (response.ok) {
+          const sample = await response.json();
+          if (answers.purpose === "personal" && sample.debug) {
+            sample.draft = sample.debug.find(
+              (d: NonNullable<Step["draft"]>) => d.purpose === "personal",
+            );
+          }
+          Object.assign(sample.draft, serviceIntro(sample.draft, answers));
+          sample.title = sample.draft.name;
+          sample.draft.purpose = answers.purpose;
+          sample.draft.style =
+            [
+              answers.style,
+              answers.reference,
+              answers.exclude && "제외 · " + answers.exclude,
+            ]
+              .filter(Boolean)
+              .join(" · ") || sample.draft.style;
+          sample.description =
+            "미리보기용 예시예요. 실제 AI는 대화에서 입력과 자료를 읽고 초안을 만들어요.";
+          setStatus("");
+          setStep(sample);
+          window.scrollTo(0, 0);
+          return;
+        }
+      }
       await continueConversation(step, answers);
       setDone(true);
       setStatus(
@@ -128,6 +178,13 @@ export function usePlanner() {
     values,
     update,
     setImage,
+    attachments,
+    setAttachments,
+    previewDraft(draft: NonNullable<Step["draft"]>) {
+      if (!browser || !step?.debug) return;
+      setStep({ ...step, title: draft.name, description: "", draft });
+      setStatus("");
+    },
     submit,
   };
 }

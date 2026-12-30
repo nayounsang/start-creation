@@ -2,7 +2,7 @@
 
 Run this after the plan is confirmed and before any folder is created. Finish it before `create-project` continues. Installs cannot be skipped. A sign-in never stops the project: one that is skipped or does not work is asked for again when a step needs it.
 
-Setup is at most three conversation turns: P1, P2, P3. Each P is one turn with one message; P1 also has a short install note before its installs. Send each as written, with its headings and lists. Never split a message, and never ask the user to confirm a step in between (no "열었어요" replies). The user replies once after P1 and once after P2. A P that asks nothing of the user does not wait for a reply: go on in the same turn. After P3 reports success, project creation starts at once in the same turn, with no reply needed.
+Setup is at most four conversation turns: P1, P2, P3, P4. Each P is one turn with one message; P1 also has a short install note before its installs. Send each as written, with its headings and lists. Never split a message, and never ask the user to confirm a step in between (no "열었어요" replies). The user replies once after P1 and once after each applicable P2 and P3. A P that asks nothing of the user does not wait for a reply: go on in the same turn. After P4 reports success, project creation starts at once in the same turn, with no reply needed.
 
 **A message that asks for a reply is the last message of its turn, and it is complete.** Never shorten it to a summary such as "가입을 마치면 알려 주세요", and never point to something you said earlier: the app may fold earlier messages away, so the user may see only the last one. This also holds when the user wrote while you worked, or stopped the turn and told you to go on. Answer them in a line above, then send the whole message.
 
@@ -18,9 +18,9 @@ Setup is at most three conversation turns: P1, P2, P3. Each P is one turn with o
 
 ## Build the list first
 
-Read the plan and PROJECT_CREATION.md's "시작 환경 준비" tables. GitHub is always on the list. Supabase only if the plan needs a server. Expo only for mobile. Vercel only for a public service whose form is web and that does not use Nest (the services `deploy-service` can put online). Do not copy the tables here. A service that is not on the list gets no line in P1, no section in P2 and no line in P3. Git, Node, pnpm, Python 3, `gh`, Betterleaks and OSV-Scanner are already installed at the start (`INSTALL.md` section 1). Check them with `--version` and install only what is missing. The other installs of the plan (the Supabase CLI and Docker for a server, the Expo tools and the tools of "Mobile tools" below for mobile, the Vercel CLI when Vercel is on the list, the Playwright browsers for web and desktop) belong to P1, except those below.
+Read the plan and PROJECT_CREATION.md's "시작 환경 준비" tables. At creation, list only GitHub and, for mobile, Expo. The Supabase and Vercel sign-up and login blocks below are for reuse by deployment and personal installation only. Never ask for those accounts during creation. Do not copy the tables here. A service that is not on the list gets no line in P1, no section in P2 and no line in P4. Git, Node, pnpm, Python 3, `gh`, Betterleaks and OSV-Scanner are already installed at the start (`INSTALL.md` section 1). Check them with `--version` and install only what is missing. The other installs of the plan (the Supabase CLI and Docker for a server, the Expo tools and the tools of "Mobile tools" below for mobile, the Vercel CLI for public web projects, the Playwright browsers for web and desktop) belong to P1, except those below.
 
-Before P1, check the sign-in of each service on the list whose program is already installed, as "Checking a sign-in yourself" says. A connected service needs nothing from the user: no sign-up line in P1 and no section in P2, only its line in P3. Check the others again before P2, because a program installed in P1 may find an earlier sign-in.
+Before P1, check the sign-in of each service on the list whose program is already installed, as "Checking a sign-in yourself" says. For a connected service omit sign-up and sign-in, but keep the separate repository choice below. Check the others again before P2, because a program installed in P1 may find an earlier sign-in.
 
 ## Installs that need the computer password
 
@@ -107,7 +107,7 @@ You cannot see the user's terminal. Check with your own shell: before P1, before
 - Expo: `eas whoami`.
 - Vercel: `vercel whoami`. The terminal text in P2 was checked with Vercel CLI 50.1.3 on 2026-12-05 (a device sign-in: it prints a `Visit https://vercel.com/oauth/device?user_code=…` line and "Press [ENTER] to open the browser"; the code is already in the address). The browser page was not checked; name its button from the screen.
 - Run Supabase commands in your own shell with `--agent no`. Supabase refuses to prompt when it detects an AI agent. The pasted line in P2 already has it.
-- A check that fails does not stop the project. See P3.
+- A check that fails does not stop the project. See P4.
 
 ## P1. Install and sign up (turn 1)
 
@@ -145,7 +145,7 @@ The sign-up message:
 
 ## P2. The user's own installs and sign-in (turn 2)
 
-Send this one message. Give each install the user does and each service that is not connected its own `##` section, in this order: Xcode, Android Studio, Docker, Java, other password installs, GitHub, Supabase, Expo, Vercel. Xcode and Android Studio are mobile only; Xcode and Java are macOS only. Drop the section of what is already set up, and "터미널 열기" when no section below it uses the terminal. Drop the Docker section when the plan needs no server, Docker already runs, or the computer runs Windows. The user does the sections one after another in the same terminal and replies once at the end. With nothing for the user to install and no service to sign in to, skip P2 and go on to P3 in the same turn. With installs only, drop "로그인이 안 되는 서비스가 있어도 괜찮아요."
+Send this one message. Give each install the user does and each service that is not connected its own `##` section, in this order: Xcode, Android Studio, Docker, Java, other password installs, GitHub, Supabase, Expo, Vercel. Xcode and Android Studio are mobile only; Xcode and Java are macOS only. Drop the section of what is already set up, and "터미널 열기" when no section below it uses the terminal. Drop the Docker section when the plan needs no server, Docker already runs, or the computer runs Windows. The user does the sections one after another in the same terminal and replies once at the end. Skip P2 when there are no installs or sign-ins left. Omit the sign-in reminder when no sign-in is needed. Never include the repository question here.
 
 ````markdown
 이제 직접 해 주셔야 할 일이 남았어요. 위에서부터 차례로 해 주세요.
@@ -220,20 +220,38 @@ Java는 앱 화면을 자동으로 확인할 때 써요.
 2. 터미널에 "Press [ENTER] to open the browser"라고 나오면 Enter를 한 번 더 눌러 주세요. 브라우저가 열려요. 열리지 않으면 터미널의 "Visit" 뒤에 나온 주소를 브라우저에 붙여 넣어 주세요.
 3. Vercel에 로그인하고 '{허용 버튼 이름}' 버튼을 눌러 주세요. 터미널에 글자를 입력할 필요는 없어요.
 
-모두 끝나면 "다 했어요"라고 알려 주세요. 로그인이 안 되는 서비스가 있어도 괜찮아요.
+모두 끝나면 “다 했어요”라고 알려 주세요. 로그인이 안 되는 서비스가 있어도 괜찮아요.
 ````
 
-## P3. Result (turn 3)
+## P3. Repository visibility (separate turn)
 
-First check what the user installed in P2 (Docker: `docker info`; Java: `java -version`; Android Studio: the `ANDROID_HOME` folder exists). Xcode is not checked here as a required install. A required install that does not work is handled at the end of this section. Then check every service on the list as described above. A sign-in that does not work is not a reason to wait: fix only what needs nothing from the user, then send this message. It names every service on the list, also those connected from the start. Drop "터미널은 닫아도 돼요." when you skipped P2.
+After checking P2 as described in P4 and resolving required install failures, send only the following message for a new repository, even if P2 was skipped or GitHub sign-in was deferred. End the turn and wait for an explicit choice before P4. Never infer visibility from "다 했어요", silence or service audience. Skip this question for an existing repository or an explicit choice already made for this project.
+
+````markdown
+## 프로젝트 코드를 공개할까요?
+
+GitHub은 우리가 작업할 코드를 관리하는 곳이에요. 많은 프로젝트가 GitHub에 코드를 공개하고 있어요. 공개해도 비밀정보는 별도로 검사해 관리할 수 있어요.
+
+- **공개** 누구나 코드를 볼 수 있어요. 코드를 관리하고 검증하는 기본 기능을 무료로 사용할 수 있어요.
+- **비공개** 나와 초대한 사람만 코드를 볼 수 있어요. 코드 보관은 무료예요. 검증 과정에서 무료 사용량을 넘으면 비용이 들 수 있어요.
+
+> **이런 경우에는 비공개를 추천해요.**
+>
+> - 회사 내부에서 사용하는 업무 시스템
+> - 독자적인 연구 기술이 핵심인 서비스
+
+“공개” 또는 “비공개”로 답해 주세요.
+````
+
+## P4. Result (after the choice)
+
+Before P3 check what the user installed in P2 (Docker: `docker info`; Java: `java -version`; Android Studio: the `ANDROID_HOME` folder exists). Xcode is not checked here as a required install. A required install that does not work is handled at the end of this section. Then check every service on the list as described above. A sign-in that does not work is not a reason to wait: fix only what needs nothing from the user, then send this message after P3. It names every service on the list, also those connected from the start. Drop "터미널은 닫아도 돼요." when no terminal was needed.
 
 ````markdown
 준비가 끝났어요. 터미널은 닫아도 돼요.
 
 - GitHub: 연결됐어요. {계정 이름} 계정으로 확인했어요.
-- Supabase: 연결됐어요.
 - Expo: 연결됐어요.
-- Vercel: 연결됐어요.
 
 이제 프로젝트를 만들게요. 몇 분 걸려요.
 기능을 만들 때 화면 시안을 보여 드리려고 다시 부를게요.
@@ -252,4 +270,4 @@ This message is not a stopping point. Do not end the turn after it and do not wa
 지금 화면에 무엇이 보이는지 알려 주세요. 터미널에 어떤 말이 나오는지 말로 설명해 주셔도 돼요.
 ````
 
-This message ends the turn. After the user answers, fix it, check again and go on with this section. Never ask the user to copy terminal text or read logs. Do not paste raw error text into the message.
+This message ends the turn. After the user answers, fix it, check again and resume at P3. Never ask the user to copy terminal text or read logs. Do not paste raw error text into the message.

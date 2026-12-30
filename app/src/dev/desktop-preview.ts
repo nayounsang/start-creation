@@ -36,7 +36,7 @@ export async function desktopPage(params: URLSearchParams, nav: string) {
     <fieldset><legend>사용자가 말한 앱</legend>${radios('app', apps, app)}</fieldset>
     <fieldset><legend>사용자가 말한 운영체제</legend>${radios('os', systems, system)}</fieldset>
   </form>`;
-  const head = `<h1>앱 설치 안내</h1><p class="lede">웹 채팅처럼 Codex·Claude Code 밖에서 시작한 사용자에게 보내는 메시지예요. DESKTOP.md의 D1을 마크다운으로 렌더링한 화면이고, 파일을 저장하면 자동으로 새로고침돼요. 위 선택은 사용자가 이미 앱이나 운영체제를 말했을 때 AI가 줄이는 부분을 보여줘요.</p>`;
+  const head = `<style>.md img{max-width:100%;height:auto}</style><h1>앱 설치 안내</h1><p class="lede">웹 채팅처럼 Codex·Claude Code 밖에서 시작한 사용자에게 보내는 메시지예요. DESKTOP.md의 D1을 마크다운으로 렌더링한 화면이고, 파일을 저장하면 자동으로 새로고침돼요. 위 선택은 사용자가 이미 앱이나 운영체제를 말했을 때 AI가 줄이는 부분을 보여줘요.</p>`;
   const d1 = sectionBlocks(await readFile(desktopFile, 'utf8'), /^## (D\d+)\./).D1?.[0];
   if (!d1) return shell('앱 설치 안내 미리보기', nav, head, `${controls}<p class="warn">DESKTOP.md에서 D1 메시지(\`\`\`\`markdown 블록)를 찾지 못했어요.</p>`);
   const m = message('D1', '앱 설치와 시작 (한 메시지)', () => dropSystem(dropApp(d1, app), system));

@@ -83,6 +83,7 @@
     "ui:doctor": "cli doctor --summary",
     "hooks:install": "lefthook install",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm knip && pnpm architecture && pnpm test:run",
-    "verify": "pnpm check && pnpm doctor && pnpm expo export --platform ios && pnpm expo export --platform android && pnpm expo export --platform web"
+    "security:secrets": "betterleaks dir . --redact=100 --no-color --no-banner",
+    "verify": "pnpm security:secrets && pnpm check && pnpm doctor && pnpm expo export --platform ios && pnpm expo export --platform android && pnpm expo export --platform web"
   }
 }

@@ -47,7 +47,7 @@ npm run plan -- mobile public google    # 바로 지정한다
 - 실제 MCP 서버로 확정 기획을 만들고 `design-example/` 시안을 승인한 상태로 저장합니다.
 - macOS에서는 `create-project`가 입력된 Codex 새 대화를 엽니다. Claude를 열려면 `--claude`, 앱을 열지 않으려면 `--no-open`을 `--` 뒤에 붙입니다.
 - `web-next`는 `create-project`가 기능을 보고 고르는 예제라, 그 조건에 맞는 기획을 넣고 용도를 `public`으로 둡니다.
-- 이어서 프로젝트를 만들 때마다 바탕화면에 폴더가, GitHub에 로그인돼 있으면 비공개 저장소가 새로 생깁니다.
+- 이어서 프로젝트를 만들 때마다 바탕화면에 폴더가, GitHub에 로그인하고 공개 범위를 선택하면 해당 설정으로 저장소가 새로 생깁니다.
 
 ## 서버 등록
 

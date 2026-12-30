@@ -19,6 +19,8 @@ export type Field = {
   options?: Option[];
 };
 export type Step = {
+  debug?: import("../server/idea").Draft[];
+  draft?: import("../server/idea").Draft;
   session_id: string;
   stage: string;
   title: string;
@@ -48,3 +50,5 @@ export type StageProps = {
   imageEnabled: boolean;
   onImage: (file?: File) => void;
 };
+
+export type Attachment = { field: string; file: File; description: string };

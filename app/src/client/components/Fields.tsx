@@ -19,6 +19,7 @@ export function TextField({
     id: field.id,
     name: field.id,
     maxLength: 2000,
+    required: field.id === "idea",
     placeholder: field.placeholder,
     "aria-describedby": field.hint ? `${field.id}-hint` : undefined,
     value,

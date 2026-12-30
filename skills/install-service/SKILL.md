@@ -22,7 +22,6 @@ Read `.start-creation/state.json` (`answers.summary.purpose` and `form`) and the
 | Project | What to do |
 | --- | --- |
 | Public service | This skill is not for it: offer `deploy-service`. Stop. |
-| Uses Nest (`apps/api/`) | Send: "내 기기에서 쓰는 기능은 지원 예정이에요. nayounsang722@gmail.com으로 요청해주세요." Stop. |
 | Personal web | Steps 2, 3 (web), 4. |
 | Personal desktop app | Steps 2, 3 (desktop), 4. |
 | Personal mobile app | Steps 2, 3 (mobile), 4. |

@@ -5,7 +5,7 @@ Used by `deploy-service` step 5. Same rules as `create-project`'s `SETUP.md`: pl
 Before sending a message, read the current official pages for the facts in it (fees, tester rules, review rules) and fix the message if they changed. The facts below were written from knowledge as of 2026-12 and are not yet verified against the official pages:
 
 - Apple Developer Program: about USD 99 a year. TestFlight internal testers (members of the team, up to 100) need no review. External testers need a beta review. Store review needs a demo account when the app has sign-in.
-- Google Play developer account: one-time USD 25. A personal account created after November 2023 needs a closed test with at least 12 testers who stay opted in for 14 days in a row before it can apply for production. Organization accounts do not. The first Android upload must be done in Play Console by hand.
+- Google Play developer account: one-time USD 25. A personal account created after November 13, 2023 needs a closed test with at least 12 testers who stay opted in for 14 days in a row before it can apply for production. Organization accounts do not. The first Android upload must be done in Play Console by hand.
 
 ## S1. Store accounts
 
@@ -49,13 +49,13 @@ Send after the accounts exist. Keep only the parts that are still needed: the fi
 
 ## S3. Testers and store review
 
-Send after the app runs from internal testing. This message ends the deployment work for mobile; do not wait for the user to finish the 14 days. When the user comes back later, check the state in Play Console and App Store Connect with them and continue from there.
+Send after the app runs from internal testing. Check the Play Console account type and creation date first. Omit the tester recruitment section unless the closed test is required. For TestFlight external testing only, explain that the first build needs beta approval separately from App Store review. This message ends the deployment work for mobile; do not wait for the user to finish the 14 days. When the user comes back later, check the state in Play Console and App Store Connect with them and continue from there.
 
 ````markdown
 이제 친구나 지인이 앱을 미리 써 볼 수 있어요. 누구나 앱스토어에서 받으려면 심사를 통과해야 해요. 심사 전에 할 일이에요.
 
 ## 테스터 모으기
-1. 앱을 미리 써 줄 사람을 모아 주세요. {Google 조건: 12명 이상, 14일 동안 계속 참여}
+1. 앱을 미리 써 줄 사람을 모아 주세요. 12명 이상이 비공개 테스트에 14일 연속 참여해야 정식 출시 권한을 신청할 수 있어요.
 2. 그분들의 이메일 주소를 Play Console의 '{테스터 목록 버튼 이름}'에 넣어 주세요.
 3. 제가 만든 참여 링크를 그분들께 보내 주세요: {참여 링크}
 

@@ -9,6 +9,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { moodPresets } from '../client/stages/moods.ts';
 import { isVisible } from '../client/visible.ts';
+import { nextSteps } from '../client/nextSteps.ts';
 import { ticketHandoff } from '../client/handoff.ts';
 import { sectionBlocks } from '../dev/preview-kit.ts';
 
@@ -99,8 +100,14 @@ test('the free description counts as a requirement when the project is judged, a
   assert.match(features, /conditions[^.]*are requirements/);
   assert.match(features, /server, login, permissions and cost/);
   assert.match(features, /answers\.features\.file_path/);
-  assert.match(await readFile('../docs/PROJECT_CREATION.md', 'utf8'), /서버 필요 여부와 복잡도도 기능과 자유 설명/);
-  assert.match(await readFile('../skills/create-project/SKILL.md', 'utf8'), /free_description[\s\S]*answers\.features\.file_path/);
+  const guide = await readFile('../docs/PROJECT_CREATION.md', 'utf8');
+  const creation = await readFile('../skills/create-project/SKILL.md', 'utf8');
+  assert.match(guide, /서버 필요 여부와 복잡도도 기능과 자유 설명/);
+  assert.match(creation, /free_description/);
+  for (const source of [guide, creation]) {
+    assert.ok(source.includes('answers.idea.attachments'));
+    assert.ok(source.includes('answers.features.file_path'));
+  }
   for (const file of ['../skills/start-creation/SKILL.md', '../docs/PROJECT_CREATION.md', '../docs/SPEC.md']) assert.doesNotMatch(await readFile(file, 'utf8'), /조직용/, file);
 });
 
@@ -308,13 +315,26 @@ test('development preview serves isolated stage fixtures', async () => {
     assert.match(html, /화면 미리보기/);
     assert.match(html, /미리보기에서는 답변을 저장하지 않습니다/);
     assert.equal((await fetch(`${origin}/not-a-stage/`)).status, 404);
+    const {debug} = await (await fetch(`${origin}/draft/step`)).json();
+    assert.equal(debug.length,6);
+    const validate = draft => fetch(`${origin}/draft/validate`,{method:'POST',body:JSON.stringify(draft)});
+    for (const d of debug) assert.equal((await validate(d)).status,200);
+    assert.equal((await validate({...debug[0],designs:[]})).status,400);
+    assert.equal((await validate({...debug[0],purpose:'invalid'})).status,400);
     const setup = await (await fetch(`${origin}/setup/`)).text();
+    assert.ok(setup.includes('href="/idea/"') && setup.includes('href="/draft/"') && !setup.includes('href="/mood/"'));
+    const turns = setup.split('<div class="turn-label">');
+    assert.doesNotMatch(turns[2], /프로젝트 코드를 공개할까요/);
+    assert.match(turns[3], /프로젝트 코드를 공개할까요[\s\S]*class="bubble">공개</);
+    assert.match(turns[4], /이제 프로젝트를 만들게요/);
+    assert.match(setup, /<blockquote>\s*<p><strong>이런 경우에는 비공개를 추천해요/);
     assert.match(setup, /<h2[^>]*>GitHub<\/h2>/);
     assert.doesNotMatch(setup, /class="missing"/);
     assert.doesNotMatch(setup, />Xcode<\/h2>/);
     const mac = await (await fetch(`${origin}/setup/?form=mobile-server`)).text();
     for (const name of ['Xcode', 'Android Studio', 'Java']) assert.match(mac, new RegExp(`>${name}</h2>`));
     assert.doesNotMatch(mac, /class="missing"/);
+    for (const page of [setup, mac]) assert.doesNotMatch(page, /Supabase|Vercel/);
     const windows = await (await fetch(`${origin}/setup/?form=mobile-server&os=Windows`)).text();
     assert.match(windows, />Android Studio<\/h2>/);
     for (const page of [mac, windows]) assert.match(page, /developer\.android\.com\/studio\/terms/);
@@ -658,7 +678,7 @@ test('every skill is installed, and dependency updates never hold a ticket back'
   assert.match(skill, /^name: security-update$/m);
   assert.match(skill, /Never part of work-ticket/);
   assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /never hold a ticket back[\s\S]*security-update/);
-  for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app', 'complex-nest-server']) {
+  for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app']) {
     const agents = await readFile(`../examples/${example}/AGENTS.md`, 'utf8');
     assert.match(agents, /`Security` 검사 실패는 작업을 막지 않는다/, example);
     assert.doesNotMatch(agents, /먼저 고친다|수시로 확인하고/, example);
@@ -705,14 +725,14 @@ test('a ticket runs to the end: open details become assumptions, technical choic
 
 test('pull requests and merges go through gh, never a GitHub approval in the browser', async () => {
   assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /Never open GitHub in the browser for approval and never run `gh auth login` yourself/);
-  for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app', 'complex-nest-server']) {
+  for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app']) {
     assert.match(await readFile(`../examples/${example}/AGENTS.md`, 'utf8'), /PR 생성·CI 확인·병합은 `gh`로 한다\. .*브라우저로 GitHub 승인을 요청하거나/, example);
   }
 });
 
 test('every new project tells its AI to settle technical details itself and to ask only what the user alone can do', async () => {
   assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /\| A check would sign in or delete an account \| Create local test users yourself/);
-  for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app', 'complex-nest-server']) {
+  for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app']) {
     const agents = await readFile(`../examples/${example}/AGENTS.md`, 'utf8');
     assert.match(agents, /기획에 영향을 주지 않는 기술 구현.*사용자에게 묻지 않는다\./, example);
     assert.match(agents, /질문은 사용자만 할 수 있는 일\(로그인, 비밀 값, 결제, 권한 창\)로 줄이고/, example);
@@ -721,7 +741,7 @@ test('every new project tells its AI to settle technical details itself and to a
 
 test('an online secret key is never fetched or printed, admin code runs where the key already is, and the user never sees key names', async () => {
   assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /A secret value of any service \(Supabase, GitHub, Apple, Vercel, Expo, Google, Kakao, any other[\s\S]*Never look at it[\s\S]*Put that code in a Supabase Edge Function: it already has `SUPABASE_SERVICE_ROLE_KEY`/);
-  for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app', 'complex-nest-server']) {
+  for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app']) {
     const agents = await readFile(`../examples/${example}/AGENTS.md`, 'utf8');
     assert.match(agents, /어느 서비스의 비밀 값이든\(Supabase·GitHub·Apple·Vercel·Expo·구글·카카오·외부 서비스의 키, 토큰, 비밀번호, 인증서\) 보지 않는다/, example);
     assert.match(agents, /사용자에게는 키·설정 이름\(`service_role`, API Keys 같은 말\)을 쓰지 않고/, example);
@@ -738,4 +758,154 @@ test('online Supabase changes deploy from main, and the deploy keeps every secre
   assert.match(ci, /'Supabase CLI'/);
   assert.doesNotMatch(ci, /console\.log\((token|password)/);
   assert.doesNotMatch(await readFile('../scripts/supabase-public-key.mjs', 'utf8'), /console\.(log|error)\(listed/);
+});
+
+test('idea to draft keeps design preferences and confirms only the selected revision', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'idea-test-'));
+  const client = new Client({ name: 'test', version: '1.0.0' });
+  const session_id = '5c576984-7502-48ed-9f2e-eb33d214b723';
+  const call = (name, args = {}) => client.callTool({ name, arguments: { session_id, ...args } });
+  const submit = (stage, answers) => call('submit_step', { stage, answers });
+  const read = async () => JSON.parse((await call('read_flow')).content[0].text);
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/server/server.js'], env: { ...process.env, FLOW_STATE_DIR: dir } }));
+    const idea = '독서 모임. 크림색에 큰 글씨로';
+    const opened = await call('show_idea', { idea });
+    assert.match(opened.content[0].text, /End this turn now/);
+    const card = opened.structuredContent;
+    assert.equal(card.fields[1].value, idea);
+    assert.deepEqual(card.fields[0].options.map(o => o.label), ['나만', '다른 사람도']);
+    assert.ok(!card.fields.some(f => f.id === 'environment'));
+    assert.ok(card.fields[1].hint && !card.fields[1].placeholder);
+    assert.deepEqual(card.fields.slice(2,5).map(f=>f.id), ['name','description','keywords']);
+    assert.ok(card.fields.slice(5).every(q => q.label.endsWith('?')));
+    assert.deepEqual(card.fields.filter(f => f.required !== false).map(f => f.id), ['purpose', 'idea']);
+    for (const answers of [{ idea }, { purpose: 'public' }, { purpose: 'personal', idea, revenue: '유료' }])
+      assert.equal((await submit('idea', answers)).isError, true);
+    const input = { purpose: 'personal', idea, name:'책나무', description:'같이 읽는 즐거움', keywords:'독서, 함께, 독서', style: '둥근 카드', exclude: '파랑' };
+    const video = Buffer.from('000000186674797069736f6d0000020069736f6d6d703431', 'hex');
+    const attachment = { ...input, file_name: '화면.mp4', file_description: '움직임만 참고해 주세요.' };
+    const clip = 'data:video/mp4;base64,' + video.toString('base64');
+    assert.equal((await submit('idea',attachment)).isError,true);
+    assert.equal((await call('submit_step',{stage:'features',answers:{problem:'test'},file:clip})).isError,true);
+    assert.equal((await call('submit_step',{stage:'idea',answers:attachment,file:'data:video/mp4;base64,AAAA'})).isError,true);
+    assert.ok(!(await call('submit_step',{stage:'idea',answers:attachment,file:clip})).isError);
+    const uploaded = (await read()).answers.idea;
+    assert.equal(uploaded.file_name, attachment.file_name);
+    assert.equal(uploaded.file_description, attachment.file_description);
+    assert.deepEqual(await readFile(uploaded.file_path),video);
+    const file = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4').toString('base64');
+    assert.ok(!(await call('submit_step', { stage: 'idea', answers: input, file })).isError);
+    const saved = (await read()).answers.idea;
+    assert.equal(saved.style, input.style);
+    assert.equal(saved.idea, idea);
+    assert.match(saved.file_path, /\.pdf$/);
+    const files = [
+      {field:'idea', name:'자료.pdf', description:'첫 번째', data:file},
+      {field:'idea', name:'영상.mp4', description:'전환만', data:clip},
+      {field:'reference', name:'자료.pdf', description:'제목만', data:file},
+    ];
+    const sendFiles = attachments => call('submit_step', {stage:'idea', answers:input, attachments});
+    assert.ok(!(await sendFiles(files)).isError);
+    const refs = (await read()).answers.idea.attachments;
+    assert.deepEqual(refs.map(({file_path,...rest})=>rest), files.map(({data,...rest})=>rest));
+    assert.notEqual(refs[0].file_path,refs[2].file_path);
+    assert.deepEqual(await readFile(refs[1].file_path),video);
+    assert.equal((await sendFiles([{...files[0], field:'revenue'}])).isError,true);
+    assert.equal((await sendFiles([{...files[0], field:'purpose'}])).isError,true);
+    const before = await readdir(join(dir,session_id));
+    assert.equal((await sendFiles([files[0],{...files[1],data:'data:video/mp4;base64,AAAA'}])).isError,true);
+    assert.deepEqual(await readdir(join(dir,session_id)),before);
+    assert.deepEqual((await read()).answers.idea.attachments,refs);
+    const theme = { name: '서재', background:'#fffaf0', surface:'#ffffff', text:'#111111', accent:'#315e4b', onAccent:'#ffffff', font:'serif', size:19, radius:18, spacing:16, weight:'600', shadow:false };
+    const draft = {
+      name:'책갈피', keywords:['독서','투표'], persona:{name:'김하늘',story:'매달 책을 읽어요.',avatar:{age:'older',hair:'waves',face:'round',glasses:true}}, form_reason:'카메라로 책을 자주 등록해요.', description:'독서 모임', audience:'모임 회원', problem:'책 고르기', form:'mobile', needs_server:false, providers:['google'],
+      alternatives:[{name:'메모',description:'책 제목을 적어요.'}],
+      requirements:[{title:'투표',rules:['한 표만 가능해요.','마감 전에 바꿀 수 있어요.']}], style:'크림색에 큰 글씨, 둥근 카드', features: Array.from({length:5},(_,i)=>({name:'기능 '+i,description:'추천',scenario:'책을 추천해요',roles:['회원'],branches:[{when:'마감 후',result:'결과 보기'}]})),
+      designs:[theme, {...theme, name:'서점', size:21}],
+    };
+    const show = async () => {
+      const result = await call('show_draft', {draft});
+      assert.equal(result.content[0].text, opened.content[0].text);
+      return result.structuredContent.draft;
+    };
+    const first = await show();
+    assert.equal(first.name,input.name);
+    assert.equal(first.description,input.description);
+    assert.deepEqual(first.keywords,['독서','함께']);
+    assert.equal(first.style, draft.style);
+    assert.equal(first.purpose, 'personal');
+    assert.deepEqual(first.providers, ['google','apple']);
+    const change = {revision:first.revision,section:'design',decision:'change',feedback:'글씨를 더 크게',choice:'1'};
+    assert.ok(!(await submit('draft',change)).isError);
+    assert.ok(!(await submit('draft',change)).isError);
+    assert.equal((await submit('draft',{...change,feedback:'다른 의견'})).isError,true);
+    assert.equal((await read()).answers.summary, undefined);
+    assert.equal((await read()).answers.draft.choice, '1');
+    const next = await show();
+    const accept = {section:'next', decision:'accept',choice:'1'};
+    assert.equal((await submit('draft',{...accept,section:'design',revision:next.revision})).isError,true);
+    assert.ok(!(await submit('draft',{...change,section:'next',revision:next.revision,feedback:'비용을 줄여주세요.'})).isError);
+    const last = await show();
+    assert.equal(last.section,'next');
+    assert.equal(last.choice,1);
+    assert.equal((await submit('draft',{...accept,revision:first.revision})).isError,true);
+    assert.equal((await submit('draft',{...accept,revision:last.revision,choice:'2'})).isError,true);
+    assert.ok(!(await submit('draft',{...accept,revision:last.revision})).isError);
+    const beforeRetry = await stat(join(dir,session_id+'.json'));
+    assert.ok(!(await submit('draft',{...accept,revision:last.revision})).isError);
+    assert.equal((await stat(join(dir,session_id+'.json'))).ino,beforeRetry.ino);
+    assert.equal((await submit('draft',{...accept,revision:last.revision,choice:'0'})).isError,true);
+    const {summary,elements} = (await read()).answers;
+    assert.equal(summary.needs_server,true);
+    assert.equal(summary.name,draft.name);
+    assert.equal(summary.description,draft.description);
+    assert.deepEqual(summary.keywords,draft.keywords);
+    assert.deepEqual(summary.persona,draft.persona);
+    assert.equal(summary.form_reason,draft.form_reason);
+    assert.deepEqual(summary.features,draft.features);
+    assert.deepEqual(summary.alternatives,draft.alternatives);
+    assert.deepEqual(summary.requirements,draft.requirements);
+    assert.equal(summary.free_description,'투표\n한 표만 가능해요.\n마감 전에 바꿀 수 있어요.');
+    assert.equal(summary.design.size,21);
+    assert.equal(summary.design.previewStyle.fontSize,'21px');
+    assert.match(summary.design.previewStyle.fontFamily,/AppleMyungjo/);
+    assert.equal(summary.design.previewStyle['--shadow'],'none');
+    assert.equal(await readFile(join(elements.design_path,'specimen.css'),'utf8'),await readFile('src/client/specimen.css','utf8'));
+    assert.deepEqual(JSON.parse(await readFile(join(elements.design_path,'tokens.json'),'utf8')),summary.design);
+  } finally { await client.close(); await rm(dir,{recursive:true,force:true}); }
+});
+
+test('draft lists only the accounts needed at each step', () => {
+  const plan = {form:'web' as const,purpose:'personal',needs_server:false,providers:[]};
+  const steps = nextSteps(plan);
+  assert.deepEqual(steps.map(s=>s.title),['환경 설정','내 기기에 설치']);
+  assert.deepEqual(steps.flatMap(s=>s.accounts),['GitHub']);
+  const web = {...plan,purpose:'public',needs_server:true};
+  assert.deepEqual(nextSteps(web).map(s=>s.accounts),[['GitHub'],['Supabase','Vercel(개인·비상업용 무료, Pro 월 20달러부터)']]);
+  const mobile = nextSteps({...web,form:'mobile',providers:['google','apple']});
+  assert.deepEqual(mobile.map(s=>s.accounts),[['GitHub','Expo'],['Google Cloud','Apple Developer(연 99달러)'],['Supabase','Google Play Console(최초 1회 25달러)']]);
+  assert.deepEqual(nextSteps({...plan,form:'mobile'})[1].accounts,['아이폰용 Apple Developer(연 99달러)']);
+  assert.match(nextSteps({...web,form:'desktop'})[1].accounts.join(),/Mac.*Windows/);
+});
+
+test('client diagnosis routes by connection lease without saved samples', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'diagnosis-'));
+  async function inspect(lease, name = 'codex-mcp-client') {
+    const extensions = {'io.modelcontextprotocol/ui':{mimeTypes:['text/html;profile=mcp-app']}, 'openai/elicitation':{}, 'openai/form':{}};
+    if (lease) extensions['codex/connection-lease'] = {};
+    const client = new Client({name, version:'0.0.0'}, {capabilities:{extensions}});
+    try {
+      await client.connect(new StdioClientTransport({command:process.execPath,args:['dist/server/server.js'],env:{...process.env,FLOW_STATE_DIR:dir}}));
+      const result = await client.callTool({name:'diagnose_client', arguments:{}});
+      assert.ok(!result.isError, result.content[0].text);
+      return JSON.parse(result.content[0].text);
+    } finally { await client.close(); }
+  }
+  try {
+    assert.equal((await inspect(false)).matchedTab,'chatgpt');
+    assert.equal((await inspect(true)).matchedTab,'codex');
+    assert.equal((await inspect(false,'other')).matchedTab,null);
+    assert.deepEqual(await readdir(dir),[]);
+  } finally { await rm(dir,{recursive:true,force:true}); }
 });

@@ -23,7 +23,8 @@
     "ui:add": "shadcn add",
     "hooks:install": "lefthook install",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm knip && pnpm architecture && pnpm test:run && pnpm build",
-    "verify": "pnpm check && playwright test --pass-with-no-tests"
+    "security:secrets": "betterleaks dir . --config .betterleaks.toml --redact=100 --no-color --no-banner",
+    "verify": "pnpm security:secrets && pnpm check && playwright test --pass-with-no-tests"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

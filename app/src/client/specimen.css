@@ -1,0 +1,39 @@
+.specimen {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: var(--gap); margin-top: 16px; border-radius: 16px;
+  --line: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+.specimen section, .specimen dialog {
+  min-width: 0; background: var(--paper); border-radius: var(--radius); padding: var(--gap);
+  border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.specimen .sample-type { grid-column: 1/-1; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); flex-wrap: wrap; }
+.specimen b { font-size: 1.6em; font-weight: var(--weight); letter-spacing: -.03em; }
+.specimen h3 { font-size: .88em; font-weight: var(--weight); margin: 0 0 var(--gap); }
+.sample-colors { display: flex; gap: .3em; }
+.sample-colors span { width: 1.65em; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line); }
+.sample-line, .sample-row { display: flex; gap: .5em; align-items: center; flex-wrap: wrap; }
+.sample-line + .sample-line { margin-top: var(--gap); gap: var(--gap); }
+.sample-row { justify-content: space-between; padding-top: .65em; font-size: .9em; }
+.sample-row + .sample-row { border-top: 1px solid var(--line); margin-top: .65em; }
+.specimen input[type=checkbox]:not([role=switch]) { width: 18px; height: 18px; }
+.specimen label, .specimen label:has(input:checked) { color: inherit; background: transparent; display: flex; line-height: 1.5; margin: 0; padding: 0; border: none; border-radius: 0; align-items: center; gap: .4em; box-shadow: none; }
+.specimen input { accent-color: var(--accent); margin: 0; }
+.specimen input[role=switch] { appearance: none; width: 2.2em; height: 1.25em; font: inherit; border-radius: 1em; background: var(--line); cursor: pointer; }
+.specimen input[role=switch]::before { display: block; content: ""; margin: .15em; width: .95em; height: .95em; background: var(--paper); border-radius: 50%; }
+.specimen input[role=switch]:checked { background: var(--accent); }
+.specimen input[role=switch]:checked::before { transform: translateX(100%); background: var(--on-accent); }
+.specimen input[type=text], .sample-button, .sample-alert { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); padding: .5em .85em; border-radius: var(--radius); }
+.specimen input::placeholder { color: var(--ink); opacity: .74; }
+.sample-button { font-weight: var(--weight); }
+.sample-button.primary, .sample-alert { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.sample-badge { font-size: .8em; background: color-mix(in srgb,var(--accent) 12%,var(--paper)); color: var(--ink); border-radius: var(--radius); padding: .3em .65em; }
+@media (max-width: 710px) { .specimen { grid-template-columns: minmax(0,1fr); } }
+
+.specimen dialog { color: var(--ink); font: inherit; width: min(90%, 22em); }
+.specimen dialog::backdrop { background: #14131b66; }
+.specimen dialog .sample-line { justify-content: flex-end; }
+.specimen button { cursor: pointer; }
+.specimen [role=status] { position: fixed; z-index: 2; bottom: 24px; left: 50%; transform: translateX(-50%); pointer-events: none; width: max-content; }
+.sample-alert { box-shadow: var(--shadow); animation: sample-toast 2.4s both; }
+@keyframes sample-toast { 0%, 100% { opacity: 0; } 8%, 90% { opacity: 1; } }

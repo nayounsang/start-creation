@@ -1,13 +1,17 @@
 import { registerAppTool, registerAppResource, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
 import { z } from 'zod';
-import { readFile, writeFile, mkdir, rename, readdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm, rename, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { createServer } from 'node:http';
+import { ideaStep, checkIdea, draftSchema, attachmentSchema } from './idea.js';
 import { once } from 'node:events';
+import { registerClientDiagnosis } from './clientDiagnosis.js';
+import { draftSettings, serviceIntro } from './draftSettings.js';
+import { previewStyle } from './previewStyle.js';
 
 const stages = ['audience', 'audience_confirm', 'features', 'features_confirm', 'identity', 'mood', 'elements', 'operator', 'login', 'summary'];
 const flowStages = ['audience', 'features', 'identity', 'mood', 'elements', 'operator', 'login', 'summary'];
@@ -42,6 +46,11 @@ function normalizeLogin(answers, form) {
 }
 async function save(session_id, stage, answers, image, design, file) {
   const state = await read(session_id);
+  if (stage === 'idea') {
+    if (state.answers.summary) throw new Error('이미 확정된 기획입니다.');
+    delete state.draft;
+    delete state.answers.draft;
+  }
   if (stage === 'login') normalizeLogin(answers, state.answers.summary?.form ?? state.answers.identity?.form);
   if (stage === 'summary') normalizeLogin(answers, answers.form);
   if (state.answers[stage] && JSON.stringify(state.answers[stage]) !== JSON.stringify(answers)) {
@@ -72,14 +81,28 @@ async function withProgress(step) {
   const purpose = step.stage === 'identity' ? answers.summary?.purpose ?? answers.audience?.purpose : undefined;
   return { ...step, ...(index < 0 ? {} : { progress: { index: index + 1, total: list.length } }), ...(form ? { form } : {}), ...(purpose ? { purpose } : {}) };
 }
-// Saves an attachment sent as a data URL into the session folder and returns its path. `pdf` also allows PDF files.
-async function storeFile(session_id, dataUrl, pdf) {
-  const match = /^data:(image\/(?:png|jpeg|webp)|application\/pdf);base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
-  if (!match || (!pdf && match[1] === 'application/pdf')) throw new Error(pdf ? 'PNG, JPEG, WebP 이미지나 PDF를 선택해 주세요.' : 'PNG, JPEG 또는 WebP 이미지를 선택해 주세요.');
-  const kind = match[1].split('/')[1];
+// Only the initial idea accepts videos. Storage paths never include the original name.
+async function storeFile(session_id, dataUrl, pdf, allowVideo = false) {
+  const match = /^data:(image\/(?:png|jpeg|webp)|application\/pdf|video\/(?:mp4|quicktime|webm));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
+  if (!match || (!pdf && match[1] === 'application/pdf') || (!allowVideo && match[1].startsWith('video/')))
+    throw new Error('지원하지 않는 첨부 파일 형식입니다.');
+  const kind = match[1] === 'video/quicktime' ? 'mov' : match[1].split('/')[1];
+  const video = match[1].startsWith('video/');
   const bytes = Buffer.from(match[2], 'base64');
-  const valid = kind === 'png' ? bytes.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')) : kind === 'jpeg' ? bytes.subarray(0,3).equals(Buffer.from('ffd8ff','hex')) : kind === 'pdf' ? bytes.subarray(0,5).toString() === '%PDF-' : bytes.subarray(0,4).toString() === 'RIFF' && bytes.subarray(8,12).toString() === 'WEBP';
-  if (!valid || bytes.length > 5_000_000) throw new Error(pdf ? '파일은 5MB 이하의 PNG, JPEG, WebP 또는 PDF여야 합니다.' : '이미지는 5MB 이하의 PNG, JPEG 또는 WebP여야 합니다.');
+  if (bytes.length > (video ? 25_000_000 : 5_000_000)) throw new Error(video ? '동영상은 25MB 이하여야 합니다.' : '파일은 5MB 이하여야 합니다.');
+  const valid = () => {
+    switch (kind) {
+      case 'png': return bytes.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex'));
+      case 'jpeg': return bytes.subarray(0,3).equals(Buffer.from('ffd8ff','hex'));
+      case 'pdf': return bytes.subarray(0,5).toString() === '%PDF-';
+      case 'webp': return bytes.subarray(0,4).toString() === 'RIFF' && bytes.subarray(8,12).toString() === 'WEBP';
+      case 'webm': return bytes.subarray(0,4).equals(Buffer.from('1a45dfa3','hex')) && bytes.subarray(0,256).includes('webm');
+      case 'mp4':
+      case 'mov': return bytes.length >= 16 && bytes.subarray(4,8).toString() === 'ftyp' &&
+        /^(isom|iso[2-9]|mp4[12]|avc1|qt  |M4V |MSNV|dash)$/.test(bytes.subarray(8,12).toString());
+    }
+  };
+  if (!valid()) throw new Error('파일 내용과 형식이 맞지 않습니다.');
   const folder = join(dir, session_id); await mkdir(folder, { recursive: true, mode: 0o700 });
   const path = join(folder, `${randomUUID()}.${kind}`); await writeFile(path, bytes, { mode: 0o600, flag: 'wx' });
   return path;
@@ -198,7 +221,36 @@ async function browserPage(step) {
   const token = randomBytes(24).toString('hex'); pages.set(token, { step: await withProgress(step), done: false, preview: designFiles?.['preview.html'], designFiles, options, revision: randomUUID() });
   return `http://127.0.0.1:${http.address().port}/${token}/`;
 }
+const cardPrompt = 'End this turn now. Do not claim the card is visible or tell the user to click a button. The card sends a new message on submission. Do not call read_flow, ask questions or open a native questionnaire this turn.';
 export function registerFlow(server) {
+  registerClientDiagnosis(server);
+  registerAppTool(server, 'show_idea', {
+    description: 'Start a new idea. Prefill only the original user text and explicit purpose.',
+    inputSchema: z.object({ session_id: session, idea: z.string().max(2000).optional(), purpose: z.enum(['personal', 'public']).optional() }),
+    _meta: { ui: { resourceUri: uri } },
+  }, async ({ session_id, ...values }) => ({
+    content: [{ type: 'text', text: cardPrompt }],
+    structuredContent: { session_id, ...ideaStep, fields: ideaStep.fields.map(f => ({ ...f, value: values[f.id] })) }
+  }));
+  registerAppTool(server, 'show_draft', {
+    description: 'Present a draft based on read_flow answers.idea. Reflect all stated visual preferences in style and every design. Empty providers means no login.',
+    inputSchema: z.object({ session_id: session, draft: draftSchema }),
+    _meta: { ui: { resourceUri: uri } },
+  }, async ({ session_id, draft }) => {
+    const state = await read(session_id);
+    if (!state.answers.idea || state.answers.summary) throw new Error('검토할 아이디어가 없습니다.');
+    const revision = randomUUID();
+    if (!state.answers.draft) Object.assign(draft, serviceIntro(draft, state.answers.idea));
+    state.draft = { ...draft, ...draftSettings(draft), purpose: state.answers.idea.purpose, revision };
+    if (state.answers.draft) {
+      state.draft.section = state.answers.draft.section;
+      if (draft.designs[state.answers.draft.choice]) state.draft.choice = Number(state.answers.draft.choice);
+    }
+    await write(session_id, state);
+    return { content: [{ type: 'text', text: cardPrompt }], structuredContent: {
+      session_id, stage: 'draft', title: draft.name, description: '', fields: [], draft: state.draft,
+    } };
+  });
   registerAppTool(server, 'show_step', {
     description: 'Show one planning step. Use read_flow after the user submits.',
     inputSchema: stepSchema,
@@ -206,16 +258,78 @@ export function registerFlow(server) {
   }, async args => ({ content: [{ type: 'text', text: '사용자의 제출을 기다려 주세요.' }], structuredContent: await withProgress(args) }));
   server.registerTool('submit_step', {
     description: 'Save a planning step submitted by the widget.',
-    inputSchema: z.object({ session_id: session, stage: z.enum([...stages, 'ticket_design']), ticket: ticketId.optional(), answers: answerRecord, file: z.string().max(7_000_000).optional() }).refine(({ stage, answers }) => stage === 'operator' || Object.keys(answers).length > 0).refine(({ stage, file }) => !file || stage === 'features' || stage === 'mood' || stage === 'ticket_design').refine(({ stage, ticket }) => (stage === 'ticket_design') === Boolean(ticket)),
-  }, async ({ session_id, stage, ticket, answers, file }) => {
+    inputSchema: z.object({ session_id: session, stage: z.enum([...stages, 'idea', 'draft', 'ticket_design']), ticket: ticketId.optional(), answers: answerRecord,
+      file: z.string().max(33_333_400).optional(), attachments: z.array(attachmentSchema).optional()
+    }).refine(({stage, file, attachments}) => !attachments || (stage === 'idea' && !file)).refine(({ stage, answers }) => stage === 'operator' || Object.keys(answers).length > 0).refine(({ stage, file }) => !file || stage === 'idea' || stage === 'features' || stage === 'mood' || stage === 'ticket_design').refine(({ stage, ticket }) => (stage === 'ticket_design') === Boolean(ticket)),
+  }, async ({ session_id, stage, ticket, answers, file, attachments }) => {
     if (stage === 'ticket_design') {
       checkTicketAnswers(answers, Boolean(file));
       await submitTicket(session_id, ticket, answers, file ? await storeFile(session_id, file, false) : undefined);
       return { content: [{ type: 'text', text: '저장했습니다.' }] };
     }
-    // The features card takes a reference file (image or PDF); the mood card takes one image.
-    const reference = stage === 'features';
-    const stored = file ? await storeFile(session_id, file, reference) : undefined;
+    if (stage === 'draft') {
+      const state = await read(session_id);
+      const d = state.draft;
+      const { decision, section, revision, feedback, choice } = answers;
+      const hasDesign = section === 'design' || section === 'next';
+      const saved = state.answers.draft;
+      const success = { content: [{ type: 'text', text: '저장했습니다.' }] };
+      // The conversation handoff can fail after the submission was committed.
+      if (d && d.revision === revision && saved?.revision === revision &&
+          saved.section === section && saved.decision === decision && saved.feedback === feedback &&
+          (!hasDesign || saved.choice === choice) &&
+          (decision === 'accept') === Boolean(state.answers.summary)) return success;
+      if (!d || d.revision !== revision || state.answers.summary || saved?.revision === revision)
+        throw new Error('최신 초안에서 다시 시도해 주세요.');
+      if (!['overview', 'features', 'design', 'next'].includes(section) || !['change', 'accept'].includes(decision))
+        throw new Error('초안 선택이 올바르지 않습니다.');
+      if (hasDesign && (!/^[012]$/.test(choice) || !d.designs[Number(choice)])) throw new Error('디자인을 선택해 주세요.');
+      if (decision === 'change') {
+        if (!feedback) throw new Error('수정할 내용을 적어주세요.');
+        state.answers.draft = { revision, section, decision, feedback, ...(hasDesign ? { choice } : {}) };
+      } else {
+        if (section !== 'next') throw new Error('다음 작업에서 프로젝트 만들기를 눌러 주세요.');
+        const selected = d.designs[Number(choice)];
+        const design = { ...selected, previewStyle: previewStyle(selected) };
+        const path = join(dir, session_id, 'design', revision);
+        await mkdir(path, { recursive: true, mode: 0o700 });
+        const css = await readFile(new URL('../client/specimen.css', import.meta.url));
+        await writeFile(join(path, 'specimen.css'), css, { mode: 0o600 });
+        await writeFile(join(path, 'tokens.json'), JSON.stringify(design, null, 2), { mode: 0o600 });
+        state.answers.draft = { revision, section, decision, choice };
+        state.answers.elements = { decision, design_path: path };
+        state.answers.summary = {
+          name: d.name, description: d.description, keywords: d.keywords, purpose: d.purpose, audience: d.audience, problem: d.problem,
+          form: d.form, form_reason: d.form_reason, persona: d.persona, mood: d.style, design,
+          alternatives: d.alternatives, requirements: d.requirements,
+          free_description: typeof d.requirements === 'string' ? d.requirements :
+            d.requirements.map(group => [group.title, ...group.rules].join('\n')).join('\n\n'),
+          features: d.features, needs_server: d.needs_server, login: d.providers.length ? 'needed' : 'none',
+          ...Object.fromEntries(d.providers.map(provider => [provider, 'yes'])),
+        };
+      }
+      await write(session_id, state);
+      return success;
+    }
+    if (stage === 'idea') {
+      checkIdea(answers, Boolean(file), attachments);
+      if (attachments?.length) {
+        const saved = [];
+        try {
+          for (const { data, ...meta } of attachments) {
+            const file_path = await storeFile(session_id, data, true, true);
+            saved.push({ ...meta, file_path });
+          }
+          await save(session_id, stage, { ...answers, attachments: saved }, undefined, undefined, undefined);
+        } catch (error) {
+          await Promise.all(saved.map(a => rm(a.file_path, { force: true })));
+          throw error;
+        }
+        return { content: [{ type: 'text', text: '저장했습니다.' }] };
+      }
+    }
+    const reference = stage === 'idea' || stage === 'features';
+    const stored = file ? await storeFile(session_id, file, reference, stage === 'idea') : undefined;
     await save(session_id, stage, answers, reference ? undefined : stored, undefined, reference ? stored : undefined);
     return { content: [{ type: 'text', text: '저장했습니다.' }] };
   });
@@ -262,7 +376,7 @@ export function registerFlow(server) {
     for (const file of files.filter(name => /^[0-9a-f-]{36}\.json$/.test(name))) {
       try {
         const id = file.slice(0, -5), state = await read(id), { mtime } = await stat(join(dir, file));
-        flows.push({ session_id: id, updated: mtime.toISOString(), audience: state.answers.audience?.audience, name: state.answers.identity?.name, answered: Object.keys(state.answers), needs_review: state.needs_review, done: Boolean(state.answers.summary) });
+        flows.push({ session_id: id, updated: mtime.toISOString(), audience: state.answers.idea?.audience ?? state.answers.idea?.idea?.slice(0, 60) ?? state.answers.audience?.audience, name: state.draft?.name ?? state.answers.identity?.name, answered: Object.keys(state.answers), needs_review: state.needs_review, done: Boolean(state.answers.summary) });
       } catch {}
     }
     flows.sort((a, b) => b.updated.localeCompare(a.updated));

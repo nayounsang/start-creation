@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+# Local Next.js build output only. Staged files and history use the full rules.
+[[allowlists]]
+paths = ['''^\.next/''']

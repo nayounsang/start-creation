@@ -1,7 +1,10 @@
+import { DraftDebug } from "./DraftDebug";
 import { browser } from "./transport";
 
 if (!browser) document.documentElement.dataset.host = "mcp";
 import { usePlanner } from "./usePlanner";
+import { DraftStage } from "./stages/Draft";
+import { IdeaStage } from "./stages/Idea";
 import { AudienceStage } from "./stages/Audience";
 import { FeaturesStage } from "./stages/Features";
 import { MoodStage } from "./stages/Mood";
@@ -38,11 +41,40 @@ export function App() {
     values,
     update,
     setImage,
+    attachments,
+    setAttachments,
+    previewDraft,
     submit,
   } = usePlanner();
   const Stage = step && (stages[step.stage] || Fields);
   return (
     <>
+      {browser && (step?.stage === "idea" || step?.stage === "draft") && (
+        <nav className="planning-preview" aria-label="개발 미리보기">
+          <a
+            href="/idea/"
+            aria-current={step.stage === "idea" ? "page" : undefined}
+          >
+            사용자 요청 질문지
+          </a>
+          <a
+            href="/draft/"
+            aria-current={step.stage === "draft" ? "page" : undefined}
+          >
+            AI 초안
+          </a>
+          {["/idea/", "/draft/"].includes(location.pathname) && (
+            <a href="/setup/">프로젝트 준비</a>
+          )}
+        </nav>
+      )}
+      {browser && step?.debug && step.draft && (
+        <DraftDebug
+          examples={step.debug}
+          initial={step.draft}
+          update={previewDraft}
+        />
+      )}
       {step?.progress && <Progress {...step.progress} />}
       <h1 id="title">
         {done && browser
@@ -58,23 +90,44 @@ export function App() {
       />
       <form id="form" hidden={done && browser} onSubmit={submit}>
         <div id="fields">
-          {step && Stage && (
-            <Stage
-              key={step.stage}
+          {step?.stage === "idea" ? (
+            <IdeaStage
               step={step}
               values={values}
               update={update}
-              imageEnabled={
-                browser ||
-                step.stage === "mood" ||
-                step.stage === "ticket_design"
-              }
-              onImage={setImage}
+              attachments={attachments}
+              setAttachments={setAttachments}
             />
+          ) : step?.draft ? (
+            <DraftStage
+              key={step.draft.revision}
+              draft={step.draft}
+              disabled={!connected || done || busy}
+            />
+          ) : (
+            step &&
+            Stage && (
+              <Stage
+                key={step.stage}
+                step={step}
+                values={values}
+                update={update}
+                imageEnabled={
+                  browser ||
+                  step.stage === "mood" ||
+                  step.stage === "ticket_design"
+                }
+                onImage={setImage}
+              />
+            )
           )}
         </div>
-        <button type="submit" disabled={!step || !connected || busy || done}>
-          계속
+        <button
+          hidden={!!step?.draft}
+          type="submit"
+          disabled={!step || !connected || busy || done}
+        >
+          {step?.stage === "idea" ? "초안 만들기 →" : "계속"}
         </button>
         {step?.next && <p id="next">{step.next}</p>}
       </form>

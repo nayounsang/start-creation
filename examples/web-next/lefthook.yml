@@ -1,5 +1,7 @@
 pre-commit:
   commands:
+    secrets:
+      run: betterleaks git --pre-commit --staged --redact=100 --no-color --no-banner
     format:
       glob: "*.{css,js,json,md,ts,tsx,yaml,yml}"
       run: pnpm exec prettier --write {staged_files}

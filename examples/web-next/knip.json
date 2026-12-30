@@ -2,6 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   "entry": ["steiger.config.js"],
   "project": ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx,css}", "*.config.{js,ts}"],
+  "ignoreBinaries": ["betterleaks"],
   "ignoreDependencies": [
     "@hookform/resolvers",
     "@testing-library/jest-dom",

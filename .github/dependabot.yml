@@ -21,7 +21,6 @@ updates:
       - /examples/web
       - /examples/web-next
       - /examples/desktop-app
-      - /examples/complex-nest-server
     schedule:
       interval: weekly
     cooldown:
