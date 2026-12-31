@@ -1,0 +1,31 @@
+name: Environment diagnostics
+on:
+  pull_request:
+    paths: ['scripts/check-environment*.mjs', 'skills/shared/agents/environment-checker.md', 'skills/create-project/SETUP.md', 'skills/start-creation/planning/idea.md', '.github/workflows/check-environment.yml', 'examples/*/.nvmrc', 'examples/*/package.json']
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, cpu: arm64 }
+          - { os: macos-15-intel, cpu: x64 }
+          - { os: windows-2025, cpu: x64 }
+          - { os: windows-11-arm, cpu: arm64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: app/.nvmrc
+          package-manager-cache: false
+      - run: node --test scripts/check-environment.test.mjs
+        env:
+          EXPECTED_CPU: ${{ matrix.cpu }}

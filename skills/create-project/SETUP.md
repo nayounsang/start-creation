@@ -16,6 +16,12 @@ Setup is at most four conversation turns: P1, P2, P3, P4. Each P is one turn wit
 - Never ask the user to run a command, with two exceptions, both in P2: the sign-in lines, and the installs that need the computer password. For those, tell the user how to open the app's terminal and give exactly one line to paste per step.
 - Never promise when or how you will ask again.
 
+## Diagnose before P1
+
+Read ~/.start-creation/skills/shared/agents/environment-checker.md. Match the inventory to this confirmed example, server requirement, purpose and execution environment. Run it now if absent or stale. Confirm candidate paths with the checks below. For conflicts, blocked access or unexplained failures, use the environment-checker role file to diagnose only the affected item. A skipped or failed scan does not prevent direct checks. Only install confirmed missing requirements. Recheck changed items after setup. Never cache login results across checkpoints.
+
+On Windows ARM verify native architecture and current Android Studio support before mobile setup. If unsupported, explain the local Android limitation and pause that requirement instead of retrying installs or sending A1. For server projects check Docker context and overrides before engine queries. Do not contact a remote engine or change its context automatically.
+
 ## Build the list first
 
 Read the plan and PROJECT_CREATION.md's "시작 환경 준비" tables. At creation, list only GitHub and, for mobile, Expo. The Supabase and Vercel sign-up and login blocks below are for reuse by deployment and personal installation only. Never ask for those accounts during creation. Do not copy the tables here. A service that is not on the list gets no line in P1, no section in P2 and no line in P4. Git, Node, pnpm, Python 3, `gh`, Betterleaks and OSV-Scanner are already installed at the start (`INSTALL.md` section 1). Check them with `--version` and install only what is missing. The other installs of the plan (the Supabase CLI and Docker for a server, the Expo tools and the tools of "Mobile tools" below for mobile, the Vercel CLI for public web projects, the Playwright browsers for web and desktop) belong to P1, except those below.
@@ -46,9 +52,9 @@ Before P2, open Android Studio: its first setup holds a license that only the us
 
 After the user's reply to P2, finish these yourself:
 
-1. Set `JAVA_HOME` (macOS: `/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home`) and `ANDROID_HOME` (macOS: `$HOME/Library/Android/sdk`, Windows: `%LOCALAPPDATA%\Android\Sdk`), and put its `platform-tools` and `emulator` folders on the path. macOS: in `~/.zshrc`. Windows: as user environment variables with `[Environment]::SetEnvironmentVariable`, not `setx`, which can cut a long path off.
+1. Preserve existing working JDK 17 and SDK locations. Resolve conflicts with Android Studio settings first. Only when missing, use verified defaults for JAVA_HOME and ANDROID_HOME, and put its platform-tools and emulator folders on the path. On macOS use the actual shell startup file (zsh or bash). Windows: use user environment variables and avoid setx because it can truncate a long PATH.
 2. When `emulator -list-avds` is empty, create one virtual device with a recent Pixel.
-3. Windows: when `emulator -accel-check` finds no acceleration, send A1.
+3. Windows: if emulator acceleration fails, distinguish firmware, unsupported CPU, nested virtualization, policy and pending restart. Send A1 only for a missing Windows Hypervisor Platform feature on a compatible host.
 
 **Xcode does not hold the project back**, because its download takes long. Create the project without it and check the app on Android for now. When it has arrived (`/Applications/Xcode.app` exists), or a task needs the iPhone screen, send X1.
 
@@ -88,13 +94,13 @@ Find your client (Codex in the ChatGPT app, or Claude Code) and the operating sy
 
 ## Check the user's terminal before P2
 
-The user's terminal does not load what your shell loads. On a Mac, before you send P2, run every program of P2's sign-in lines in a clean login shell, as a new terminal would (keep only the programs of the sections you will send):
+The user's terminal does not load what your shell loads. On macOS use the actual login shell, replacing /bin/zsh below with /bin/bash for bash. On a Mac, before you send P2, run every program of P2's sign-in lines in a clean login shell, as a new terminal would (keep only the programs of the sections you will send):
 
 ```sh
 env -i HOME="$HOME" TERM=xterm /bin/zsh -lic 'gh --version; supabase --version; eas --version; vercel --version' </dev/null
 ```
 
-`command not found` or a missing `node` means the user's line would fail. Fix it as `INSTALL.md` section 3 says under "사용자 터미널 확인"; for a program installed with `pnpm add -g`, also run `pnpm setup`. Send P2 only when each program prints its version. Windows is not verified.
+command not found or a missing node means the user's line would fail. Fix it as INSTALL.md section 3 says under user terminal checks; for a program installed with pnpm add -g, also run pnpm setup. On Windows verify required programs in a fresh native PowerShell, checking Get-Command <name> -All for collisions. Do not relax execution policy. Windows is not verified on a user desktop.
 
 ## Checking a sign-in yourself
 
