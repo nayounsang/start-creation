@@ -1,8 +1,7 @@
 name: Environment diagnostics
 on:
   pull_request:
-    paths: ['scripts/check-environment*.mjs', 'skills/shared/agents/environment-checker.md', 'skills/create-project/SETUP.md', 'skills/start-creation/planning/idea.md', '.github/workflows/check-environment.yml', 'examples/*/.nvmrc', 'examples/*/package.json']
-  push:
+    paths: ['scripts/check-environment*.mjs', 'skills/shared/agents/environment-checker.md', 'skills/create-project/SETUP.md', 'skills/start-creation/SKILL.md', 'skills/start-creation/NODE.md', 'skills/start-creation/planning/idea.md', 'skills/shared/agents/dispatch.md', 'skills/create-project/SETUP/turns/P4-setup-result.md', 'app/.nvmrc', '.github/workflows/check-environment.yml', 'examples/*/.nvmrc', 'examples/*/package.json']
   workflow_dispatch:
 permissions:
   contents: read

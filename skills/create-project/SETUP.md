@@ -18,7 +18,7 @@ Setup is at most four conversation turns: P1, P2, P3, P4. Each P is one turn wit
 
 ## Diagnose before P1
 
-Read ~/.start-creation/skills/shared/agents/environment-checker.md. Match the inventory to this confirmed example, server requirement, purpose and execution environment. Run it now if absent or stale. Confirm candidate paths with the checks below. For conflicts, blocked access or unexplained failures, use the environment-checker role file to diagnose only the affected item. A skipped or failed scan does not prevent direct checks. Only install confirmed missing requirements. Recheck changed items after setup. Never cache login results across checkpoints.
+Read `~/.start-creation/skills/shared/agents/environment-checker.md`. Match the inventory to this confirmed example, server requirement, purpose and execution environment. Run it now if absent or stale. Confirm candidates using the checks below. For conflicting paths, blocked probes or unexplained failures use `~/.start-creation/skills/shared/agents/dispatch.md` to run the environment-checker role while checking independent tools. Resolve the affected item before installing. A skipped or failed scan does not prevent direct checks. Only install confirmed missing requirements. Recheck changed items after setup. Never cache login results across checkpoints.
 
 On Windows ARM verify native architecture and current Android Studio support before mobile setup. If unsupported, explain the local Android limitation and pause that requirement instead of retrying installs or sending A1. For server projects check Docker context and overrides before engine queries. Do not contact a remote engine or change its context automatically.
 
@@ -52,9 +52,9 @@ Before P2, open Android Studio: its first setup holds a license that only the us
 
 After the user's reply to P2, finish these yourself:
 
-1. Preserve existing working JDK 17 and SDK locations. Resolve conflicts with Android Studio settings first. Only when missing, use verified defaults for JAVA_HOME and ANDROID_HOME, and put its platform-tools and emulator folders on the path. On macOS use the actual shell startup file (zsh or bash). Windows: use user environment variables and avoid setx because it can truncate a long PATH.
+1. Preserve existing working JDK 17 and SDK locations. Resolve conflicts with Android Studio settings first. Only when missing, use verified defaults for `JAVA_HOME` (macOS: `/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home`) and `ANDROID_HOME` (macOS: `$HOME/Library/Android/sdk`, Windows: `%LOCALAPPDATA%\Android\Sdk`), and put its `platform-tools` and `emulator` folders on the path. On macOS use the actual shell startup file (zsh or bash). Windows: as user environment variables with `[Environment]::SetEnvironmentVariable`, not `setx`, which can cut a long path off.
 2. When `emulator -list-avds` is empty, create one virtual device with a recent Pixel.
-3. Windows: if emulator acceleration fails, distinguish firmware, unsupported CPU, nested virtualization, policy and pending restart. Send A1 only for a missing Windows Hypervisor Platform feature on a compatible host.
+3. Windows: if `emulator -accel-check` fails, distinguish firmware, unsupported CPU, nested virtualization, policy and pending restart. Send A1 only for a missing Windows Hypervisor Platform feature on a compatible host.
 
 **Xcode does not hold the project back**, because its download takes long. Create the project without it and check the app on Android for now. When it has arrived (`/Applications/Xcode.app` exists), or a task needs the iPhone screen, send X1.
 
@@ -94,13 +94,13 @@ Find your client (Codex in the ChatGPT app, or Claude Code) and the operating sy
 
 ## Check the user's terminal before P2
 
-The user's terminal does not load what your shell loads. On macOS use the actual login shell, replacing /bin/zsh below with /bin/bash for bash. On a Mac, before you send P2, run every program of P2's sign-in lines in a clean login shell, as a new terminal would (keep only the programs of the sections you will send):
+The user's terminal does not load what your shell loads. On a Mac, use the user's actual login shell (replace /bin/zsh below with /bin/bash for bash). Before you send P2, run every program of P2's sign-in lines in a clean login shell, as a new terminal would (keep only the programs of the sections you will send):
 
 ```sh
 env -i HOME="$HOME" TERM=xterm /bin/zsh -lic 'gh --version; supabase --version; eas --version; vercel --version' </dev/null
 ```
 
-command not found or a missing node means the user's line would fail. Fix it as INSTALL.md section 3 says under user terminal checks; for a program installed with pnpm add -g, also run pnpm setup. On Windows verify required programs in a fresh native PowerShell, checking Get-Command <name> -All for collisions. Do not relax execution policy. Windows is not verified on a user desktop.
+`command not found` or a missing `node` means the user's line would fail. Fix it as `INSTALL.md` section 3 says under "사용자 터미널 확인"; for a program installed with `pnpm add -g`, also run `pnpm setup`. Send P2 only when each program prints its version. On Windows verify the required programs in a fresh native PowerShell, checking `Get-Command <name> -All` for collisions. Do not relax execution policy. Windows is not verified on a user desktop.
 
 ## Checking a sign-in yourself
 
@@ -251,7 +251,7 @@ GitHub은 우리가 작업할 코드를 관리하는 곳이에요. 많은 프로
 
 ## P4. Result (after the choice)
 
-Before P3 check what the user installed in P2 (Docker: `docker info`; Java: `java -version`; Android Studio: the `ANDROID_HOME` folder exists). Xcode is not checked here as a required install. A required install that does not work is handled at the end of this section. Then check every service on the list as described above. A sign-in that does not work is not a reason to wait: fix only what needs nothing from the user, then send this message after P3. It names every service on the list, also those connected from the start. Drop "터미널은 닫아도 돼요." when no terminal was needed.
+Before P3 check what the user installed in P2 (Docker: `docker info` only after confirming a local endpoint and checking overrides; Java: verify version 17; Android Studio: verify the app, configured SDK, adb, emulator and AVD separately). Xcode is not checked here as a required install. A required install that does not work is handled at the end of this section. Then check every service on the list as described above. A sign-in that does not work is not a reason to wait: fix only what needs nothing from the user, then send this message after P3. It names every service on the list, also those connected from the start. Drop "터미널은 닫아도 돼요." when no terminal was needed.
 
 ````markdown
 준비가 끝났어요. 터미널은 닫아도 돼요.
