@@ -1,0 +1,35 @@
+name: Classify support issues
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  classify:
+    if: startsWith(github.event.issue.title, '[문의]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label by support area
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          pattern='^\[문의\]\[(기획|환경설정|개발검증|로그인|배포|기기설치|기타)\]'
+          area=기타
+          if [[ "$ISSUE_TITLE" =~ $pattern ]]; then
+            area="${BASH_REMATCH[1]}"
+          fi
+          label="문의: $area"
+          endpoint="repos/$GH_REPO/labels/$(jq -rn --arg name "$label" '$name|@uri')"
+          if ! gh api "$endpoint" --silent 2>/dev/null; then
+            gh label create "$label" --color 4263EB --description "사용자 문의 · $area" ||
+              gh api "$endpoint" --silent
+          fi
+          jq -n --arg label "$label" '{labels: [$label]}' |
+            gh api "repos/$GH_REPO/issues/$ISSUE_NUMBER/labels" --method POST --input - --silent

@@ -51,6 +51,12 @@ AGENTS.md에는 문제 이해 → 설계 → 구현 → 리뷰 → 검증 → �
 - 인증·데이터 경계를 다루면 docs/agent/backend.md에 권한과 데이터 흐름을 적는다.
 - scripts/check-inventory.mjs로 수집 SDK·DB 필드를 data-inventory.md와, 유료 서비스 SDK를 costs.md와 대조한다. 문서에 없는 항목이 있으면 CI를 실패시킨다.
 
+### 개발 중 도움과 문의
+
+생성 프로젝트의 AGENTS.md는 로그인 연결, 공개 배포, 개인 설치가 필요한 맥락에서 사용자가 말로 요청할 수 있는 예를 안내한다. 사용자가 이미 요청했다면 해당 스킬로 진행한다.
+
+해결되지 않은 문제는 공개할 내용을 확인받은 뒤 GitHub CLI로 이 저장소에 올린다. 제목은 `[문의][분류] 증상`으로 작성한다. 기획은 질문·초안·시안, 환경설정은 도구 설치와 프로젝트 준비, 개발검증은 구현·실행·테스트, 로그인은 서비스 인증, 배포는 공개 출시, 기기설치는 개인용 설치에 해당한다. 분류가 불명확하면 기타로 둔다. [자동 분류](../.github/workflows/classify-support.yml)는 새 문의에만 라벨을 붙인다. [문의 목록](https://github.com/nayounsang/start-creation/issues?q=is%3Aissue%20is%3Aopen%20in%3Atitle%20%22%5B%EB%AC%B8%EC%9D%98%5D%22)에서 라벨별로 필터링할 수 있다.
+
 ### 공통 도구와 의존성
 
 프로젝트를 만들기 전의 설치와 로그인은 아래 "시작 환경 준비"를 따른다. 모든 TypeScript 프로젝트는 strict와 noUncheckedIndexedAccess를 켜고, 입력·환경 변수·서비스 응답 등 신뢰 경계에서 Zod 검증을 한다. 클라이언트 앱은 [Feature-Sliced Design(FSD)](https://feature-sliced.design/docs/get-started/overview)을 기본 디렉터리 아키텍처로 사용한다. 공통 개발 도구는 다음과 같다.
