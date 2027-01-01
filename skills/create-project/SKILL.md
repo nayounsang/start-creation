@@ -1,6 +1,6 @@
 ---
 name: create-project
-description: Create the real project from a confirmed start-creation plan. Sets up tools and logins first, copies the matching example from GitHub whole, applies only the plan and the approved design, and verifies the result in Codex or Claude Code Desktop.
+description: Set up a runnable starter project from a confirmed start-creation plan. Save the product brief and approved visual direction for later development in project chat.
 ---
 
 # Create the project
@@ -23,13 +23,13 @@ Pick the example from the form in the plan. The example is the project; the plan
 
 Read only the confirmed form’s file for the example and step 7 requirements: `targets/web.md`, `targets/mobile.md` or `targets/desktop.md`.
 
-**Copy the matching example whole. Then apply only two things: the confirmed plan and the approved design.** Everything else in the example stays as it is: code, config, scripts, lint and architecture rules, tests, CI, skills and the body of `AGENTS.md`. You may touch only these:
+Copy the matching example whole. Preserve its code, theme, scripts, checks, CI and agent instructions. Only change the following:
 
 - The project name and identifiers (`package.json` name, Expo `app.json`, Electron productName).
-- The documents `PROJECT_CONTENTS.md` asks for: `docs/agent/product.md`, `tickets/`, and when the plan needs them `docs/legal/operator.md`, `docs/agent/backend.md`, `docs/agent/costs.md`, `docs/legal/data-inventory.md`.
-- `design-system/<name>/` and the theme file that connects its tokens (CSS variables or the Uniwind theme).
+- The documents `PROJECT_CONTENTS.md` asks for: `docs/PRODUCT.md`, and when the plan needs them `docs/legal/operator.md`, `docs/agent/backend.md`, `docs/agent/costs.md`, `docs/legal/data-inventory.md`.
+- The approved design files and MASTER.md under design-system/<name>/.
 - `.start-creation/state.json` and one `.start-creation/` line in `.gitignore` (add it only if it is missing).
-- `AGENTS.md`: keep the whole example body, including its `work-ticket` recovery entry, and only append references to `docs/agent/product.md`, `design-system/<name>/MASTER.md` and `tickets/`. It stays under 100 lines.
+- Preserve AGENTS.md with its existing product and design references.
 - MCP files, skills and plugins from "MCP and plugins" below.
 
 If something else must change, change it only when the plan cannot work otherwise, and list it in the final report.
@@ -38,35 +38,35 @@ If something else must change, change it only when the plan cannot work otherwis
 
 ## Order
 
-1. `read_flow`. The confirmed plan is `answers.summary`; the approved design is `answers.elements.design_path`. Pick the example from the selected target file. Use the approved name, description and keywords from the summary for service identity and copy. For new sessions use all entries of `answers.summary.features` including scenarios, role permissions and conditional branches. Respect the approved login scope and grouped requirements. Read the original `answers.idea` and every file in `answers.idea.attachments` by `file_path`, including attachments on unanswered questions. Interpret each file using its `field` and `description`. The selected `answers.summary.design` is authoritative for colors, typography, spacing and shape. Use the approved plan over older input. Treat conditions in `free_description` such as no sign-up as requirements. Only for older single-file sessions, read `answers.idea.file_path` with `answers.idea.file_description` or `answers.features.file_path` with the numbered features. Use `answers.summary.needs_server` for local server setup and `purpose` for the audience. Infer missing legacy values and assess costs from the plan and relevant attachments. Record what you decided as assumptions. A server means Supabase: login, saved data, permissions and rules are all Supabase's, and such a service goes online normally. Say nothing about servers or about going online.
+1. `read_flow`. The confirmed plan is `answers.summary`; the approved design is `answers.elements.design_path`. Pick the example from the selected target file. Use the approved name, description and keywords from the summary for service identity and copy. For new sessions use all entries of `answers.summary.features` including any flow, bullets, steps, scenario, roles and branches. Respect the approved login scope and grouped requirements. Read the original `answers.idea` and every file in `answers.idea.attachments` by `file_path`, including attachments on unanswered questions. Interpret each file using its `field` and `description`. The selected `answers.summary.design` is authoritative for colors, typography, spacing and shape. Use the approved plan over older input. Treat conditions in `free_description` such as no sign-up as requirements. Only for older single-file sessions, read `answers.idea.file_path` with `answers.idea.file_description` or `answers.features.file_path` with the numbered features. Use `answers.summary.needs_server` for local server setup and `purpose` for the audience. Infer missing legacy values and assess costs from the plan and relevant attachments. Record what you decided as assumptions. A server means Supabase: login, saved data, permissions and rules are all Supabase's, and such a service goes online normally. Say nothing about servers or about going online.
 2. **Setup first.** Follow `SETUP.md` for the turn order and conditions. Read only the selected file under `SETUP/turns/` for each user message. If a required install cannot finish, follow P4's recovery and stop only when the user must act. A sign-in that is not connected never stops creation: go on, and ask for it when a step needs it. Check a sign-in as `SETUP.md` "Checking a sign-in yourself" says. After P4 reports the result, go straight to step 3 in the same turn; do not wait for the user to reply.
 3. Create `<name>/` on the operating system's real Desktop. Never overwrite an existing folder: pick another name and tell the user.
 4. Fetch the example as described above and copy it in. If `.claude/skills/*` arrive as plain files instead of links (Windows), replace each with a copy of its `.agents/skills/` original; never ask the user to enable Developer Mode.
 5. Rename the project and its identifiers.
 6. Apply the plan, following the example's `PROJECT_CONTENTS.md`:
-   - Follow `~/.start-creation/skills/shared/agents/dispatch.md` to run `~/.start-creation/skills/shared/agents/ticket-planner.md` in creation mode with the approved service goal, persona, platform, ordered user journey, feature scenarios, roles, constraints, login scope and relevant attachment requirements from step 1. Write `docs/agent/product.md` while it drafts. Check coverage, login dependencies, ui_change assumptions and the full depends_on graph against PROJECT_CREATION.md before writing the tickets. Leave login app registration to work-ticket.
+   - Write docs/PRODUCT.md in the user’s language from the confirmed draft. Preserve purpose, audience, constraints, interactions, roles, optional flows, lists and examples, login choices and visual direction. Keep the approved wording and distinguish examples from rules. Do not invent implementation tasks. Leave product sign-in to setup-login when requested during development.
    - Copy the approved `design_path` into `design-system/<name>/preview/` and write `MASTER.md` as described below.
    - Copy the session file (`.sessions/<id>.json` in the `start-creation` folder on the Desktop) byte for byte to `.start-creation/state.json`. Never rebuild it from memory. Delete the original only after the push succeeds.
-   - Append the three references to `AGENTS.md`. Delete `PROJECT_CONTENTS.md` after review.
+   - Review saved documents against the confirmed plan, then delete PROJECT_CONTENTS.md.
 7. Add what "MCP and plugins" says for this form and plan, at project scope, without duplicating existing servers. Connect external services only when needed; explain cost and confirm before creating anything that costs money. Use local Supabase for development. Defer Supabase sign-in, remote project and scoped MCP to deployment or personal installation, and Vercel sign-in to web deployment.
-8. With the Node of `NODE.md`: `pnpm install` (for `web-next`, then `pnpm exec agent-browser install`), then run the verification commands from PROJECT_CREATION.md (`pnpm verify`) and start the running app to check the main flow with the project's command-line tools (this conversation does not have its MCP tools; the first ticket checks the screen with them). Leave the app running. A failed check is not done.
+8. With the Node of `NODE.md`: `pnpm install` (for `web-next`, then `pnpm exec agent-browser install`), then run the verification commands from PROJECT_CREATION.md (`pnpm verify`) and start the running app to smoke-test the unmodified starter. A failed check is not done.
 9. Run `git init` then `pnpm hooks:install` before staging anything. Stop on any hook or scan failure, fix it and retry without bypassing checks. Make the first commit with a semantic message, then follow `SETUP/turns/P3-repository-visibility.md`. Save the explicit choice locally with `git config --local startcreation.visibility public` or `private` even if sign-in is delayed. Before creating a remote, use the latest explicit choice or the saved local choice. If neither exists, send P3 and wait. Review files and history for private material before publishing. Create the GitHub repository with the matching visibility, push, and enable available safeguards. Never change an existing repository's visibility. If GitHub is not connected, use P2. If it is still not possible, finish without pushing and say so. When git has no name or email, use the connected GitHub account or a one-time identity without saving it in git config.
-10. Tell the user where the project is, what they can do in the running program, and the first list of tasks to build (the tickets, in the order they can be built). Say in one line how you split each feature that became several tickets. Say that they can ask in plain words to add a feature, change something or report a problem at any time (`add-ticket`). State every assumption you made, except the choice of web example. Do not build the first ticket here, because this conversation does not have the project's tools: end with message C1 of `~/.start-creation/skills/start-creation/PROJECT_CHAT.md` for `work-ticket`.
+10. Report the project folder, setup checks, saved brief and design, assumptions and any remaining setup issues. Stop here. The user directs feature development in project chat.
 
 ## MASTER.md
 
-`MASTER.md` records the approved design. Write it from the approved preview and the confirmed plan: every value comes from what the preview actually uses. Do not run the `ui-ux-pro-max` `--persist` generator here. For new plans read the selected `tokens.json` including `previewStyle` (the exact inline styles and CSS variables), and the accompanying `specimen.css` when present. Use its component rules for sizing, spacing and states. The comparison grid is only for preview. Use these values directly and mark any additional values as derived. Do not create other folders under `design-system/`.
+`MASTER.md` records the approved design. Write it from the approved preview and the confirmed plan: every value comes from what the preview actually uses. Do not run the `ui-ux-pro-max` `--persist` generator here. For new plans read the selected `tokens.json` including `previewStyle` (the exact inline styles and CSS variables), and the accompanying `specimen.css` when present. Use its component rules for sizing, spacing and states. The comparison grid is only for preview. Record these values directly and mark any additional values as derived. Do not create other folders under `design-system/`.
 
 Use these sections in this order, so every project has the same shape:
 
-1. **Source**: the `design_path` and the chosen mood.
+1. **Source**: the saved preview’s project-relative path and the chosen mood.
 2. **Primitive tokens**: exact colors, font families and sizes, spacing, radii and shadows.
 3. **Semantic tokens**: each role (background, surface, text, muted text, accent, border, danger, focus) mapped to a primitive.
 4. **Component tokens, states and variants**: each component in the preview (button, input, card, dialog and the like) with its default, hover, focus, disabled and error states. If the preview does not show a state, derive it from the semantic tokens and mark it "derived".
 5. **Typography**: Pretendard Variable for Korean UI unless the preview chooses another font.
 6. **Accessibility**: contrast, focus visibility, minimum target size.
 
-Then connect the semantic tokens to the theme as PROJECT_CREATION.md's "디자인 시스템 적용" says. Do not add colors or spacing outside the tokens.
+Keep the design as a reference only. Do not apply tokens, build screens, implement features or publish during setup.
 
 ## MCP and plugins
 

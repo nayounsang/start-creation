@@ -18,14 +18,14 @@ export function nextSteps({
   const steps = [
     {
       title: "환경 설정",
-      detail: "필요한 프로그램을 설치하고 프로젝트를 만들어요.",
+      detail: "필요한 프로그램을 설치하고 프로젝트에 기획서와 디자인 시안을 저장해요.",
       accounts: mobile ? ["GitHub", "Expo"] : ["GitHub"],
     },
   ];
   if (providers.length) {
     steps.push({
       title: "로그인 기능 연결",
-      detail: "로그인 화면을 확인한 뒤 각 서비스에 앱을 등록해요.",
+      detail: "개발 중에 로그인 연결을 요청하면 각 서비스에 앱을 등록하고 연결해요.",
       accounts: providers.map((p) => consoles[p]),
     });
   }

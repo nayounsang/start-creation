@@ -10,11 +10,8 @@ import { spawnSync } from 'node:child_process';
 
 const id = process.argv[2];
 if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id || '')) throw Error('세션 UUID가 필요합니다.');
-// An optional second argument builds one ticket option, for example `ticket-001/a`.
-const sub = process.argv[3];
-if (sub !== undefined && !/^ticket-\d{3}\/[abc]$/.test(sub)) throw Error('시안 폴더 이름이 올바르지 않습니다.');
 const appRoot = fileURLToPath(new URL('../../../', import.meta.url));
-const root = join(appRoot, '.generated', id, ...(sub ? sub.split('/') : []));
+const root = join(appRoot, '.generated', id);
 const sources = await Promise.all(['Preview.tsx', 'preview.css'].map(name => readFile(join(root, name))));
 const hash = createHash('sha256').update(sources[0]).update(sources[1]).digest('hex');
 await writeFile(join(root, 'index.html'), '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>화면 요소 시안</title></head><body><div id="root"></div><script type="module" src="/entry.tsx"></script></body></html>');

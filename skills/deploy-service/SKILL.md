@@ -1,6 +1,6 @@
 ---
 name: deploy-service
-description: Put a public service made by create-project online after all its tickets are done. Use whenever the user asks in plain words to publish, launch or share the service, for example "서비스 올려줘", "배포해줘", "다른 사람도 쓰게 해줘", "출시하고 싶어", or says the online address does not open at all. A feature that works wrongly is a problem for `add-ticket`, not this skill. Deploys Supabase, the web app on Vercel, the mobile app through EAS to internal testing, or the signed desktop app as a public download, connects automatic deployment from GitHub, and tells the user what is still needed for store review.
+description: Put a public service made by create-project online on request. Use whenever the user asks in plain words to publish, launch or share the service, for example "서비스 올려줘", "배포해줘", "다른 사람도 쓰게 해줘", "출시하고 싶어", or says the online address does not open at all. A feature that works wrongly is handled in project chat, not this skill. Deploys Supabase, the web app on Vercel, the mobile app through EAS to internal testing, or the signed desktop app as a public download, connects automatic deployment from GitHub, and tells the user what is still needed for store review.
 ---
 
 # Deploy the service
@@ -26,7 +26,7 @@ Read `.start-creation/state.json` (`answers.summary.purpose` and `form`) and the
 | Web | Steps 2, 3, 4 and 6. |
 | Mobile app | Steps 2, 3, 5 and 6. |
 
-Then connect GitHub as the `work-ticket` skill says under "Pick the ticket" (only what is missing), update `main` with a fast-forward pull and check that every ticket in `tickets/` there has `status: done`. If one is not done, say which feature is left and offer `work-ticket` for it instead. If `docs/agent/deploy.md` already exists, the service is online and merging into `main` deploys it: say so and stop, unless the user asks to fix a broken deployment.
+Then connect GitHub using `~/.start-creation/skills/shared/GITHUB.md` (only what is missing), update `main` with a fast-forward pull. Verify the current release against the implemented user flows before publishing. If `docs/agent/deploy.md` already exists, the service is online and merging into `main` deploys it: say so and stop, unless the user asks to fix a broken deployment.
 
 ## 2. Checks before anything goes online
 

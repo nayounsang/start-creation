@@ -172,7 +172,7 @@ Claude에서 카드로 입력하고 제출하려면 반드시 이 설정 파일�
 ```sh
 for dir in ~/.codex/skills ~/.claude/skills; do
   mkdir -p "$dir"
-  for skill in start-creation create-project work-ticket add-ticket deploy-service install-service security-update; do
+  for skill in start-creation create-project setup-login deploy-service install-service security-update; do
     if [ -e "$dir/$skill" ] && [ ! -L "$dir/$skill" ]; then
       echo "$dir/$skill 은 링크가 아닌 기존 폴더입니다. 덮어쓰지 말고 사용자에게 알리세요."
     else
@@ -182,7 +182,7 @@ for dir in ~/.codex/skills ~/.claude/skills; do
 done
 ```
 
-사용하지 않는 앱의 폴더는 만들지 않아도 됩니다. 확인: `ls -l`로 두 링크가 `~/.start-creation/skills/` 아래의 `start-creation`, `create-project`, `work-ticket`, `add-ticket`, `deploy-service`, `install-service`, `security-update`를 가리켜야 합니다.
+사용하지 않는 앱의 폴더는 만들지 않아도 됩니다. 확인: `ls -l`로 두 링크가 `~/.start-creation/skills/` 아래의 `start-creation`, `create-project`, `setup-login`, `deploy-service`, `install-service`, `security-update`를 가리켜야 합니다.
 
 ## 6. UI UX Pro Max
 
@@ -268,14 +268,13 @@ cd ~/.start-creation/app && source ~/.nvm/nvm.sh && nvm install && nvm use && np
 | 카드 제출 시 `IPC not available for MCP tool call` | Claude 서버가 `claude_desktop_config.json`이 아닌 곳에 등록돼 있습니다. 4단계의 Claude Desktop 방법으로 다시 등록하고 앱을 재시작합니다. |
 | 카드 제출 후 다음 단계가 시작되지 않음 | Claude는 입력창에 채워진 메시지를 Enter로 보내야 합니다. |
 | 카드가 이전 화면으로 보임 | 기존 세션입니다. 새 세션을 시작합니다. |
-| 프로젝트에서 `work-ticket`이 보이지 않음 | `~/.start-creation/skills/work-ticket/SKILL.md` 원본을 확인합니다. 없으면 2단계(Windows W2)를, 현재 앱의 스킬 연결이 없거나 대상이 다르면 5단계(Windows W5)를 실행합니다. 기존 일반 폴더는 덮어쓰지 않습니다. 앱을 완전히 다시 연 뒤 해당 프로젝트 폴더의 새 대화에 원래 티켓 요청을 그대로 보내세요. |
 
 ## 제거
 
 ```sh
 CODEX=$(command -v codex || echo /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex)
 "$CODEX" mcp remove start-creation
-rm -v -- ~/.codex/skills/start-creation ~/.claude/skills/start-creation ~/.codex/skills/create-project ~/.claude/skills/create-project ~/.codex/skills/work-ticket ~/.claude/skills/work-ticket ~/.codex/skills/add-ticket ~/.claude/skills/add-ticket ~/.codex/skills/deploy-service ~/.claude/skills/deploy-service ~/.codex/skills/install-service ~/.claude/skills/install-service ~/.codex/skills/security-update ~/.claude/skills/security-update ~/.codex/skills/ui-ux-pro-max ~/.claude/skills/ui-ux-pro-max
+rm -v -- ~/.codex/skills/start-creation ~/.claude/skills/start-creation ~/.codex/skills/create-project ~/.claude/skills/create-project ~/.codex/skills/setup-login ~/.claude/skills/setup-login ~/.codex/skills/deploy-service ~/.claude/skills/deploy-service ~/.codex/skills/install-service ~/.claude/skills/install-service ~/.codex/skills/security-update ~/.claude/skills/security-update ~/.codex/skills/ui-ux-pro-max ~/.claude/skills/ui-ux-pro-max
 ```
 
 Claude Desktop은 `claude_desktop_config.json`의 `mcpServers`에서 `start-creation` 항목만 지우고 앱을 재시작합니다. `~/.start-creation`과 세션 데이터(`~/Desktop/start-creation`)는 사용자가 확인한 뒤에만 지웁니다.
@@ -385,7 +384,7 @@ Remove-Item -LiteralPath $tmp
 ```powershell
 foreach ($dir in "$HOME\.codex\skills", "$HOME\.claude\skills") {
   New-Item -ItemType Directory -Force $dir | Out-Null
-  foreach ($skill in 'start-creation', 'create-project', 'work-ticket', 'add-ticket', 'deploy-service', 'install-service', 'security-update') {
+  foreach ($skill in 'start-creation', 'create-project', 'setup-login', 'deploy-service', 'install-service', 'security-update') {
     $link = Join-Path $dir $skill
     $item = Get-Item -LiteralPath $link -ErrorAction SilentlyContinue
     if ($item -and -not $item.LinkType) { "$link 은 링크가 아닌 기존 폴더입니다. 덮어쓰지 말고 사용자에게 알리세요."; continue }
@@ -424,4 +423,4 @@ foreach ($dir in "$HOME\.codex\skills", "$HOME\.claude\skills") {
 
 ### Windows 업데이트와 제거
 
-업데이트는 W2와 W5를 다시 실행하고(`.nvmrc`가 바뀌었으면 W3~W4도), 위 "업데이트" 절의 메시지를 보냅니다. 제거는 W4의 첫 줄로 `$CODEX`를 정한 뒤 `& $CODEX mcp remove start-creation`을 실행하고, 각 junction은 `cmd /c rmdir "<경로>"`로 지웁니다(`start-creation`, `create-project`, `work-ticket`, `add-ticket`, `deploy-service`, `install-service`, `security-update`, `ui-ux-pro-max`를 `$HOME\.codex\skills`와 `$HOME\.claude\skills`에서). Claude Desktop은 설정 파일의 `start-creation` 항목만 지우고 재시작합니다. 세션 데이터는 바탕화면의 `start-creation` 폴더이며, 사용자가 확인한 뒤에만 지웁니다.
+업데이트는 W2와 W5를 다시 실행하고(`.nvmrc`가 바뀌었으면 W3~W4도), 위 "업데이트" 절의 메시지를 보냅니다. 제거는 W4의 첫 줄로 `$CODEX`를 정한 뒤 `& $CODEX mcp remove start-creation`을 실행하고, 각 junction은 `cmd /c rmdir "<경로>"`로 지웁니다(`start-creation`, `create-project`, `setup-login`, `deploy-service`, `install-service`, `security-update`, `ui-ux-pro-max`를 `$HOME\.codex\skills`와 `$HOME\.claude\skills`에서). Claude Desktop은 설정 파일의 `start-creation` 항목만 지우고 재시작합니다. 세션 데이터는 바탕화면의 `start-creation` 폴더이며, 사용자가 확인한 뒤에만 지웁니다.

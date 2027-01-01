@@ -1,11 +1,11 @@
 ---
 name: product-context
-description: Use when reading accepted planning answers or tickets to understand the user and the confirmed service flow.
+description: Use when reading accepted planning answers to understand the user and the confirmed service flow.
 ---
 
 # Product context
 
-Read `docs/agent/product.md` and the ticket for the requested change. Treat accepted planning answers as the source for the user's needs, language, and approved design path.
+Read `docs/PRODUCT.md` for the requested change. Prioritize the latest request. Use the initial plan as context for the user's needs, language, and approved design path.
 
 Describe a feature as the user's starting point, action, choices or information on screen, result, and visible completion. Keep the user's meaning. Do not add unconfirmed features or turn guesses into requirements.
 

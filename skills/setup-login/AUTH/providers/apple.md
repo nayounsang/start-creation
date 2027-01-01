@@ -4,7 +4,7 @@
 
 For web, register an identifier with Sign in with Apple. For mobile, use the app's bundle identifier as `client_id` in `supabase/config.toml`. Mobile Apple sign-in needs no secret, key file or `.env` line, so omit it from L2. Read Apple's current official setup page and Supabase's Apple provider guide first.
 
-For web, the user creates and downloads the signing key in one L2 turn. Transfer it with `node ~/.start-creation/scripts/put-login-secret.mjs apple <the new AuthKey_*.p8> supabase/.env --team-id <Team ID> --client-id <Services ID>`, then move the key file out of Downloads to a folder outside the project. The secret expires after six months. Write the date printed by the tool in the ticket and tell the user. This has not been verified with a real Apple account.
+For web, the user creates and downloads the signing key in one L2 turn. Transfer it with `node ~/.start-creation/scripts/put-login-secret.mjs apple <the new AuthKey_*.p8> supabase/.env --team-id <Team ID> --client-id <Services ID>`, then move the key file out of Downloads to a folder outside the project. The secret expires after six months. Write the date printed by the tool in docs/agent/backend.md and tell the user. This has not been verified with a real Apple account.
 
 ## Production
 

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { aside, fill, message, radios, sectionBlocks, shell, turn, user, work } from './preview-kit.js';
 
 // The dev server runs from the app folder. AUTH.md is read on every request, so edits show up on reload.
-export const authFile = '../skills/work-ticket/AUTH.md';
+export const authFile = '../skills/setup-login/AUTH.md';
 
 const methods = [['google', '구글', '구글'], ['apple', '애플', '애플'], ['kakao', '카카오', '카카오']];
 const systems = [['macOS', 'macOS'], ['Windows', 'Windows']];
@@ -41,7 +41,7 @@ export async function authPage(params: URLSearchParams, nav: string) {
     <fieldset><legend>중간에 생기는 일</legend><label><input type="checkbox" name="off" value="1"${off ? ' checked' : ''}>앱 안 브라우저 기능이 꺼져 있음</label><label><input type="checkbox" name="fail" value="1"${failed ? ' checked' : ''}>파일이나 복사한 값을 못 받음</label></fieldset>
     <fieldset><legend>카카오 상태</legend>${radios('kakao', kakaoStates, kakao)}</fieldset>
   </form>`;
-  const head = `<h1>로그인 앱 등록 안내</h1><p class="lede">로그인 티켓을 작업할 때 AI가 보내는 메시지예요. AUTH.md의 "Development" 메시지 L0(브라우저 기능이 꺼져 있을 때), L1(콘솔 로그인), L2(비밀 값 받기), L3(값을 못 받았을 때)를 렌더링했어요. 앱 등록 자체는 AI가 브라우저에서 해요. 파일을 저장하면 자동으로 새로고침돼요. 노란 글자는 값이 채워진 자리, 빨간 글자는 채워지지 않은 자리예요. 회색 상자는 AUTH.md에 문구가 없는 AI의 작업이나 예시예요.</p>`;
+  const head = `<h1>로그인 앱 등록 안내</h1><p class="lede">로그인을 설정할 때 AI가 보내는 메시지예요. AUTH.md의 "Development" 메시지 L0(브라우저 기능이 꺼져 있을 때), L1(콘솔 로그인), L2(비밀 값 받기), L3(값을 못 받았을 때)를 렌더링했어요. 앱 등록 자체는 AI가 브라우저에서 해요. 파일을 저장하면 자동으로 새로고침돼요. 노란 글자는 값이 채워진 자리, 빨간 글자는 채워지지 않은 자리예요. 회색 상자는 AUTH.md에 문구가 없는 AI의 작업이나 예시예요.</p>`;
   const wrap = (body: string) => shell('로그인 앱 등록 미리보기', nav, head, body);
   if (!l0 || !l1 || !l2 || !l3) return wrap(`${controls}<p class="warn">AUTH.md의 "Development"에서 L0~L3 메시지(\`\`\`\`markdown 블록)를 찾지 못했어요.</p>`);
   if (!chosen.length) return wrap(`${controls}<p class="warn">로그인 방식을 하나 이상 골라 주세요.</p>`);
@@ -78,7 +78,7 @@ export async function authPage(params: URLSearchParams, nav: string) {
     ...(failed ? [turn(3, [...transfers, work('값을 받지 못함'), work(`supabase/.env를 ${mac ? '텍스트 편집기로' : '메모장으로'} 열기 (AI가 직접 실행)`), m3.html]), user('다 했어요')] : []),
     turn(failed ? 4 : 3, [
       ...(failed ? [] : transfers),
-      work('값이 모두 들어갔는지 확인, 로컬 Supabase 다시 시작'), work(`실행 중인 앱에서 ${ready.join(', ')} 로그인 직접 확인`), ...(chosen.includes('kakao') && kakao === 'pending' ? [work('카카오 코드는 넣어 두고 승인 대기로 티켓에 기록')] : []), aside(doneLine)]),
+      work('값이 모두 들어갔는지 확인, 로컬 Supabase 다시 시작'), work(`실행 중인 앱에서 ${ready.join(', ')} 로그인 직접 확인`), ...(chosen.includes('kakao') && kakao === 'pending' ? [work('카카오 코드는 넣어 두고 승인 대기로 설정 문서에 기록')] : []), aside(doneLine)]),
   ].join('');
   const missing = [...(off ? [m0] : []), m1, m2, ...(failed ? [m3] : [])].reduce((n, m) => n + (m.rendered.match(/class="missing"/g)?.length ?? 0), 0);
   return wrap(`${controls}${missing ? `<p class="warn">채워지지 않은 자리가 ${missing}개 있어요. 빨간 글자는 AI가 보낼 때 각 서비스의 공식 화면을 보고 채우는 자리예요.</p>` : ''}<main class="chat">${chat}</main>`);

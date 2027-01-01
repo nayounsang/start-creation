@@ -46,5 +46,3 @@ For each tool that fails, install it with the method in that section. Send the i
 ## Planning
 
 Use `planning/idea.md` for new ideas and card submissions. For a resume request, call `list_flows`, let the user choose if ambiguous, then call `read_flow` with the saved UUID. Keep that UUID. Continue from the first unanswered step using `answers.idea`, the saved draft and latest feedback. Never repeat a submitted card. If the user already chose create and `answers.summary` exists, continue with `create-project`.
-
-Only for ticket preview generation or browser fallback, see `design/preview.md`.

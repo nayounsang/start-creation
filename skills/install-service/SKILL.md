@@ -26,12 +26,12 @@ Read `.start-creation/state.json` (`answers.summary.purpose` and `form`) and the
 | Personal desktop app | Steps 2, 3 (desktop), 4. |
 | Personal mobile app | Steps 2, 3 (mobile), 4. |
 
-If `docs/agent/install.md` already exists, the service is set up. If it has `supabase/`, read `~/.start-creation/skills/shared/SUPABASE.md` in `personal install` mode and apply only changed migrations/functions since the recorded `main` commit (or do the one-time catch-up if an older record has no commit). Then run only the "update" part of step 3 for the current `main`, record the new `main` commit and report. Not every ticket has to be done: say which are left and that they arrive with each update.
+If `docs/agent/install.md` already exists, the service is set up. If it has `supabase/`, read `~/.start-creation/skills/shared/SUPABASE.md` in `personal install` mode and apply only changed migrations/functions since the recorded `main` commit (or do the one-time catch-up if an older record has no commit). Then run only the "update" part of step 3 for the current `main`, record the new `main` commit and report.
 
 ## 2. Checks and real data
 
-1. Connect GitHub as the `work-ticket` skill says under "Pick the ticket" (only what is missing). Update `main` with a fast-forward pull. Work on `chore/install` for the files this skill adds. `pnpm install`, `pnpm verify`, with the Node of `NODE.md`. A failed check stops here; fix it first.
-2. If the project has `supabase/`, the user's real data must not live in the development database, which tickets may reset. Read `~/.start-creation/skills/shared/SUPABASE.md` in `personal install` mode. It owns the one remote project, Auth return address, login provider registration and safe migration/function updates. Do not create GitHub Supabase secrets or a deployment workflow for a personal install.
+1. Connect GitHub using `~/.start-creation/skills/shared/GITHUB.md` (only what is missing). Update `main` with a fast-forward pull. Work on `chore/install` for the files this skill adds. `pnpm install`, `pnpm verify`, with the Node of `NODE.md`. A failed check stops here; fix it first.
+2. If the project has `supabase/`, the user's real data must not live in the development database, which development may reset. Read `~/.start-creation/skills/shared/SUPABASE.md` in `personal install` mode. It owns the one remote project, Auth return address, login provider registration and safe migration/function updates. Do not create GitHub Supabase secrets or a deployment workflow for a personal install.
 
 ## 3. Set it up
 
@@ -45,4 +45,4 @@ Read and execute only the selected procedure, then return here for step 4.
 
 1. Write `docs/agent/install.md`: which way (web, desktop, mobile), the `main` commit installed, the launcher or app location, the fixed port, the Supabase project ref and region when present, the EAS project and channel, how to update, and every assumption. No keys or passwords.
 2. Commit, open the pull request and merge it as `AGENTS.md` says.
-3. Tell the user how to open the service from now on (the Desktop launcher, the app icon, or the app on their phone), where their data is kept, the costs, and that every finished feature reaches their device when `work-ticket` merges it.
+3. Tell the user how to open the service from now on (the Desktop launcher, the app icon, or the app on their phone), where their data is kept, the costs, and that they can request an update after changes reach main.

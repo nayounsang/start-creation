@@ -1,6 +1,6 @@
 # Sign-in screen design
 
-Used by `work-ticket` for every screen with sign-in buttons: the option previews (step 2) and the built screen (step 3). Provider buttons are the one part of a screen that `MASTER.md` does not style, because a user must see at a glance which account a button signs in with. Build only the methods in `answers.summary` of `.start-creation/state.json` (`google`, `kakao`, `apple`). The values were read on 2026-12-09; open the linked rules page once while you build and follow it where it differs.
+Used by `setup-login` for every screen with sign-in buttons: the implemented screen. Provider buttons are the one part of a screen that `MASTER.md` does not style, because a user must see at a glance which account a button signs in with. Build only the methods in `answers.summary` of `.start-creation/state.json` (`google`, `kakao`, `apple`). The values were read on 2026-12-09; open the linked rules page once while you build and follow it where it differs.
 
 ## 1. What to use
 

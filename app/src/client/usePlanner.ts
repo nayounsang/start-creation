@@ -56,13 +56,10 @@ export function usePlanner() {
     for (const f of step.fields) if (!shown.includes(f)) delete answers[f.id];
     if (step.stage === "mood" && answers.mood) delete answers.custom_mood;
     if (
-      (step.stage === "elements" || step.stage === "ticket_design") &&
+      (step.stage === "elements") &&
       answers.decision !== "change"
     )
       delete answers.feedback;
-    // The tab that was open says nothing about which options an opinion is about.
-    if (step.stage === "ticket_design" && answers.decision !== "accept")
-      delete answers.choice;
     if (step.stage === "mood" && !answers.mood && !answers.custom_mood) {
       if (image) answers.custom_mood = "첨부 이미지를 참고해 주세요.";
       else {
@@ -75,7 +72,7 @@ export function usePlanner() {
       return;
     }
     if (
-      (step.stage === "elements" || step.stage === "ticket_design") &&
+      (step.stage === "elements") &&
       answers.decision === "change" &&
       !image &&
       !answers.feedback
@@ -116,7 +113,7 @@ export function usePlanner() {
         step,
         answers,
         (step.stage === "mood" && answers.mood) ||
-          ((step.stage === "elements" || step.stage === "ticket_design") &&
+          ((step.stage === "elements") &&
             answers.decision !== "change")
           ? undefined
           : image,

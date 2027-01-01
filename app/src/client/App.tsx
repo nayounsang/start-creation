@@ -9,7 +9,6 @@ import { AudienceStage } from "./stages/Audience";
 import { FeaturesStage } from "./stages/Features";
 import { MoodStage } from "./stages/Mood";
 import { ElementsStage } from "./stages/Elements";
-import { TicketDesignStage } from "./stages/TicketDesign";
 import { IdentityStage } from "./stages/Identity";
 import { OperatorStage } from "./stages/Operator";
 import { LoginStage } from "./stages/Login";
@@ -25,7 +24,6 @@ const stages: Record<string, React.ComponentType<StageProps>> = {
   identity: IdentityStage,
   mood: MoodStage,
   elements: ElementsStage,
-  ticket_design: TicketDesignStage,
   operator: OperatorStage,
   login: LoginStage,
   summary: SummaryStage,
@@ -114,8 +112,7 @@ export function App() {
                 update={update}
                 imageEnabled={
                   browser ||
-                  step.stage === "mood" ||
-                  step.stage === "ticket_design"
+                  step.stage === "mood"
                 }
                 onImage={setImage}
               />

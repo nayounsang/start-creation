@@ -30,10 +30,10 @@
 | 항목 | 구성 |
 | --- | --- |
 | 프로젝트 지침 | Codex와 Claude Code가 함께 읽는 AGENTS.md(100줄 이하), 이를 가져오는 CLAUDE.md |
-| 제품 맥락 | docs/agent/product.md는 확정 기획에서 만든다. 서버가 있으면 backend.md를 필요한 범위에서 둔다. 코드와 도구가 이미 제공하는 구조·검사 설명 문서는 만들지 않는다. |
+| 제품 맥락 | docs/PRODUCT.md는 확정 기획에서 만든다. 서버가 있으면 backend.md를 필요한 범위에서 둔다. 코드와 도구가 이미 제공하는 구조·검사 설명 문서는 만들지 않는다. |
 | 디자인 기준 | 실제 프로젝트 생성 때 확정 기획의 승인된 design_path에서 만드는 design-system/{제품}/MASTER.md. 형태별 레퍼런스에는 넣지 않는다. |
 | 한글 글꼴 | 한국어 UI에는 Pretendard Variable을 앱에 포함하고 `font-sans` 토큰에 연결한다. 승인된 design_path의 글꼴 선택이 있으면 이를 따른다. |
-| 기획 이력 | 사용자 행동 단위의 기대 결과를 담은 tickets/. 형식·쪼개기·의존·완료는 아래 "작업 티켓"을 따르고 `work-ticket` 스킬이 한 장씩 처리한다. 화면이 바뀌는 티켓은 구현 전에, 다른 준비보다 먼저 시안을 최대 3개 보여 주고 사용자의 피드백과 승인을 받는다. 시안은 동작하는 화면이 아니라 눈으로 보는 목업이면 된다. |
+| 개발 방식 | 사용자가 프로젝트 대화에서 필요한 기능을 요청한다. 최초 기획은 참고용이며 최신 요청을 우선한다. |
 | 설치된 스킬 | .agents/skills/ 원본, .claude/skills/ 연결, skills-lock.json의 고정 정보 |
 | 실행 설정 | 필요한 프로젝트 범위 MCP·플러그인 설정, hooks와 CI |
 | 런타임·패키지 | package.json, 잠금 파일, tsconfig, ESLint·Prettier·Lefthook 설정. 형태별 Node 버전을 .nvmrc와 engines에 고정하고 packageManager로 패키지 관리자를 고정한다. |
@@ -51,34 +51,6 @@ AGENTS.md에는 문제 이해 → 설계 → 구현 → 리뷰 → 검증 → �
 - 인증·데이터 경계를 다루면 docs/agent/backend.md에 권한과 데이터 흐름을 적는다.
 - scripts/check-inventory.mjs로 수집 SDK·DB 필드를 data-inventory.md와, 유료 서비스 SDK를 costs.md와 대조한다. 문서에 없는 항목이 있으면 CI를 실패시킨다.
 
-### 작업 티켓
-
-`tickets/NNN-<이름>.md` 하나가 작업 하나다. `create-project`가 확정 기능에서 처음 티켓을 만들고, `add-ticket`이 기능 추가·변경·문제 신고를 티켓으로 더하고, `work-ticket`이 한 장씩 처리한다. 세 스킬 모두 이 절을 기준으로 삼는다.
-
-**쪼개기.** 업무를 나눌 때 흔히 쓰는 수직 분할(vertical slice)을 따른다. 티켓 하나는 사용자가 화면에서 시작해 결과를 받기까지 끝까지 동작하는 행동 하나다. 화면·저장·서버처럼 층으로 나누지 않는다. 각 티켓은 INVEST(독립적, 범위를 조정할 수 있음, 사용자에게 가치가 있음, 작업량을 가늠할 수 있음, 작음, 확인할 수 있음)를 만족해야 한다. 너무 크면 SPIDR의 경로(다른 흐름), 화면(입력 방식·기기), 데이터(종류·범위), 규칙(조건·제한) 순서로 나눈다. 하나의 확정 기능이 여러 티켓이 될 수 있다. 나누는 기준은 AI가 정하고 사용자에게 묻지 않는다. 결과만 "게시판을 글쓰기, 목록, 댓글 세 가지로 나눴어요."처럼 한 줄로 알린다. 기획에 없는 기능을 쪼개기로 더하지 않는다.
-
-**본문.** 사용자가 언제 시작하고, 화면에서 무엇을 선택하거나 입력하며, 어떤 결과를 받는지 쓴다. 끝난 것을 화면에서 확인하는 방법도 적는다. 짧고 익숙한 말로 쓴다.
-
-**앞머리.**
-
-```
----
-status: todo
-ui_change: true
-design_path:
-depends_on: []
----
-```
-
-- `status`: `todo`, `design`(시안 확인 중), `approved`(시안 승인), `doing`, `done` 순서로 바뀐다. 화면이 바뀌지 않는 티켓은 `design`과 `approved`를 건너뛴다.
-- `ui_change`: AI가 정하고 애매하면 `true`로 둔다.
-- `design_path`: 비워 두고 시안 승인 때 `work-ticket`이 채운다.
-- `depends_on`: 먼저 끝나야 하는 티켓 번호 목록(예: `["001", "003"]`). 그 티켓의 결과 없이는 이 티켓을 화면에서 확인할 수 없을 때만 적는다. 로그인 티켓(`001`)은 로그인한 사용자가 쓰는 티켓의 의존이다. 티켓들은 순환 없는 그래프(DAG)여야 한다. 티켓을 더하거나 고친 뒤 AI가 순환과 없는 번호가 없는지 확인한다.
-
-**완료.** 티켓은 `status: done`이 `main`에 병합되었을 때만 끝난 것이다. `work-ticket`은 작업 브랜치의 마지막 커밋에서 `done`으로 바꾸고, 프로젝트 `AGENTS.md`의 제출 흐름대로 CI 통과 후 병합한다. 병합되지 않으면 끝난 것이 아니다. 완료 여부는 항상 최신 `main`의 티켓으로 판단한다.
-
-**고르는 순서.** 사용자가 고른 티켓이 있으면 그 티켓을 한다. 그 티켓의 의존이 끝나지 않았으면 먼저 할 티켓을 알리고 그것부터 한다. 고른 티켓이 없으면 진행 중인 티켓(`design`, `approved`, `doing`), 그다음 의존이 모두 끝난 `todo` 중 번호가 가장 낮은 티켓을 한다. 문제 신고라고 앞당기지 않는다.
-
 ### 공통 도구와 의존성
 
 프로젝트를 만들기 전의 설치와 로그인은 아래 "시작 환경 준비"를 따른다. 모든 TypeScript 프로젝트는 strict와 noUncheckedIndexedAccess를 켜고, 입력·환경 변수·서비스 응답 등 신뢰 경계에서 Zod 검증을 한다. 클라이언트 앱은 [Feature-Sliced Design(FSD)](https://feature-sliced.design/docs/get-started/overview)을 기본 디렉터리 아키텍처로 사용한다. 공통 개발 도구는 다음과 같다.
@@ -91,7 +63,7 @@ depends_on: []
 - Betterleaks, OSV-Scanner, pnpm audit, Dependabot, 지원되는 저장소의 GitHub Code Scanning
 - GitHub Actions: SHA 고정, 최소 권한, zizmor 검사
 - pnpm 12 잠금 파일에는 Dependabot 보안 알림과 보안 업데이트가 만들어지지 않는다(버전 업데이트는 된다. [지원 범위](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)). 취약점은 프로젝트의 `security.yml`(OSV-Scanner)로 찾는다.
-- Dependabot PR과 `Security` 검사 실패는 작업 티켓을 막지 않는다. `work-ticket`은 건드리지 않고, 사용자가 요청하면 `security-update` 스킬이 따로 처리한다. `work-ticket`은 `main`의 `Security`가 실패해 있을 때 끝 안내에 한 줄로만 알린다.
+- Dependabot PR과 `Security` 검사 실패는 기능 개발을 막지 않는다. 사용자가 요청하면 `security-update`에서 처리한다.
 - 프로젝트 CI와 에이전트가 함께 쓰는 pnpm check와 pnpm verify
 - React 프로젝트에는 React Hooks 규칙을 적용한다.
 
@@ -124,7 +96,7 @@ Next.js 예제는 `performance-optimization` 대신 Next.js 저장소의 공식 
 | 사용 분석 | PostHog 스킬 |
 | AI 기능 | Anthropic claude-api 등 제공자 공식 API 스킬 |
 
-Claude의 security-guidance는 Claude Code 프로젝트에서만 추가한다. Expo·Supabase 같은 공식 플러그인과 MCP는 해당 기술을 쓰는 프로젝트에만 설치한다. 플러그인·MCP는 프로젝트 범위와 고정 버전을 사용하고 같은 서버를 중복 등록하지 않는다. 프로젝트 범위의 MCP와 스킬은 프로젝트 폴더에서 연 대화만 읽으므로, 생성이 끝나면 그 폴더의 새 대화를 여는 링크로 넘어가고 티켓 작업·배포·설치는 시작할 때 화면 확인 도구가 있는지 본다(`skills/start-creation/PROJECT_CHAT.md`). 로그인이나 권한이 필요한 도구는 연결 시 사용자가 직접 처리할 부분과 접근 범위를 알린다.
+Claude의 security-guidance는 Claude Code 프로젝트에서만 추가한다. Expo·Supabase 같은 공식 플러그인과 MCP는 해당 기술을 쓰는 프로젝트에만 설치한다. 플러그인·MCP는 프로젝트 범위와 고정 버전을 사용하고 같은 서버를 중복 등록하지 않는다. 프로젝트 범위의 MCP와 스킬은 프로젝트 폴더에서 연 대화만 읽으므로, 생성이 끝나면 그 폴더의 새 대화를 여는 링크로 넘어가고 로그인 설정·배포·설치는 시작할 때 화면 확인 도구가 있는지 본다(`skills/start-creation/PROJECT_CHAT.md`). 로그인이나 권한이 필요한 도구는 연결 시 사용자가 직접 처리할 부분과 접근 범위를 알린다.
 
 도구는 역할에 따라 나눈다.
 
@@ -147,7 +119,7 @@ FSD는 웹, 모바일 앱, Electron 렌더러에 적용한다. 실제 레퍼런�
 
 Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는 `src/main/`, `src/preload/`에 보안 경계와 IPC 계약에 따라 따로 구성한다.
 
-### 디자인 시스템 적용
+### 디자인 시스템 적용 (기능 개발 시)
 
 `design-system/{제품}/MASTER.md`는 승인된 `design_path` 시안이 실제로 쓰는 값을 옮겨 적은 기록이다. 모든 값은 시안과 확정 기획에서 가져온다. ui-ux-pro-max는 기획 단계에서 시안을 만들 때 이미 사용했으므로 생성 단계에서 `--persist` 생성기를 다시 실행하지 않는다. 범용 팔레트가 승인된 시안과 어긋나기 때문이다. 섹션은 출처, 원시 값인 primitive 토큰, 의미별 semantic 토큰, 컴포넌트별 component 토큰과 상태·변형, 타이포그래피, 접근성 순서로 고정해 프로젝트마다 같은 모양이 되게 한다. 시안에 없는 상태는 semantic 토큰에서 유도하고 '유도'로 표시한다. 이는 승인된 디자인 규칙의 원본이다.
 
@@ -202,13 +174,13 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 2. 기획에 맞는 기준 예제를 고른다. 서버 사용은 `answers.summary.needs_server`를 따른다. 이전 기획은 서버 필요 여부와 복잡도도 기능과 자유 설명의 조건(가입 없이 쓰기 등)에서 판단하고, 판단 내용은 가정으로 기록해 알린다. 웹 예제 두 가지 중 무엇을 쓸지는 아래 "SPA와 Next.js 중 고르기"를 따르고 알리지 않는다.
 3. 위 "시작 환경 준비"를 한 번에 처리한다.
 4. 운영체제의 실제 바탕화면(macOS `~/Desktop`, Windows는 OneDrive로 옮겨진 경우를 포함해 `[Environment]::GetFolderPath('Desktop')`) 아래에 새 프로젝트 폴더를 만든다. 기존 폴더는 덮어쓰지 않고 다른 이름을 정해 알린다. 새 GitHub 저장소의 공개 범위는 로그인 여부와 관계없이 로그인 안내 다음에 별도 대화(P3)로 선택받는다. 공개가 기본 추천이며 사용자가 선택한 뒤에만 업로드한다. 서비스 이용 범위와 별개다.
-5. GitHub에서 해당 예제를 받아 통째로 프로젝트 시작점으로 쓴다. 받기는 `gh`(sparse checkout) 또는 웹 fetch(저장소 아카이브에서 해당 경로만 추출)만 쓰고, 이 컴퓨터의 로컬 사본이나 캐시는 쓰지 않는다. 실패하면 원인(네트워크 권한, `gh` 미설치·미로그인, 차단된 주소)을 찾아 사용자 화면 기준으로 해결 방법을 안내하고 다시 받는다. 이후에는 확정 기획과 승인된 디자인 시스템만 적용하고 예제의 코드·설정·스크립트·규칙·테스트·CI·스킬과 `AGENTS.md` 본문은 그대로 둔다. `AGENTS.md`에는 `product.md`·`MASTER.md`·`tickets/` 참조만 덧붙인다.
+5. GitHub에서 해당 예제를 받아 통째로 프로젝트 시작점으로 쓴다. 받기는 `gh`(sparse checkout) 또는 웹 fetch(저장소 아카이브에서 해당 경로만 추출)만 쓰고, 이 컴퓨터의 로컬 사본이나 캐시는 쓰지 않는다. 실패하면 원인(네트워크 권한, `gh` 미설치·미로그인, 차단된 주소)을 찾아 사용자 화면 기준으로 해결 방법을 안내하고 다시 받는다. 이후에는 기획과 디자인을 문서로 저장하고 예제의 코드·설정·스크립트·규칙·테스트·CI·스킬과 `AGENTS.md` 본문은 그대로 둔다.
 6. 프로젝트 이름과 식별자(`package.json`의 name, Expo `app.json`의 name·slug·bundleIdentifier·package, Electron productName)를 확정한 이름으로 바꾼다.
-7. 예제의 `PROJECT_CONTENTS.md`를 읽고, 확정된 단계별 답변으로 제품 문서·기능 티켓과 디자인 시스템을 만든다. 승인된 `design_path` 시안을 `design-system/{제품}/preview/`로 복사하고, 시안의 값을 옮겨 `MASTER.md`를 만든다. 기획 세션 파일은 내용을 바꾸지 않고 그대로 프로젝트의 `.start-creation/state.json`으로 복사한다. 생성한 내용을 검토한 뒤 이 안내 파일을 새 프로젝트에서 삭제한다.
+7. 예제의 `PROJECT_CONTENTS.md`를 읽고, 확정된 단계별 답변으로 제품 문서와 디자인 참고 자료을 만든다. 승인된 `design_path` 시안을 `design-system/{제품}/preview/`로 복사하고, 시안의 값을 옮겨 `MASTER.md`를 만든다. 기획 세션 파일은 내용을 바꾸지 않고 그대로 프로젝트의 `.start-creation/state.json`으로 복사한다. 생성한 내용을 검토한 뒤 이 안내 파일을 새 프로젝트에서 삭제한다.
 8. 예제에 포함된 스킬을 사용한다. "기획에 따라 판단해 추가하는 것"을 AI가 설치·연결한다. 서버와 외부 서비스는 필요한 경우에만 연결하고, 비용과 권한이 생기는 단계는 연결 직전에 공식 정보를 확인한다.
-9. 확정 티켓 순서로 기능을 구현하고, 페르소나가 실제로 보는 흐름과 화면을 만든다.
+9. 기본 예제가 실행되는지 확인한다. 시안과 기획만 저장하며 테마 적용, 서비스 화면 개발, 소셜 로그인 등록과 배포는 요청할 때 진행한다.
 10. 정해 둔 검증 명령과 플랫폼 도구를 AI가 직접 실행한다. 실패하면 원인을 수정하고 다시 실행한다. 사용자가 직접 해야 하는 조작이 남을 때만 현재 화면 기준의 정확한 순서를 안내한다.
-11. 제출 전 AI가 변경 내용과 실행 결과를 확인한다. `git init` 직후 `pnpm hooks:install`로 첫 커밋부터 비밀값 검사를 적용한다. 첫 커밋을 만들어 GitHub 저장소로 올리고, Dependabot과 지원되는 저장소의 Code Scanning을 켠다. 사용자에게는 실행 중인 프로그램에서 할 수 있는 일과 첫 작업 목록을 쉬운 말로 알린다.
+11. 제출 전 AI가 변경 내용과 실행 결과를 확인한다. `git init` 직후 `pnpm hooks:install`로 첫 커밋부터 비밀값 검사를 적용한다. 첫 커밋을 만들어 GitHub 저장소로 올리고, Dependabot과 지원되는 저장소의 Code Scanning을 켠다. 사용자에게는 프로젝트 위치와 준비 결과을 쉬운 말로 알린다.
 
 ### 용도별 적용
 
@@ -224,7 +196,7 @@ Electron에서는 `src/renderer/`를 FSD 루트로 삼는다. main과 preload는
 
 ### SPA와 Next.js 중 고르기
 
-AI가 확정 기획으로 정한다. 사용자에게 묻거나 설명하거나 보고하지 않고, 쓴 예제만 `docs/agent/product.md`에 적는다. 다음을 모두 만족하면 Next.js(`examples/web-next/`)다.
+AI가 확정 기획으로 정한다. 사용자에게 묻거나 설명하거나 보고하지 않고, 쓴 예제만 `docs/PRODUCT.md`에 적는다. 다음을 모두 만족하면 Next.js(`examples/web-next/`)다.
 
 - 형태가 웹이고 공개 서비스다.
 - 로그인하지 않은 방문자가 검색이나 공유 링크로 들어와 읽는 화면이 핵심 기능이다(랜딩 페이지, 블로그, 상품·글마다 주소가 있는 페이지).
@@ -279,7 +251,7 @@ shadcn의 Vite 템플릿으로 React SPA를 만든다. React Router의 Declarati
 
 브라우저 코드는 공개된다고 가정한다. 권한 검사는 화면에서 하지 않고 서버의 RLS와 Edge Functions에서 처리한다. 비밀 키는 브라우저 번들에 넣지 않는다. 호스팅에는 CSP, HSTS, frame-ancestors, X-Content-Type-Options를 설정한다. dangerouslySetInnerHTML은 금지하고 필요한 HTML 변환에만 검토된 정화 도구를 쓴다.
 
-기획의 MASTER.md를 shadcn의 :root·.dark CSS 변수와 Tailwind 4 @theme inline에 연결한다. 테마 외 색상·간격을 임의로 추가하지 않는다. 디자인 시스템 화면은 axe와 넓은 화면·좁은 화면 스크린샷으로 확인한다. 공개 서비스의 공개 페이지를 검색에 노출해야 할 때만 SEO 구성을 추가한다.
+기능 개발 시 기획의 MASTER.md를 shadcn의 :root·.dark CSS 변수와 Tailwind 4 @theme inline에 연결한다. 테마 외 색상·간격을 임의로 추가하지 않는다. 디자인 시스템 화면은 axe와 넓은 화면·좁은 화면 스크린샷으로 확인한다. 공개 서비스의 공개 페이지를 검색에 노출해야 할 때만 SEO 구성을 추가한다.
 
 웹 화면과 동작은 승인 기획에서 정한 사용자 흐름으로 구현한다. SPA의 실행 확인에는 Playwright MCP를, 화면 오류와 요청 확인에는 Chrome DevTools MCP를 사용한다. Next.js는 `next-dev-loop`로 실행·오류·요청을 확인하고 Chrome DevTools MCP는 Lighthouse 확인에 쓴다.
 
@@ -348,7 +320,7 @@ Supabase Cron은 SQL·Database Function·HTTP 요청을 실행할 수 있고, Qu
 
 ## 로그인
 
-로그인은 Supabase Auth의 소셜 로그인만 쓴다. 기획에서 확정한 방식(`answers.summary`의 `login`과 `google`·`kakao`·`apple`)을 그대로 따르고, 직접 가입(이메일과 비밀번호)과 네이버는 지원 예정이다. 로그인이 필요하면 서버(Supabase)가 필요한 것으로 본다. `create-project`는 로그인을 핵심 기능 티켓 하나로 만들고(`ui_change: true`, 다른 기능 티켓보다 앞 번호), 각 서비스의 앱 등록은 그 티켓을 작업할 때 AI가 앱 안의 브라우저로 직접 하고(`work-ticket`의 `AUTH.md`), 사용자는 콘솔 로그인·본인인증·결제와, 비밀 값 버튼(Google·Apple의 만들기, 카카오의 복사) 누르기만 한다. AI는 비밀 값이 나오는 화면 직전에서 멈추고 그 화면을 보지 않는다. 개발용 값은 Google·Apple이면 AI가 앱 안의 브라우저로 내려받은 파일을(화면은 읽지 않는다) `scripts/put-login-secret.mjs`가 값을 출력하지 않고 `supabase/.env`에 옮기고, 파일이 없는 카카오는 사용자가 복사 버튼만 누르면 `scripts/put-kakao-secret.mjs`가 클립보드에서 옮기고 클립보드를 비운다. 프로젝트 생성 때 미리 등록하지 않는다. 등록 중에는 허락을 묻지 않는다. 콘솔 로그인 안내에서 입력과 저장·만들기 같은 버튼 누르기, 필수 약관 동의까지 AI가 한다고 한 번 알리고(그 답이 승인이므로 화면마다 다시 묻지 않는다. 누가 어떤 버튼을 누르는지는 `AUTH.md`의 표가 정한다), 비밀 값이 생기는 버튼은 사용자에게 누를 버튼으로 안내한다.
+로그인은 Supabase Auth의 소셜 로그인만 쓴다. 기획에서 확정한 방식(`answers.summary`의 `login`과 `google`·`kakao`·`apple`)을 그대로 따르고, 직접 가입(이메일과 비밀번호)과 네이버는 지원 예정이다. 로그인이 필요하면 서버(Supabase)가 필요한 것으로 본다. `create-project`는 로그인 등록을 보류한다. 개발 중 사용자가 요청하면 AI가 앱 안의 브라우저로 직접 하고(`setup-login`의 `AUTH.md`), 사용자는 콘솔 로그인·본인인증·결제와, 비밀 값 버튼(Google·Apple의 만들기, 카카오의 복사) 누르기만 한다. AI는 비밀 값이 나오는 화면 직전에서 멈추고 그 화면을 보지 않는다. 개발용 값은 Google·Apple이면 AI가 앱 안의 브라우저로 내려받은 파일을(화면은 읽지 않는다) `scripts/put-login-secret.mjs`가 값을 출력하지 않고 `supabase/.env`에 옮기고, 파일이 없는 카카오는 사용자가 복사 버튼만 누르면 `scripts/put-kakao-secret.mjs`가 클립보드에서 옮기고 클립보드를 비운다. 프로젝트 생성 때 미리 등록하지 않는다. 등록 중에는 허락을 묻지 않는다. 콘솔 로그인 안내에서 입력과 저장·만들기 같은 버튼 누르기, 필수 약관 동의까지 AI가 한다고 한 번 알리고(그 답이 승인이므로 화면마다 다시 묻지 않는다. 누가 어떤 버튼을 누르는지는 `AUTH.md`의 표가 정한다), 비밀 값이 생기는 버튼은 사용자에게 누를 버튼으로 안내한다.
 
 | 방식 | 조건 |
 | --- | --- |
@@ -356,13 +328,13 @@ Supabase Cron은 SQL·Database Function·HTTP 요청을 실행할 수 있고, Qu
 | 카카오 | 이메일은 필수 동의로 받는다. 사업자 없이 "개인 개발자 비즈 앱 전환"(카카오 계정 본인인증 필요, 검수로 며칠 걸릴 수 있음)으로 가능하다. 전환을 기다리는 동안 다른 방식을 먼저 만들고, 끝내 전환되지 않으면 이메일 없이 붙이고 가정으로 기록한다(Supabase의 "Allow users without an email"). |
 | 애플 | 아이폰 앱에서 구글·카카오로 기본 계정에 로그인할 때 [App Store 심사 지침 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services)이 적용되면 이메일 비공개 등 요건을 충족하는 대안이 필요하다. 이 프로젝트는 아이폰을 포함하는 모바일 앱에 애플 로그인을 자동으로 추가한다. 안드로이드 전용 앱에는 이 지침이 적용되지 않는다. Apple 개발자 계정(유료)이 필요하다. |
 
-개발용과 배포용 앱은 서비스마다 따로 등록한다. 개발용은 로그인 티켓 때 로컬 주소(로컬 Supabase)로 등록하고 키는 프로젝트의 `supabase/.env`에 둔다(Git에 넣지 않는다). 배포용은 `deploy-service`가 실제 주소로 등록한다. Google·Apple은 같은 CLI가 내려받은 파일을 운영 Supabase 프로젝트에 바로 넣고(그 로그인 항목만 바뀐다), 카카오도 같은 방식으로 `put-kakao-secret.mjs`가 넣는다. 키와 비밀값은 채팅으로 받지 않는다. 이메일은 필수로 받고, 사용자 식별은 이메일이 아니라 Supabase 사용자 ID로 한다. 계정 삭제 경로와 개인정보 목록(`data-inventory.md`)에 받는 항목을 기록한다. 서비스별 조건은 안내 전에 공식 문서로 다시 확인한다.
+개발용과 배포용 앱은 서비스마다 따로 등록한다. 개발용은 로그인 연결 요청 때 로컬 주소(로컬 Supabase)로 등록하고 키는 프로젝트의 `supabase/.env`에 둔다(Git에 넣지 않는다). 배포용은 `deploy-service`가 실제 주소로 등록한다. Google·Apple은 같은 CLI가 내려받은 파일을 운영 Supabase 프로젝트에 바로 넣고(그 로그인 항목만 바뀐다), 카카오도 같은 방식으로 `put-kakao-secret.mjs`가 넣는다. 키와 비밀값은 채팅으로 받지 않는다. 이메일은 필수로 받고, 사용자 식별은 이메일이 아니라 Supabase 사용자 ID로 한다. 계정 삭제 경로와 개인정보 목록(`data-inventory.md`)에 받는 항목을 기록한다. 서비스별 조건은 안내 전에 공식 문서로 다시 확인한다.
 
-로그인 화면의 버튼은 제공사마다 디자인·브랜딩 규정이 있어서 디자인 시스템의 색과 모양으로 바꾸지 않는다. 사용자가 어떤 계정으로 들어가는지 한눈에 알아야 하기 때문이다. Google·Apple·카카오 버튼의 색, 로고, 문구, 크기 규정과 출처는 `work-ticket`의 `LOGIN_UI.md`가 정하고, 시안과 구현 모두 따른다. iOS의 Apple 버튼은 `expo-apple-authentication`의 기본 버튼을 쓴다.
+로그인 화면의 버튼은 제공사마다 디자인·브랜딩 규정이 있어서 디자인 시스템의 색과 모양으로 바꾸지 않는다. 사용자가 어떤 계정으로 들어가는지 한눈에 알아야 하기 때문이다. Google·Apple·카카오 버튼의 색, 로고, 문구, 크기 규정과 출처는 `setup-login`의 `LOGIN_UI.md`가 정하고, 로그인 구현 시 따른다. iOS의 Apple 버튼은 `expo-apple-authentication`의 기본 버튼을 쓴다.
 
 ## 배포
 
-공개 서비스만 배포한다. 개인용은 배포하지 않고 아래 "내 기기에서 쓰기"를 따른다. `main`의 모든 티켓이 `done`이 되면 `work-ticket`이 배포를 제안하고, `deploy-service` 스킬이 절차를 정한다. 배포 전에 `pnpm verify`, 수집·비용 기록 검사, 개인정보처리방침·약관 초안, 웹은 `seo-audit`로 확인한 메타 태그·공유 미리보기가 통과해야 하며 하나라도 실패하면 배포하지 않는다.
+공개 서비스만 배포한다. 개인용은 배포하지 않고 아래 "내 기기에서 쓰기"를 따른다. 사용자가 배포를 요청하면 `deploy-service` 스킬이 절차를 정한다. 배포 전에 `pnpm verify`, 수집·비용 기록 검사, 개인정보처리방침·약관 초안, 웹은 `seo-audit`로 확인한 메타 태그·공유 미리보기가 통과해야 하며 하나라도 실패하면 배포하지 않는다.
 
 | 대상 | 배포 | 자동 배포(`main`에 합칠 때) |
 | --- | --- | --- |
@@ -381,7 +353,7 @@ Supabase 무료 프로젝트는 한동안 쓰지 않으면 [일시 정지](https
 
 ## 내 기기에서 쓰기
 
-개인용 서비스는 인터넷에 올리지 않고 사용자의 컴퓨터나 휴대폰에서 계속 쓰게 한다. `install-service` 스킬이 절차를 정하고, 결과는 `docs/agent/install.md`에 기록한다. 핵심 기능이 모두 끝나지 않아도 할 수 있고, 이후 `work-ticket`이 병합할 때마다 같은 방식으로 갱신한다.
+개인용 서비스는 인터넷에 올리지 않고 사용자의 컴퓨터나 휴대폰에서 계속 쓰게 한다. `install-service` 스킬이 절차를 정하고, 결과는 `docs/agent/install.md`에 기록한다. 핵심 기능이 모두 끝나지 않아도 할 수 있고, 이후 업데이트 요청 시 같은 방식으로 갱신한다.
 
 | 형태 | 방법 |
 | --- | --- |
@@ -389,4 +361,4 @@ Supabase 무료 프로젝트는 한동안 쓰지 않으면 [일시 정지](https
 | 데스크톱 | 서명 없이 `pnpm make`로 만든 앱을 이 컴퓨터에만 설치한다(macOS `~/Applications`, Windows 사용자 설치). 이 컴퓨터에서 만든 앱은 내려받은 파일이 아니라 설치 경고가 없다. 다른 컴퓨터에는 배포하지 않는다. |
 | 모바일(개인용) | EAS 내부 배포. 안드로이드는 APK 설치 링크로 무료 설치한다. 아이폰은 애플 개발자 계정(유료)으로 기기를 등록해 설치하며, 비용을 원하지 않으면 지원 예정으로 안내한다. JavaScript만 바뀌면 EAS Update(`personal` 채널), 네이티브가 바뀌면 다시 빌드한다. |
 
-서버가 있으면 실제 데이터를 개발 DB(티켓 작업 중 초기화될 수 있음)와 분리하기 위해 원격 Supabase 프로젝트 하나를 무료 플랜으로 묻지 않고 만들고 알린다. 무료 프로젝트의 일시 정지 조건은 공식 문서로 확인해 알린다.
+서버가 있으면 실제 데이터를 개발 DB(개발 중 초기화될 수 있음)와 분리하기 위해 원격 Supabase 프로젝트 하나를 무료 플랜으로 묻지 않고 만들고 알린다. 무료 프로젝트의 일시 정지 조건은 공식 문서로 확인해 알린다.

@@ -1,6 +1,8 @@
 # 작업 흐름
 
-기존 티켓을 수행하거나 이어 달라는 요청을 받으면 현재 대화에서 `work-ticket` 스킬이 인식되는지 확인한다. 인식되지 않으면 일반 구현을 시작하지 말고 `~/.start-creation/skills/start-creation/PROJECT_CHAT.md`의 "작업 스킬 누락"을 따른다. 그 파일도 없으면 `https://github.com/nayounsang/start-creation/blob/main/INSTALL.md`의 설치 복구를 안내하고, 이 프로젝트 폴더의 새 대화에서 원래 티켓 요청을 다시 보내게 한다. 시안 승인과 로그인 연결을 생략하지 않는다.
+사용자의 최신 요청을 우선한다. `docs/PRODUCT.md`의 초기 구상과 `design-system/<name>/MASTER.md`의 디자인을 참고해 요청한 범위만 구현한다. 기획에 있다는 이유로 다른 기능을 먼저 만들지 않는다. 사용자가 서비스 로그인 연결을 요청하면 `setup-login`, 공개 배포를 요청하면 `deploy-service`, 개인 기기에 설치를 요청하면 `install-service`를 사용한다.
+
+기능 동작이나 주요 화면이 바뀌면 아래 플랫폼별 절차로 실제 실행환경에서 사용 흐름을 직접 검증한다. 단순 문구 수정 등은 영향에 따라 AI가 검증 범위를 정한다. 실패하면 원인을 고치고 다시 확인한다. 해결하려면 사용자 경험이 달라지는 경우 차이와 선택지를 설명하고 결정을 요청한다. 환경 문제로 사용자 조작이 필요하면 화면에 보이는 이름과 해결 순서를 한 단계씩 안내하고 결과를 다시 확인한다. 그 밖에 해결하지 못하면 start-creation 제작자(nayounsang722@gmail.com)에게 문의하도록 안내하고 증상, 재현 순서, 시도한 조치를 민감정보 없이 복사할 수 있게 정리한다. 확인하지 못한 동작을 완료로 보고하지 않는다.
 
 기획에서 확정한 사용자와 페르소나, 기능, `design_path`를 기준으로 작업한다. 예제 코드에서 제품 요구를 추측하지 않는다.
 
@@ -8,20 +10,20 @@
 
 기술 검증과 준비 작업은 AI가 직접 실행한다. 사용자에게 명령, 스크립트, 로그, 코드, 테스트, PR을 확인하거나 실행해 달라고 하지 않는다. 지침에서 정한 도구가 없으면 AI가 그 도구를 설치·연결해 실행한다. 다른 도구나 방법으로 바꾸지 않는다. 사용자는 실행 중인 프로그램의 화면과 흐름을 확인한다.
 
-기획에 영향을 주지 않는 기술 구현(키와 그 교체, 라이브러리, 구조, 보안 설정, 검증 방법)은 AI가 이 프로젝트에 합리적인 설계로 정하고 사용자에게 묻지 않는다. 기획의 세부가 비어 있으면 비슷한 서비스가 보통 하는 방식을 가정으로 정해 만들고 티켓에 적는다. 사용자는 돌아가는 화면을 보고 바꿀 점을 새 티켓으로 요청한다. 질문은 사용자만 할 수 있는 일(로그인, 비밀 값, 결제, 권한 창)로 줄이고, 막히면 먼저 스스로 원인을 찾아 해결한다. 중간 보고나 "계속할까요?"로 작업을 멈추지 않는다. 어느 서비스의 비밀 값이든(Supabase·GitHub·Apple·Vercel·Expo·구글·카카오·외부 서비스의 키, 토큰, 비밀번호, 인증서) 보지 않는다: 화면·로그에 찍거나, 파일을 열거나, 채팅으로 받지 않는다(`gh auth token`, `vercel env pull`, `eas env:list`, 키 파일 열기, `supabase projects api-keys` 단독 실행 포함). 옮길 때는 start-creation의 도구나 출력 없는 파이프로, 원래 있던 곳(키체인·다운로드·클립보드)에서 필요한 곳(`.env`·GitHub 비밀 값·Supabase 비밀 값)으로만 옮긴다. 공개 값(Supabase 공개 키는 `~/.start-creation/scripts/supabase-public-key.mjs`로, OAuth 클라이언트 ID, 프로젝트 번호)은 보고 써도 된다. 그래도 비밀 값이 찍히면 사용자에게 교체를 맡기지 않고, 찍힌 명령을 티켓에 기록한다. 티켓 작업은 로컬 Supabase에서 끝내고, 온라인 반영은 `main` 병합 뒤 자동 배포에 맡긴다. 관리자 권한이 필요한 코드(예: 계정 삭제)는 Supabase Edge Function에 두고, 그 안에 이미 있는 `SUPABASE_SERVICE_ROLE_KEY`를 쓴다. 앱 코드와 공개 환경 변수(`NEXT_PUBLIC_`·`EXPO_PUBLIC_`)에는 넣지 않는다. 사용자에게는 키·설정 이름(`service_role`, API Keys 같은 말)을 쓰지 않고, 쉬운 이름과 화면에서 누를 순서로 안내한다.
+기획에 영향을 주지 않는 기술 구현(키와 그 교체, 라이브러리, 구조, 보안 설정, 검증 방법)은 AI가 이 프로젝트에 합리적인 설계로 정하고 사용자에게 묻지 않는다. 질문은 사용자만 할 수 있는 일(로그인, 비밀 값, 결제, 권한 창)로 줄이고, 막히면 먼저 스스로 원인을 찾아 해결한다. 중간 보고나 "계속할까요?"로 작업을 멈추지 않는다. 어느 서비스의 비밀 값이든(Supabase·GitHub·Apple·Vercel·Expo·구글·카카오·외부 서비스의 키, 토큰, 비밀번호, 인증서) 보지 않는다: 화면·로그에 찍거나, 파일을 열거나, 채팅으로 받지 않는다(`gh auth token`, `vercel env pull`, `eas env:list`, 키 파일 열기, `supabase projects api-keys` 단독 실행 포함). 옮길 때는 start-creation의 도구나 출력 없는 파이프로, 원래 있던 곳(키체인·다운로드·클립보드)에서 필요한 곳(`.env`·GitHub 비밀 값·Supabase 비밀 값)으로만 옮긴다. 공개 값(Supabase 공개 키는 `~/.start-creation/scripts/supabase-public-key.mjs`로, OAuth 클라이언트 ID, 프로젝트 번호)은 보고 써도 된다. 그래도 비밀 값이 찍히면 사용자에게 교체를 맡기지 않고, 값을 제외하고 노출 경로만 기록한다. 개발 작업은 로컬 Supabase에서 끝내고, 온라인 반영은 `main` 병합 뒤 자동 배포에 맡긴다. 관리자 권한이 필요한 코드(예: 계정 삭제)는 Supabase Edge Function에 두고, 그 안에 이미 있는 `SUPABASE_SERVICE_ROLE_KEY`를 쓴다. 앱 코드와 공개 환경 변수(`NEXT_PUBLIC_`·`EXPO_PUBLIC_`)에는 넣지 않는다. 사용자에게는 키·설정 이름(`service_role`, API Keys 같은 말)을 쓰지 않고, 쉬운 이름과 화면에서 누를 순서로 안내한다.
 
 Node가 필요한 명령(`node`, `pnpm`, `npx`, 훅이 도는 `git commit`·`git push`)은 매번 프로젝트 폴더에서 `source ~/.nvm/nvm.sh && nvm use >/dev/null &&`로 시작한다. Windows에서는 먼저 `nvm use <.nvmrc의 버전>`을 실행한다. 앱에 함께 들어 있는 Node는 쓰지 않는다. 네이티브 모듈을 불러오지 못해 서명 오류가 나며, 컴퓨터의 문제가 아니다.
 
 0. **초기화** - 작업 시작시 local main은 origin main과 동일한 상태로 맞춘 뒤 브랜치를 만든다.
-1. **문제 이해** — 현재 요청, 관련 작업 티켓, 확정 기획을 읽는다. `product-context`와 `Superpowers`를 사용할 수 있으면 요구와 완료 조건을 정리한다. 결과를 사용자 행동과 눈에 보이는 변화로 표현한다.
-2. **설계** — 승인된 `design_path`와 페르소나를 따른다. 화면은 `ui-ux-pro-max`, `frontend-design`, shadcn 스킬을 사용하고, React 구성은 `composition-patterns`를 참고한다. FSD 위치를 정한 뒤 `pnpm architecture`를 실행한다. SOLID 5원칙(단일 책임, 개방-폐쇄, 리스코프 치환, 인터페이스 분리, 의존 역전)에 기반한 코드 설계를 한다.
+1. **문제 이해** — 현재 요청, 확정 기획을 읽는다. `product-context`와 `Superpowers`를 사용할 수 있으면 요구와 완료 조건을 정리한다. 결과를 사용자 행동과 눈에 보이는 변화로 표현한다.
+2. **설계** — 저장한 `design-system/<name>/preview/`와 페르소나를 따른다. 화면은 `ui-ux-pro-max`, `frontend-design`, shadcn 스킬을 사용하고, React 구성은 `composition-patterns`를 참고한다. FSD 위치를 정한 뒤 `pnpm architecture`를 실행한다. SOLID 5원칙(단일 책임, 개방-폐쇄, 리스코프 치환, 인터페이스 분리, 의존 역전)에 기반한 코드 설계를 한다.
 3. **구현** — `Ponytail`과 `Superpowers`를 사용해 필요한 만큼만 구현한다. 기존 코드와 설치된 의존성을 먼저 읽는다. 인증·개인정보·비밀값을 다룰 때는 `security-baseline`과 `insecure-defaults`를 사용한다. 커밋은 시맨틱 커밋을 사용한다.
 4. **리뷰** — 변경 내용을 직접 읽고 코드 품질은 `code-review-and-quality`, 보안 영향은 `differential-review`와 `security-and-hardening`으로 검토한다. 성능에 영향을 주는 변경은 `performance-optimization`, 의존성 변경은 `supply-chain-risk-auditor`, 보안 경계 변경은 `insecure-defaults`를 사용한다.
 5. **검증**
    - 먼저 `pnpm verify`를 실행한다. 이 명령은 타입 검사, 정적 검사, 테스트와 빌드를 실행한다.
-   - 화면, 경로, 폼 또는 반응형 동작을 바꾼 경우 검사가 통과한 뒤와 사용자 리뷰 전에 `pnpm dev`로 Vite를 시작한다. Playwright MCP에서 출력된 주소를 열고 승인된 사용자 흐름을 데스크톱(1280×800)과 휴대폰(390×844) 화면에서 실행한다.
-   - `pnpm e2e`의 Playwright Test로 확정된 흐름을 자동 확인한다. 바뀐 흐름에 테스트가 없으면 승인된 티켓으로 테스트를 추가한다. 테스트가 없어 통과한 결과는 흐름 검증으로 보지 않는다. 접근성은 `@axe-core/playwright`로 확인한다.
-   - Chrome DevTools MCP에서 콘솔 오류와 네트워크 요청 실패를 확인한다. API나 서버만 바꾼 경우에는 브라우저를 열지 않는다. 확인이 끝나도 개발 서버는 끄지 않는다. 사용자가 화면을 볼 수 있게 켠 채 두고, 이 프로젝트의 것이 이미 켜져 있으면 그대로 쓴다.
+   - 기능이나 주요 화면을 바꾼 경우 검사가 통과한 뒤와 사용자 리뷰 전에 `pnpm dev`로 Vite를 시작한다. Playwright MCP에서 출력된 주소를 열고 승인된 사용자 흐름을 데스크톱(1280×800)과 휴대폰(390×844) 화면에서 실행한다.
+   - `pnpm e2e`의 Playwright Test로 확정된 흐름을 자동 확인한다. 바뀐 흐름에 테스트가 없으면 요청한 동작에 맞춰 테스트를 추가한다. 테스트가 없어 통과한 결과는 흐름 검증으로 보지 않는다. 접근성은 `@axe-core/playwright`로 확인한다.
+   - Chrome DevTools MCP에서 콘솔 오류와 네트워크 요청 실패를 확인한다. 사용자 동작에 영향이 없는 서버 변경은 브라우저를 열지 않는다. 확인이 끝나도 개발 서버는 끄지 않는다. 사용자가 화면을 볼 수 있게 켠 채 두고, 이 프로젝트의 것이 이미 켜져 있으면 그대로 쓴다.
    - 필요한 MCP가 없으면 AI가 연결한 뒤 사용한다. Supabase MCP와 ego lite는 해당 연결이 있고 작업에 필요할 때만 사용한다.
 6. **제출** — `git diff --check`와 `git status --short`를 실행한다. 출시 작업이면 `release-readiness`를 사용한다. PR과 CI는 AI가 확인하고 처리한다. 사용자에게는 실행 중인 프로그램에서 확인할 화면과 행동을 안내한다. CI가 성공하면 병합하고 실패하면 원인을 수정해 PR을 갱신한다.
 

@@ -11,9 +11,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { moodPresets } from '../client/stages/moods.ts';
 import { isVisible } from '../client/visible.ts';
 import { nextSteps } from '../client/nextSteps.ts';
-import { ticketHandoff } from '../client/handoff.ts';
 import { sectionBlocks } from '../dev/preview-kit.ts';
-import { ticketNext } from '../server/flows/ticket.ts';
 
 test('planning answers persist and earlier changes mark later steps for review', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'flow-test-'));
@@ -131,15 +129,6 @@ test('each platform has a reachable creation, installation and deployment proced
     }
   }
 });
-test('add-ticket registers work and waits for a separate request before implementation', async () => {
-
-  const add = await readFile('../skills/add-ticket/SKILL.md', 'utf8');
-  assert.match(add, /This skill registers work only/);
-  assert.match(add, /registered when its pull request is merged to `main`/);
-  assert.match(add, /Do not invoke `work-ticket` or begin implementation/);
-  assert.match(add, /Wait for a new request before starting/);
-});
-
 test('a field that follows another field is shown only while that field holds the value', () => {
   const email = { id: 'operator_email', label: '문의 이메일', kind: 'text', show_when: { field: 'purpose', equals: 'public' } };
   assert.equal(isVisible(email, { purpose: 'public' }), true);
@@ -432,63 +421,6 @@ test('generated designs require a current build and acceptance saves that revisi
   } finally { await client.close(); await rm(dir, { recursive: true, force: true }); await rm(design, { recursive: true, force: true }); }
 });
 
-test('ticket designs take at most three built options and save the decision per ticket', async () => {
-  const { mkdir, copyFile, writeFile } = await import('node:fs/promises');
-  const { randomUUID } = await import('node:crypto');
-  const dir = await mkdtemp(join(tmpdir(), 'ticket-test-'));
-  const id = randomUUID();
-  const design = join(process.cwd(), '.generated', id);
-  const client = new Client({ name: 'test', version: '1.0.0' });
-  const option = (key: string) => ({ id: key, name: `안 ${key}`, summary: '요약' });
-  const show = { session_id: id, ticket: '001', title: '할 일 기록하기', options: [option('a'), option('b')] };
-  const tool = async (name: string, args: object) => client.callTool({ name, arguments: args });
-  const submit = (answers: Record<string, string>, ticket = '001') => tool('submit_step', { session_id: id, stage: 'ticket_design', ticket, answers });
-  try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/server/server.js'], env: { ...process.env, FLOW_STATE_DIR: dir } }));
-    assert.equal((await tool('show_ticket_design', show)).isError, true, 'options not built yet');
-    assert.equal((await tool('prepare_ticket_design', { session_id: id, ticket: '001', options: ['a', 'b', 'c', 'a'] })).isError, true, 'more than three');
-    assert.equal((await tool('show_ticket_design', { ...show, options: [option('a'), option('b'), option('c'), option('a')] })).isError, true, 'more than three');
-    const prepared = JSON.parse((await tool('prepare_ticket_design', { session_id: id, ticket: '001', options: ['a', 'b'] })).content[0].text);
-    assert.equal(prepared.a.path, join(design, 'ticket-001', 'a'));
-    await Promise.all(['a', 'b'].map(async key => {
-      await Promise.all(['Preview.tsx', 'preview.css'].map(name => copyFile(join('design-example', name), join(prepared[key].path, name))));
-      await promisify(execFile)(process.execPath, ['dist/tools/scripts/build-design.js', id, `ticket-001/${key}`]);
-    }));
-    assert.notEqual((await tool('show_ticket_design', show)).isError, true);
-    assert.equal((await tool('show_ticket_design', { ...show, options: [option('b'), option('c')] })).isError, true, 'option A is required');
-    const loaded = JSON.parse((await tool('read_ticket_option', { session_id: id, ticket: '001', option: 'b' })).content[0].text);
-    assert.match(loaded.html, /<html/);
-    assert.match(loaded.policy, /default-src 'none'/);
-    assert.equal((await tool('read_ticket_option', { session_id: id, ticket: '001', option: 'c' })).isError, true, 'option c was never built');
-    // The browser page serves each built option and takes the same submission.
-    const url = (await tool('open_browser_ticket_design', show)).content[0].text as string;
-    const page = await fetch(new URL('preview/a', url));
-    assert.equal(page.status, 200);
-    assert.match(page.headers.get('content-security-policy') as string, /default-src 'none'/);
-    assert.equal((await fetch(new URL('preview/c', url))).status, 403);
-    const posted = await fetch(new URL('submit', url), { method: 'POST', headers: { origin: new URL(url).origin, 'content-type': 'application/json' }, body: JSON.stringify({ answers: { decision: 'change', choice: 'b', feedback: 'B안 색을 밝게' } }) });
-    assert.equal(posted.status, 200);
-    assert.deepEqual(JSON.parse((await tool('read_flow', { session_id: id })).content[0].text).answers.tickets['001'], { decision: 'change', feedback: 'B안 색을 밝게' });
-    // Changing needs an opinion. Feedback is saved per option and for all options, and nothing is accepted yet.
-    assert.equal((await submit({ decision: 'change', choice: 'a' })).isError, true);
-    assert.notEqual((await submit({ decision: 'change', choice: 'a', feedback: 'A안은 버튼을 크게, 글자도 크게' })).isError, true);
-    let state = JSON.parse((await tool('read_flow', { session_id: id })).content[0].text);
-    assert.deepEqual(state.answers.tickets['001'], { decision: 'change', feedback: 'A안은 버튼을 크게, 글자도 크게' });
-    // Accepting saves the chosen option's sources and build as its own revision. A stale build is refused.
-    const original = await readFile(join(prepared.b.path, 'Preview.tsx'));
-    assert.equal((await submit({ decision: 'accept', choice: 'c' })).isError, true);
-    await writeFile(join(prepared.b.path, 'Preview.tsx'), 'changed');
-    assert.equal((await submit({ decision: 'accept', choice: 'b' })).isError, true, 'build is stale');
-    await writeFile(join(prepared.b.path, 'Preview.tsx'), original);
-    assert.notEqual((await submit({ decision: 'accept', choice: 'b' })).isError, true);
-    state = JSON.parse((await tool('read_flow', { session_id: id })).content[0].text);
-    assert.equal(state.answers.tickets['001'].choice, 'b');
-    assert.deepEqual(await readFile(join(state.answers.tickets['001'].design_path, 'Preview.tsx')), original);
-    assert.equal(state.answers.tickets['001'].feedback, undefined);
-    assert.equal((await tool('submit_step', { session_id: id, stage: 'ticket_design', answers: { decision: 'accept', choice: 'a' } })).isError, true, 'ticket is required');
-  } finally { await client.close(); await rm(dir, { recursive: true, force: true }); await rm(design, { recursive: true, force: true }); }
-});
-
 test('a newer published main is reported only when this copy lacks it', async () => {
   const { checkUpdate } = await import('../../dist/server/update.js');
   const root = await mkdtemp(join(tmpdir(), 'update-test-'));
@@ -658,11 +590,10 @@ test('a test plan is confirmed through the real server, with an approved design 
   }
 });
 
-test('sign-in screens follow each provider\'s own button design, in the previews and in the build', async () => {
-  const ticket = await readFile('../skills/work-ticket/SKILL.md', 'utf8');
-  assert.match(await readFile('../skills/work-ticket/agents/preview-builder.md', 'utf8'), /work-ticket\/LOGIN_UI\.md/);
-  assert.match(ticket, /Every screen with sign-in buttons follows `LOGIN_UI\.md`/);
-  const guide = await readFile('../skills/work-ticket/LOGIN_UI.md', 'utf8');
+test('sign-in screens follow each provider\'s own button design, in the build', async () => {
+  const login = await readFile('../skills/setup-login/SKILL.md', 'utf8');
+  assert.match(login, /Every screen with sign-in buttons follows `LOGIN_UI\.md`/);
+  const guide = await readFile('../skills/setup-login/LOGIN_UI.md', 'utf8');
   const links = [...guide.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map(m => m[1]);
   for (const link of [
     'https://developers.google.com/static/identity/images/g-logo.png',
@@ -676,73 +607,14 @@ test('sign-in screens follow each provider\'s own button design, in the previews
   assert.match(await readFile('../docs/PROJECT_CREATION.md', 'utf8'), /LOGIN_UI\.md/);
 });
 
-test('a design answer reaches the conversation with the user\'s own opinion, and the skill acts on it before anything else', async () => {
-  const step = { ticket: '001', session_id: '5B1F9E57-6409-4786-B4C7-595471B0B5A5' };
-  const change = ticketHandoff(step, { decision: 'change', feedback: '로그인 버튼에 공식 로고를 써 주세요' });
-  assert.match(change, /티켓 001의 시안을 고쳐 주세요/);
-  assert.ok(change.includes('"로그인 버튼에 공식 로고를 써 주세요"') && change.includes(step.session_id));
-  assert.match(change, /같은 카드로 다시 보여 주세요/);
-  assert.match(ticketHandoff(step, { decision: 'change' }), /첨부한 이미지를 봐 주세요/);
-  const accept = ticketHandoff(step, { decision: 'accept', choice: 'b' });
-  assert.match(accept, /시안을 승인했어요/);
-  assert.match(accept, /선택한 안 B/);
-  assert.doesNotMatch(accept, /고쳐 주세요/);
-  const ticket = await readFile('../skills/work-ticket/SKILL.md', 'utf8');
-  assert.match(ticket, /the design card is the first thing you make after reading the ticket: before the login-app registration/);
-  assert.match(ticket, /after the design is accepted and before you build/);
-  assert.match(ticket, /Give A no variation or sibling briefs/);
-  assert.match(ticket, /reassign only the redundant variation/);
-  assert.match(ticket, /only for affected ids/);
-  assert.match(ticket, /apply it at once\. Never end the turn with a summary of it/);
-  assert.doesNotMatch(ticket, /working enough to try/);
-});
-
-test('both hosts share bounded preview and ticket roles', async () => {
+test('both hosts share dispatch rules', async () => {
   const shared = '../skills/shared/agents/';
   const dispatch = await readFile(shared + 'dispatch.md', 'utf8');
   assert.match(dispatch, /spawn_agent.*Claude Code/);
   assert.match(dispatch, /same role file inline/);
-  const builder = await readFile('../skills/work-ticket/agents/preview-builder.md', 'utf8');
-  assert.match(builder, /as a mockup: show the states with sample content/);
-  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /agents\/preview-builder.md.*parallel/);
-  const planner = await readFile(shared + 'ticket-planner.md', 'utf8');
-  for (const [skill, mode] of [['create-project', 'creation'], ['add-ticket', 'addition']]) {
-    const instructions = await readFile(`../skills/${skill}/SKILL.md`, 'utf8');
-    assert.ok(instructions.includes(`shared/agents/ticket-planner.md\` in ${mode} mode`));
-    assert.ok(planner.toLowerCase().includes(`- ${mode}:`));
-  }
 });
 
-test('ticket next step respects dependencies, design, login, verification and merge order', () => {
-  const base = { status: 'todo' as const, dependenciesDone: true, uiChange: true, designDecision: 'accept' as const, loginRequired: false, loginRegistered: false, verificationFailed: false, merged: false };
-  assert.deepEqual(ticketNext({ ...base, dependenciesDone: false }), { step: 'dependency' });
-  assert.deepEqual(ticketNext({ ...base, designDecision: 'change' }), { step: 'design', action: 'revise' });
-  assert.deepEqual(ticketNext({ ...base, designDecision: 'missing' }), { step: 'design', action: 'request' });
-  assert.deepEqual(ticketNext({ ...base, loginRequired: true }), { step: 'login' });
-  assert.deepEqual(ticketNext({ ...base, uiChange: false, verificationFailed: true }), { step: 'verification' });
-  assert.deepEqual(ticketNext({ ...base, verificationFailed: true }), { step: 'verification' });
-  assert.deepEqual(ticketNext({ ...base, loginRequired: true, loginRegistered: true, verificationFailed: true }), { step: 'verification' });
-  assert.deepEqual(ticketNext({ ...base, uiChange: false, status: 'doing' }), { step: 'implementation' });
-  assert.deepEqual(ticketNext({ ...base, uiChange: false, status: 'approved' }), { step: 'implementation' });
-  assert.deepEqual(ticketNext({ ...base, uiChange: false, status: 'doing', merged: true }), { step: 'complete' });
-  assert.deepEqual(ticketNext({ ...base, uiChange: false, status: 'done' }), { step: 'complete' });
-});
-
-test('next_ticket_step is registered as an MCP tool and returns the macro decision', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'ticket-next-tool-'));
-  const client = new Client({ name: 'test', version: '1.0.0' });
-  try {
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: ['dist/server/server.js'], env: { ...process.env, FLOW_STATE_DIR: dir } }));
-    const result = await client.callTool({ name: 'next_ticket_step', arguments: {
-      status: 'todo', dependencies_done: true, ui_change: true, design_decision: 'accept',
-      login_required: true, login_registered: false, verification_failed: false, merged: false,
-    } });
-    assert.notEqual(result.isError, true);
-    assert.deepEqual(JSON.parse(result.content[0].text), { step: 'login' });
-  } finally { await client.close(); await rm(dir, { recursive: true, force: true }); }
-});
-
-test('every skill is installed, and dependency updates never hold a ticket back', async () => {
+test('every support skill is installed and security updates stay separate', async () => {
   const install = await readFile('../INSTALL.md', 'utf8');
   for (const name of (await readdir('../skills')).filter(name => name !== 'shared')) {
     assert.match(install, new RegExp(`for skill in [^\\n]*\\b${name}\\b`), `${name} missing in the macOS link loop`);
@@ -752,14 +624,12 @@ test('every skill is installed, and dependency updates never hold a ticket back'
   const finding = await readFile('../skills/security-update/FINDING.md', 'utf8');
   const dependabot = await readFile('../skills/security-update/DEPENDABOT.md', 'utf8');
   assert.match(skill, /^name: security-update$/m);
-  assert.match(skill, /Never part of work-ticket/);
   assert.match(skill, /Do not add pull requests that opened after the starting snapshot/);
   assert.match(skill, /FINDING\.md/);
   assert.match(skill, /DEPENDABOT\.md/);
   assert.match(finding, /no fixed version exists/);
   assert.match(dependabot, /oldest first, one at a time/);
   assert.match(dependabot, /would change how the app looks or works.*leave it open/);
-  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /never hold a ticket back[\s\S]*security-update/);
   for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app']) {
     const agents = await readFile(`../examples/${example}/AGENTS.md`, 'utf8');
     assert.match(agents, /`Security` 검사 실패는 작업을 막지 않는다/, example);
@@ -767,31 +637,10 @@ test('every skill is installed, and dependency updates never hold a ticket back'
   }
 });
 
-test('new projects recover a missing ticket skill before starting implementation', async () => {
-  const recovery = await readFile('../skills/start-creation/PROJECT_CHAT.md', 'utf8');
-  assert.match(recovery, /## 작업 스킬 누락/);
-  for (const path of ['~\/.codex\/skills\/work-ticket', '~\/.claude\/skills\/work-ticket', 'INSTALL.md.*step 5', 'Windows W5', 'original ticket request', 'first unfinished step']) {
-    assert.match(recovery, new RegExp(path));
-  }
-  const creation = await readFile('../skills/create-project/SKILL.md', 'utf8');
-  assert.match(creation, /keep the whole example body, including its `work-ticket` recovery entry/);
-  const install = await readFile('../INSTALL.md', 'utf8');
-  assert.match(install, /프로젝트에서 `work-ticket`이 보이지 않음.*Windows W5.*원래 티켓 요청/);
-  for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app']) {
-    const agents = await readFile(`../examples/${example}/AGENTS.md`, 'utf8');
-    const claude = await readFile(`../examples/${example}/CLAUDE.md`, 'utf8');
-    assert.match(agents, /현재 대화에서 `work-ticket` 스킬이 인식되는지 확인한다/);
-    assert.match(agents, /PROJECT_CHAT\.md`의 "작업 스킬 누락"/);
-    assert.match(agents, /INSTALL\.md`의 설치 복구/);
-    assert.match(agents, /시안 승인과 로그인 연결을 생략하지 않는다/);
-    assert.match(claude, /@AGENTS\.md|Read and follow `AGENTS\.md`/);
-    assert.ok(agents.split('\n').length <= 101, `${example} AGENTS.md exceeds 100 lines`);
-  }
-});
 
 test('login setup says up front which console buttons the AI presses, so it does not ask at each one', async () => {
-  const auth = await readFile('../skills/work-ticket/AUTH.md', 'utf8');
-  const l1 = await readFile('../skills/work-ticket/AUTH/turns/L1-sign-in.md', 'utf8');
+  const auth = await readFile('../skills/setup-login/AUTH.md', 'utf8');
+  const l1 = await readFile('../skills/setup-login/AUTH/turns/L1-sign-in.md', 'utf8');
   assert.match(l1, /입력과 '저장'·'만들기'·'다음' 같은 버튼 누르기, 꼭 필요한 약관 동의까지 제가 이어서 해요/);
   const table = auth.split('### Buttons in the consoles')[1]?.split('### L0')[0] ?? '';
   for (const row of [/\| Save, create .* \| you \| Press without asking\. \|/, /\| The button that creates or reveals a client secret or key .* \| the user \|/, /do not ask "may I continue\?" between screens/]) assert.match(table, row);
@@ -804,8 +653,8 @@ test('login setup says up front which console buttons the AI presses, so it does
 });
 
 test('login setup has the user press create and download in one go, so the AI waits for no second turn', async () => {
-  const auth = await readFile('../skills/work-ticket/AUTH.md', 'utf8');
-  const l2 = await readFile('../skills/work-ticket/AUTH/turns/L2-get-secrets.md', 'utf8');
+  const auth = await readFile('../skills/setup-login/AUTH.md', 'utf8');
+  const l2 = await readFile('../skills/setup-login/AUTH/turns/L2-get-secrets.md', 'utf8');
   const table = auth.split('### Buttons in the consoles')[1]?.split('### L0')[0] ?? '';
   assert.match(table, /\(Google and Apple: create, then download the file; Kakao: copy\) \| the user \|/);
   assert.match(auth, /Apply each chosen provider module's "Stop before secret" instructions/);
@@ -817,14 +666,14 @@ test('login setup has the user press create and download in one go, so the AI wa
 });
 
 test('AUTH keeps shared flow and each caller selects provider and turn modules', async () => {
-  const auth = await readFile('../skills/work-ticket/AUTH.md', 'utf8');
+  const auth = await readFile('../skills/setup-login/AUTH.md', 'utf8');
   for (const provider of ['google', 'kakao', 'apple']) assert.match(auth, new RegExp(`AUTH/providers/${provider}\\.md`));
   for (const turn of ['L0-enable-browser', 'L1-sign-in', 'L2-get-secrets', 'L3-retry-missing-values']) assert.match(auth, new RegExp(`AUTH/turns/${turn}\\.md`));
   const deploy = await readFile('../skills/deploy-service/SKILL.md', 'utf8');
   const shared = await readFile('../skills/shared/SUPABASE.md', 'utf8');
   assert.match(deploy, /skills\/shared\/SUPABASE\.md/);
-  assert.match(shared, /work-ticket\/AUTH\/providers\/<provider>\.md/);
-  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /AUTH\.md/);
+  assert.match(shared, /setup-login\/AUTH\/providers\/<provider>\.md/);
+  assert.match(await readFile('../skills/setup-login/SKILL.md', 'utf8'), /AUTH\.md/);
   assert.match(await readFile('../docs/PROJECT_CREATION.md', 'utf8'), /`AUTH\.md`/);
 });
 
@@ -845,33 +694,19 @@ test('project setup turn files keep signup, sign-in, visibility and result as se
   assert.match(p3, /공개[^\n]*비공개/);
   assert.match(p4, /This message is not a stopping point/);
   assert.match(await readFile('../skills/create-project/SKILL.md', 'utf8'), /SETUP\/turns\/P3-repository-visibility\.md/);
-  for (const caller of ['deploy-service/SKILL.md', 'install-service/targets/mobile.md', 'work-ticket/SKILL.md']) {
+  for (const caller of ['deploy-service/SKILL.md', 'install-service/targets/mobile.md', 'shared/GITHUB.md']) {
     const skill = await readFile(`../skills/${caller}`, 'utf8');
     assert.match(skill, /SETUP\/turns\/P2-install-and-sign-in\.md/, caller);
   }
 });
 
-test('a ticket runs to the end: open details become assumptions, technical choices and environment errors never stop it', async () => {
-  const skill = await readFile('../skills/work-ticket/SKILL.md', 'utf8');
-  const part = skill.split('## Finish in one go')[1]?.split('## 1. Pick the ticket')[0] ?? '';
-  assert.match(part, /A status report .* is never an end: do the next thing instead\./);
-  assert.match(part, /A technical choice: keys, .* \| Yours\./);
-  assert.doesNotMatch(part, /A key may have been shown/);
-  assert.match(part, /In Codex, and in Claude Code when its command sandbox is on, run `gh`, `git push`, `supabase`, builds, checks and the dev server outside the sandbox from the first try/);
-  assert.match(part, /Never ask the user to sign in again because of an error from inside the sandbox\./);
-  assert.match(part, /Never ask first\./);
-  assert.match(skill, /A ticket, once started, is never paused until it is merged on `main`/);
-});
-
 test('pull requests and merges go through gh, never a GitHub approval in the browser', async () => {
-  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /Never open GitHub in the browser for approval and never run `gh auth login` yourself/);
   for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app']) {
     assert.match(await readFile(`../examples/${example}/AGENTS.md`, 'utf8'), /PR 생성·CI 확인·병합은 `gh`로 한다\. .*브라우저로 GitHub 승인을 요청하거나/, example);
   }
 });
 
 test('every new project tells its AI to settle technical details itself and to ask only what the user alone can do', async () => {
-  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /\| A check would sign in or delete an account \| Create local test users yourself/);
   for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app']) {
     const agents = await readFile(`../examples/${example}/AGENTS.md`, 'utf8');
     assert.match(agents, /기획에 영향을 주지 않는 기술 구현.*사용자에게 묻지 않는다\./, example);
@@ -880,7 +715,6 @@ test('every new project tells its AI to settle technical details itself and to a
 });
 
 test('an online secret key is never fetched or printed, admin code runs where the key already is, and the user never sees key names', async () => {
-  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /A secret value of any service \(Supabase, GitHub, Apple, Vercel, Expo, Google, Kakao, any other[\s\S]*Never look at it[\s\S]*Put that code in a Supabase Edge Function: it already has `SUPABASE_SERVICE_ROLE_KEY`/);
   for (const example of ['web', 'web-next', 'mobile-app', 'desktop-app']) {
     const agents = await readFile(`../examples/${example}/AGENTS.md`, 'utf8');
     assert.match(agents, /어느 서비스의 비밀 값이든\(Supabase·GitHub·Apple·Vercel·Expo·구글·카카오·외부 서비스의 키, 토큰, 비밀번호, 인증서\) 보지 않는다/, example);
@@ -903,7 +737,6 @@ test('online Supabase changes deploy from main, and the deploy keeps every secre
   assert.match(shared, /supabase functions deploy --remote=/);
   assert.match(install, /recorded `main` commit/);
   assert.match(await readFile('../skills/deploy-service/targets/web.md', 'utf8'), /never with `supabase projects api-keys` alone/);
-  assert.match(await readFile('../skills/work-ticket/SKILL.md', 'utf8'), /never deploy to the online project from a ticket/);
   const ci = await readFile('../scripts/put-supabase-ci-secrets.mjs', 'utf8');
   assert.match(ci, /'Supabase CLI'/);
   assert.doesNotMatch(ci, /console\.log\((token|password)/);
@@ -971,7 +804,7 @@ test('idea to draft keeps design preferences and confirms only the selected revi
     const draft = {
       name:'책갈피', keywords:['독서','투표'], persona:{name:'김하늘',story:'매달 책을 읽어요.',avatar:{age:'older',hair:'waves',face:'round',glasses:true}}, form_reason:'카메라로 책을 자주 등록해요.', description:'독서 모임', audience:'모임 회원', problem:'책 고르기', form:'mobile', needs_server:false, providers:['google'],
       alternatives:[{name:'메모',description:'책 제목을 적어요.'}],
-      requirements:[{title:'투표',rules:['한 표만 가능해요.','마감 전에 바꿀 수 있어요.']}], style:'크림색에 큰 글씨, 둥근 카드', features: Array.from({length:5},(_,i)=>({name:'기능 '+i,description:'추천',scenario:'책을 추천해요',roles:['회원'],branches:[{when:'마감 후',result:'결과 보기'}]})),
+      requirements:[{title:'투표',rules:['한 표만 가능해요.','마감 전에 바꿀 수 있어요.']}], style:'크림색에 큰 글씨, 둥근 카드', features: Array.from({length:5},(_,i)=>({name:'기능 '+i,description:'추천',...(i===0?{flow:['책 추천','투표'],bullets:['소설','시']} : i===1?{steps:['제목 입력','저장'],scenario:'책을 추천해요'}:{}),roles:['회원'],branches:[{when:'마감 후',result:'결과 보기'}]})),
       designs:[theme, {...theme, name:'서점', size:21}],
     };
     const show = async () => {

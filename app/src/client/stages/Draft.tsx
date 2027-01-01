@@ -248,12 +248,15 @@ export function DraftStage({
                 ))}
               </summary>
               <p>{f.description}</p>
-              <p className="scenario">{f.scenario}</p>
+              {f.flow && <p className="feature-flow">{f.flow.join(" → ")}</p>}
+              {f.bullets && <ul>{f.bullets.map((item, j) => <li key={j}>{item}</li>)}</ul>}
+              {f.steps && <ol>{f.steps.map((item, j) => <li key={j}>{item}</li>)}</ol>}
               {f.branches?.map((branch, j) => (
                 <p className="branch" key={j}>
                   <strong>{branch.when}</strong> {branch.result}
                 </p>
               ))}
+              {f.scenario && <p className="scenario"><strong>예를 들어</strong><br />{f.scenario}</p>}
             </details>
           ))}
           <h2>로그인</h2>
@@ -328,8 +331,8 @@ export function DraftStage({
       )}
       {page === 3 && (
         <section className="draft-next">
-          <h2>프로젝트를 만들면 이렇게 진행돼요</h2>
-          <p>지금 가입할 필요는 없어요. 이 작업은 필요할 때 AI가 도와줄게요.</p>
+          <h2>프로젝트 준비와 이후에 필요한 계정</h2>
+          <p>먼저 개발 환경을 준비해요. 그다음 프로젝트 대화에서 원하는 기능을 요청하세요. 아래 계정은 해당 작업을 요청할 때 안내해 드려요.</p>
           <ol>
             {nextSteps(d).map(({ title, detail, accounts }) => (
               <li key={title}>
