@@ -14,12 +14,13 @@ peerDependencyRules:
 overrides:
   # Steiger 0.10.0 still resolves Chokidar 4 without provenance; v5 keeps its watcher API.
   "steiger>chokidar": 5.0.0
-  ua-parser-js: 2.0.10
+  ua-parser-js: 2.0.11
   # Security fixes that the parent packages have not released yet. Remove each one when they do.
   # test-exclude 6 calls glob as a function, which glob 14 no longer allows.
   "test-exclude@^6": ^7.0.2
-  "glob@^10": ^14.0.6
-  "glob@^13": ^14.0.6
+  "parse5@^7": ^8.1.1
+  "glob@^10": ^15.0.14
+  "glob@^13": ^15.0.14
   "minimatch@^9": ^11.0.10
   "minimatch@^10": ^11.0.10
 minimumReleaseAgeExclude:

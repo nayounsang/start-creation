@@ -26,7 +26,7 @@ Do this first, one finding at a time, on a branch `fix/security-<package>` from 
 
 - When a Dependabot pull request already raises that package, use it in step 3 instead.
 - Raise the package to the fixed version. When only another package pulls it in, raise that package, or pin the fixed version with a pnpm override and a comment that says why and when to remove it.
-- When no fixed version exists, leave it if the package ships in the app. When it is only a build or development tool, add an exception for that advisory to `osv-scanner.toml` with `ignoreUntil` at most 30 days ahead and a `reason`, as `examples/desktop-app/osv-scanner.toml` does, and say so in the report.
+- When no fixed version exists, leave it if the package ships in the app. When it is only a build or development tool, add an exception for that advisory to `osv-scanner.toml` with `effectiveUntil` at most 30 days ahead and a `reason`, and say so in the report.
 - Run the project's verification command from `AGENTS.md`, open the pull request and merge it after CI passes, as `AGENTS.md` says.
 
 ## 3. Merge the pull requests

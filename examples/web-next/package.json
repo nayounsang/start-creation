@@ -42,7 +42,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@bam.tech/eslint-plugin": "9.2.0",
-    "@eslint/js": "9.39.5",
+    "@eslint/js": "10.0.1",
     "@feature-sliced/steiger-plugin": "0.8.2",
     "@playwright/test": "1.65.2",
     "@tailwindcss/turbopack": "4.3.5",
@@ -54,7 +54,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "agent-browser": "0.45.0",
-    "eslint": "9.39.5",
+    "eslint": "10.17.0",
     "eslint-config-next": "16.5.0",
     "jsdom": "31.0.1",
     "knip": "6.51.1",
