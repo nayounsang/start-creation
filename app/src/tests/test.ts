@@ -670,7 +670,7 @@ test('a design answer reaches the conversation with the user\'s own opinion, and
 
 test('every skill is installed, and dependency updates never hold a ticket back', async () => {
   const install = await readFile('../INSTALL.md', 'utf8');
-  for (const name of await readdir('../skills')) {
+  for (const name of (await readdir('../skills')).filter(name => name !== 'shared')) {
     assert.match(install, new RegExp(`for skill in [^\\n]*\\b${name}\\b`), `${name} missing in the macOS link loop`);
     assert.match(install, new RegExp(`foreach \\(\\$skill in [^\\n]*'${name}'`), `${name} missing in the Windows link loop`);
   }

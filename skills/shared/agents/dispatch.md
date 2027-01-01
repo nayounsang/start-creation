@@ -1,0 +1,7 @@
+# Delegate a bounded task
+
+Use Codex `spawn_agent` (fresh context, `fork_turns: "none"`) or Claude Code's Agent tool (general-purpose, fresh context). Inherit the parent model. Pass the absolute path of the role file under `~/.start-creation/skills/`, its inputs and allowed paths. Tell the worker to read that file first, work only within its assignment, preserve concurrent edits, never delegate further and return only the specified result. Keep user interaction, MCP flow calls, state changes and Git with the parent. Never forward credentials, card URLs, entire sessions or chat history.
+
+Before splitting, identify which decisions and evidence each worker needs, who produces them and how the parent will verify the result. Parallelize only independent work. Wait for all prerequisites, reconcile conflicts and pass the original scoped evidence plus the relevant product goals, end-to-end journey, constraints and decisions. Never drop context to start earlier. If required inputs are missing, retrieve them or explicitly resolve the gap before dispatch. Recheck downstream results when an upstream decision changes.
+
+Start independent jobs together, then collect results before consuming them. Respect host permissions and concurrency limits. If delegation is unavailable or disallowed, follow the same role file inline. If a worker fails, wait for it to stop before retrying or completing only its unfinished work inline. Never run two writers on the same folder.

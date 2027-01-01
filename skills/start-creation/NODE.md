@@ -8,4 +8,4 @@ On macOS, begin every command that runs `node`, `pnpm` or `npx`, or a Git comman
 source ~/.nvm/nvm.sh && nvm use >/dev/null &&
 ```
 
-On Windows run `nvm use <the version in .nvmrc>` first instead. If that version is not installed, run `nvm install` for it. Never run the project with the app's own Node, and never report such an error as a limit of the computer.
+On Windows use the process-local selection from INSTALL W2. Read the project's .nvmrc, trim whitespace and the leading v. If the current Node already matches and is a trusted development installation, keep it. Otherwise locate that exact version under NVM_HOME, verify node.exe exists and prepend its folder to this process's PATH. If the manager uses a different layout, resolve its installed version directory first. Only install a confirmed missing version with `nvm install`. Verify `node --version` and `node -p process.execPath` before continuing. Do not switch the global link. Never run the project with the app's own Node, and never report such an error as a limit of the computer.
