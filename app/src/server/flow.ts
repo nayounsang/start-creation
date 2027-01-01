@@ -12,6 +12,7 @@ import { once } from 'node:events';
 import { registerClientDiagnosis } from './clientDiagnosis.js';
 import { draftSettings, serviceIntro } from './draftSettings.js';
 import { previewStyle } from './previewStyle.js';
+import { ticketNext } from './flows/ticket.js';
 
 const stages = ['audience', 'audience_confirm', 'features', 'features_confirm', 'identity', 'mood', 'elements', 'operator', 'login', 'summary'];
 const flowStages = ['audience', 'features', 'identity', 'mood', 'elements', 'operator', 'login', 'summary'];
@@ -352,7 +353,7 @@ export function registerFlow(server) {
     inputSchema: z.object({ session_id: session, ticket: ticketId, option: z.enum(optionIds) }),
     _meta: { ui: { resourceUri: uri, visibility: ['app'] } },
   }, async ({ session_id, ticket, option }) => ({ content: [{ type: 'text', text: JSON.stringify({ html: (await ticketBuild(session_id, ticket, option))['preview.html'].toString(), policy: previewPolicy }) }] }));
-  server.registerTool('prepare_ticket_design', { description: 'Prepare one folder per option (a, b, c; at most three) for a ticket. Write Preview.tsx and preview.css in each folder, then run that option\'s build command before show_ticket_design. The build renders the preview once, so an empty screen fails there. Do not inspect it in a browser first: the user judges it on the card. To revise an option, edit its files in place and build again.', inputSchema: z.object({ session_id: session, ticket: ticketId, options: z.array(z.enum(optionIds)).min(1).max(3).refine(list => new Set(list).size === list.length) }) }, async ({ session_id, ticket, options }) => {
+  server.registerTool('prepare_ticket_design', { description: 'Prepare one folder per option (a, b, c; at most three) for a ticket. Write Preview.tsx and preview.css in each folder, then run that option\'s build command before show_ticket_design. The build renders the preview once, so an empty screen fails there. Compare the options for fidelity and distinct layouts before presenting the card. To revise an option, edit its files in place and build again.', inputSchema: z.object({ session_id: session, ticket: ticketId, options: z.array(z.enum(optionIds)).min(1).max(3).refine(list => new Set(list).size === list.length) }) }, async ({ session_id, ticket, options }) => {
     const script = fileURLToPath(new URL('../../dist/tools/scripts/build-design.js', import.meta.url));
     const result = {};
     for (const option of options) {
@@ -383,6 +384,28 @@ export function registerFlow(server) {
     return { content: [{ type: 'text', text: JSON.stringify(flows.slice(0, 10)) }] };
   });
   server.registerTool('read_flow', { description: 'Read saved answers and steps requiring reconfirmation for a planning session.', inputSchema: z.object({ session_id: session }) }, async ({ session_id }) => ({ content: [{ type: 'text', text: JSON.stringify(await read(session_id)) }] }));
+  server.registerTool('next_ticket_step', {
+    description: 'Choose the next macro step for the current ticket from facts read by work-ticket. Read the ticket, its dependencies and project login setup first. Never send paths, secret values, browser contents or credentials. Use the returned step to continue the Markdown instructions.',
+    inputSchema: z.object({
+      status: z.enum(['todo', 'doing', 'approved', 'done']),
+      dependencies_done: z.boolean(),
+      ui_change: z.boolean(),
+      design_decision: z.enum(['missing', 'change', 'accept']),
+      login_required: z.boolean(),
+      login_registered: z.boolean(),
+      verification_failed: z.boolean(),
+      merged: z.boolean(),
+    }),
+  }, async facts => ({ content: [{ type: 'text', text: JSON.stringify(ticketNext({
+    status: facts.status,
+    dependenciesDone: facts.dependencies_done,
+    uiChange: facts.ui_change,
+    designDecision: facts.design_decision,
+    loginRequired: facts.login_required,
+    loginRegistered: facts.login_registered,
+    verificationFailed: facts.verification_failed,
+    merged: facts.merged,
+  })) }] }));
   // The card's sandbox blocks every outside image unless the resource names the origin. The mood cards show Pexels photos.
   registerAppResource(server, 'flow', uri, { mimeType: RESOURCE_MIME_TYPE }, async () => ({ contents: [{ uri, mimeType: RESOURCE_MIME_TYPE, text: await readFile(new URL('../../dist/client/flow.html', import.meta.url), 'utf8'), _meta: { ui: { csp: { resourceDomains: ['https://images.pexels.com'] } } } }] }));
 }

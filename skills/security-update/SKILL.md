@@ -11,35 +11,23 @@ description: Update the packages a project made by create-project depends on, ap
 
 **Before you run `node`, `pnpm`, `npx` or `git commit` in the project:** follow `~/.start-creation/skills/start-creation/NODE.md`.
 
-Run this inside a project made by `create-project` (its folder holds `AGENTS.md`). This is not a ticket: do not create, change or finish tickets, and do not change how a screen looks or works. The user is a non-developer: no technical questions. Choose yourself, and write what the user sees in the plan's language, in short plain sentences, without package names or version numbers. Do one pass: only the pull requests and findings that exist when you start. Leave an app that is already running as it is.
+Run this inside a project made by `create-project` (its folder holds `AGENTS.md`). Never part of `work-ticket`: a ticket never waits on this flow. Do not create, change or finish tickets, and do not change how a screen looks or works. The user is a non-developer: no technical questions. Choose yourself, and write what the user sees in the plan's language, in short plain sentences, without package names or version numbers. Do one pass over only the pull requests and findings that exist when you start. Leave an app that is already running as it is.
 
-## 1. See what is there
+## 1. Read the starting state
 
-1. Connect GitHub as the `work-ticket` skill says under "Pick the ticket" (only what is missing). Then update `main` with a fast-forward pull.
-2. List the open pull requests of Dependabot (`gh pr list --author "app/dependabot"`) and the latest finished `Security` run on `main` (`gh run list --workflow Security --branch main --status completed --limit 1`). A project without a `Security` workflow has only the pull requests.
-3. When the run failed, read what it found (`gh run view <id> --log-failed`): which package, and the version that fixes it.
-4. If no pull request is open and the check passed or does not exist, say `지금 처리할 업데이트가 없어요.` and stop.
+1. Connect GitHub as `work-ticket` says under "Pick the ticket" (only what is missing). Update `main` with a fast-forward pull.
+2. Capture the open Dependabot pull requests with `gh pr list --author "app/dependabot"` and the latest finished `Security` run on `main` with `gh run list --workflow Security --branch main --status completed --limit 1`. A project without a `Security` workflow has only the pull requests.
+3. If that run failed, read its findings with `gh run view <id> --log-failed`.
+4. If there is no open pull request and the run passed or does not exist, say `지금 처리할 업데이트가 없어요.` and stop.
 
-## 2. Fix what the check found
+## 2. Follow the matching flow
 
-Do this first, one finding at a time, on a branch `fix/security-<package>` from the updated `main`:
+- For each finding in the failed `Security` run, read `FINDING.md`. If an open Dependabot pull request already updates the same package, use that pull request and process it through `DEPENDABOT.md` instead of creating a second fix.
+- Process the open Dependabot pull requests using `DEPENDABOT.md`, security ones first and then the rest, oldest first, one at a time.
+- Do not add pull requests that opened after the starting snapshot.
 
-- When a Dependabot pull request already raises that package, use it in step 3 instead.
-- Raise the package to the fixed version. When only another package pulls it in, raise that package, or pin the fixed version with a pnpm override and a comment that says why and when to remove it.
-- When no fixed version exists, leave it if the package ships in the app. When it is only a build or development tool, add an exception for that advisory to `osv-scanner.toml` with `effectiveUntil` at most 30 days ahead and a `reason`, and say so in the report.
-- Run the project's verification command from `AGENTS.md`, open the pull request and merge it after CI passes, as `AGENTS.md` says.
+Both execution documents use the project's `AGENTS.md` for verification, pull request and merge rules. This security flow stays separate from `work-ticket` and never holds a ticket back.
 
-## 3. Merge the pull requests
+## 3. Report
 
-Security ones first, then the rest, oldest first, one at a time:
-
-1. When the checks pass, merge it as `AGENTS.md` says. A project without CI has no checks: run the verification command from `AGENTS.md` on the pull request branch yourself and merge only when it passes.
-2. When it fails or conflicts, comment `@dependabot rebase` once and wait for the new run. When it still fails, fix the branch only if the cause is small and clearly the update's (for example one renamed option). Otherwise go to 3 or 4.
-3. When another tool does not support a major update yet, do not force it: comment `@dependabot ignore this major version`, close it, and say so in the report.
-4. When an update would change how the app looks or works for the user, do not merge it. Leave it open and say so in one line.
-
-Do not wait for pull requests that open while you work.
-
-## 4. Report
-
-Tell the user in plain words: how many updates are in, which security problems are fixed or still waiting and why, and what you left open and why. Ask nothing unless you need a login or a permission you cannot do yourself.
+Tell the user in plain words how many updates were merged, which security problems were fixed or still waiting and why, and what you left open and why. Ask nothing unless you need a login or a permission you cannot do yourself.

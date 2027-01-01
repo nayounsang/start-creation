@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { aside, fill, message, radios, sectionBlocks, shell, turn, user, work, type Mode } from './preview-kit.js';
 
-// The dev server runs from the app folder. SETUP.md is read on every request, so edits show up on reload.
+// The dev server runs from the app folder. Setup rules and one file per user turn are read on every request.
 export const setupFile = '../skills/create-project/SETUP.md';
+const setupTurns = ['P1-install-and-sign-up', 'P2-install-and-sign-in', 'P3-repository-visibility', 'P4-setup-result'].map(turn => `../skills/create-project/SETUP/turns/${turn}.md`);
 
 const forms = [['web-server', '웹 + 서버'], ['mobile-server', '모바일 + 서버'], ['web', '웹 (서버 없음)'], ['mobile', '모바일 (서버 없음)']];
 const clients = [['Claude Code desktop', 'Claude Code 데스크톱'], ['ChatGPT app (Codex)', 'ChatGPT 앱(Codex)']];
@@ -30,7 +31,7 @@ function parseSetup(md: string) {
 
 
 export async function setupPage(params: URLSearchParams, nav: string) {
-  const s = parseSetup(await readFile(setupFile, 'utf8'));
+  const s = parseSetup((await Promise.all([setupFile, ...setupTurns].map(file => readFile(file, 'utf8')))).join('\n'));
   const form = pick(params.get('form'), forms);
   const client = pick(params.get('client'), clients);
   const system = pick(params.get('os'), systems);

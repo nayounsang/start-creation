@@ -13,6 +13,8 @@ description: Turn what the user wants next in a project made by create-project i
 
 Run this inside a project made by `create-project`. `~/.start-creation/docs/PROJECT_CREATION.md` ("작업 티켓") is the single source for the format, how to split, `depends_on` and when a ticket is done; do not copy it here. The user is a non-developer: no technical questions. Choose defaults yourself, record assumptions in the ticket, and report them. Write user-facing text in the plan's language, in short plain sentences, without development terms. Call tickets "작업" or "다음에 만들 기능" when you talk to the user.
 
+This skill registers work only. A ticket is registered when its pull request is merged to `main`. After confirming the ticket is present on `main`, report its number and dependencies, then offer to start it with `work-ticket`. End the turn there. Do not invoke `work-ticket` or begin implementation in this conversation unless the user explicitly asked to register and start the work in the same request.
+
 ## 1. Understand the request
 
 1. Connect GitHub as the `work-ticket` skill says under "Pick the ticket" (only what is missing). Then update `main` with a fast-forward pull. Read `docs/agent/product.md`, `tickets/` on `main`, and `AGENTS.md`. When `docs/agent/deploy.md` or `docs/agent/install.md` exists, the service is already in use.
@@ -28,13 +30,10 @@ A request that conflicts with the confirmed plan (for example, sign-up in a serv
 
 ## 2. Write the tickets
 
-1. Split the request into user actions as "작업 티켓" says. Number new tickets after the highest existing number.
-2. Set `depends_on`: earlier tickets this one needs, built or not. If an existing ticket now needs a new one, add it to that ticket's `depends_on` only if that ticket is not `done`. Check that every number exists and that there is no cycle.
-3. Decide `ui_change` (when unsure, `true`). A problem that only fixes behavior and keeps the screen is `false`.
-4. For a problem, add what you saw, the steps to see it, and what should happen instead; the "how to check on screen" steps must fail now and pass after the fix.
+Follow `~/.start-creation/skills/shared/agents/dispatch.md` to run `~/.start-creation/skills/shared/agents/ticket-planner.md` in addition mode. Supply the resolved request, product and ticket paths on updated main, platform, affected journey, roles, constraints and relevant reference originals, and any reproduction evidence from step 1. Verify the returned drafts against the request and "작업 티켓", including numbering, ui_change, existing done tickets, missing dependencies and cycles. Resolve conflicts before presenting the result. Apply the reviewed drafts on the branch in step 3.
 
 ## 3. Show and save
 
 1. Show the result in plain words, not as a file: for each new task its name, what the user will be able to do, what it waits for (from `depends_on`), and how you split the request. Say "이대로 추가할게요. 바꾸고 싶은 게 있으면 말씀해 주세요." and apply any change they ask for.
 2. Save on a branch `docs/tickets-<short name>` from `main`, commit, open the pull request and merge it as `AGENTS.md` says, so the tasks are on `main`.
-3. Offer to start now with `work-ticket`: the first new task that can start, or the task they asked about. Follow the user's choice of order; do not move problems ahead on your own.
+3. Tell the user the registered task number and any dependency. Offer to start the first available new task, or the task they asked about, with `work-ticket`. Follow their choice of order and do not move problems ahead on your own. Wait for a new request before starting.
