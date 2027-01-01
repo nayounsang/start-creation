@@ -268,6 +268,7 @@ cd ~/.start-creation/app && source ~/.nvm/nvm.sh && nvm install && nvm use && np
 | 카드 제출 시 `IPC not available for MCP tool call` | Claude 서버가 `claude_desktop_config.json`이 아닌 곳에 등록돼 있습니다. 4단계의 Claude Desktop 방법으로 다시 등록하고 앱을 재시작합니다. |
 | 카드 제출 후 다음 단계가 시작되지 않음 | Claude는 입력창에 채워진 메시지를 Enter로 보내야 합니다. |
 | 카드가 이전 화면으로 보임 | 기존 세션입니다. 새 세션을 시작합니다. |
+| 프로젝트에서 `work-ticket`이 보이지 않음 | `~/.start-creation/skills/work-ticket/SKILL.md` 원본을 확인합니다. 없으면 2단계(Windows W2)를, 현재 앱의 스킬 연결이 없거나 대상이 다르면 5단계(Windows W5)를 실행합니다. 기존 일반 폴더는 덮어쓰지 않습니다. 앱을 완전히 다시 연 뒤 해당 프로젝트 폴더의 새 대화에 원래 티켓 요청을 그대로 보내세요. |
 
 ## 제거
 
