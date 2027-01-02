@@ -55,7 +55,7 @@ AGENTS.md에는 문제 이해 → 설계 → 구현 → 리뷰 → 검증 → �
 
 생성 프로젝트의 AGENTS.md는 로그인 연결, 공개 배포, 개인 설치가 필요한 맥락에서 사용자가 말로 요청할 수 있는 예를 안내한다. 사용자가 이미 요청했다면 해당 스킬로 진행한다.
 
-해결되지 않은 문제는 공개할 내용을 확인받은 뒤 GitHub CLI로 이 저장소에 올린다. 제목은 `[문의][분류] 증상`으로 작성한다. 기획은 질문·초안·시안, 환경설정은 도구 설치와 프로젝트 준비, 개발검증은 구현·실행·테스트, 로그인은 서비스 인증, 배포는 공개 출시, 기기설치는 개인용 설치에 해당한다. 분류가 불명확하면 기타로 둔다. [자동 분류](../.github/workflows/classify-support.yml)는 새 문의에만 라벨을 붙인다. [문의 목록](https://github.com/nayounsang/start-creation/issues?q=is%3Aissue%20is%3Aopen%20in%3Atitle%20%22%5B%EB%AC%B8%EC%9D%98%5D%22)에서 라벨별로 필터링할 수 있다.
+AI가 해결하지 못한 문제는 `[AI 문의] 증상`으로 작성한다. 사용자의 목표와 질문, 관련 환경, 최소 재현 순서, 기대와 실제 결과, 시도별 결과와 남은 의문을 담는다. AI가 직접 확인한 정보로 작성하고 민감정보를 제거한다. 공개할 내용을 확인받은 뒤 GitHub CLI로 등록하면 [자동화](../.github/workflows/classify-support.yml)가 [AI 문의](https://github.com/nayounsang/start-creation/issues?q=is%3Aissue%20label%3A%22AI%20%EB%AC%B8%EC%9D%98%22) 라벨 하나를 붙인다.
 
 ### 공통 도구와 의존성
 
