@@ -1,14 +1,31 @@
 # macOS 실앱 테스트
 
-지정한 ID 하나만 실행하세요. 대상 앱에는 지정된 입력만 보내고 기대값은 알려주지 마세요. 첫 불일치에서 멈추고 `ID · 앱 · 단계 · 기대값 · 실제값 · PASS/FAIL/BLOCKED`를 기록하세요.
+## 검증할 앱에 따라 한 방향만 선택하세요
 
-| 대상 앱 | 조작할 에이전트와 설정 |
-|---|---|
-| Codex | [Claude Desktop](https://code.claude.com/docs/en/desktop#enable-computer-use) → Settings → Capabilities → Computer use 활성화 |
-| Claude Code Desktop | [ChatGPT](https://learn.chatgpt.com/docs/computer-use) → Settings → Computer use → Control → Any App 활성화 |
+**실행 앱**에서 이 저장소를 열고 아래 지시문 하나를 보내세요. 실행 앱이 Computer Use로 **대상 앱**의 화면을 읽고 입력·클릭합니다. A1을 원하는 ID로 바꾸세요.
 
+### Codex를 검증할 때 · Claude → Codex
+
+1. [Claude Desktop](https://code.claude.com/docs/en/desktop#enable-computer-use)에서 Settings → Capabilities → Computer use를 켭니다.
+2. ChatGPT 데스크톱의 Codex 모드에서 빈 로컬 대화를 엽니다.
+3. **Claude Desktop의 Code 대화**에 보냅니다.
+
+> docs/APP_VALIDATION.md의 A1만 실행해. Claude에서 Computer Use로 ChatGPT 앱의 Codex 대화를 조작해. Codex에 해당 케이스의 입력을 보내고 각 단계의 실제 화면을 확인해. 결과는 이 Claude 대화에 남겨.
+
+### Claude Code를 검증할 때 · Codex → Claude
+
+1. [ChatGPT 데스크톱](https://learn.chatgpt.com/docs/computer-use)에서 Settings → Computer use → Control → Any App을 켭니다.
+2. Claude Desktop의 Code 모드에서 빈 로컬 대화를 엽니다.
+3. **ChatGPT 데스크톱의 Codex 대화**에 보냅니다.
+
+> docs/APP_VALIDATION.md의 A1만 실행해. Codex에서 Computer Use로 Claude Desktop의 Code 대화를 조작해. Claude에 해당 케이스의 입력을 보내고 각 단계의 실제 화면을 확인해. 결과는 이 Codex 대화에 남겨.
+
+## 실행 규칙
+
+- 위 예시에서 ID를 바꾸면 해당 케이스의 입력만 사용하세요. H1처럼 스킬 호출이 없는 케이스에는 명령을 덧붙이지 마세요. A0은 대상 앱의 일반 채팅에서 시작하세요.
+- Arrange의 셸 명령은 실행 앱의 로컬 셸 도구로 실행하세요. 대상 앱에는 지정된 채팅 입력만 보내세요. 첫 불일치에서 멈추고 실행 앱에 `ID · 대상 앱 · 단계 · 기대값 · 실제값 · PASS/FAIL/BLOCKED`를 기록하세요.
 - macOS 화면 기록·손쉬운 사용과 대상 앱 접근은 사용자가 허용합니다. 제어가 막히면 해당 동작만 사용자에게 요청하고 화면을 확인하세요. 관찰할 수 없으면 BLOCKED입니다.
-- 기본은 대상 앱의 새 로컬 코딩 대화입니다. Claude에서는 명령 맨 앞의 `$`를 `/`로 바꾸세요. 앱에 [스킬과 MCP](../INSTALL.md)를 연결하세요. Claude 카드는 Desktop 설정의 mcpServers에 등록하세요.
+- 기본은 대상 앱의 새 로컬 코딩 대화입니다. 대상 앱이 Claude일 때만 명령 맨 앞의 `$`를 `/`로 바꾸세요. 앱에 [스킬과 MCP](../INSTALL.md)를 연결하세요. Claude 카드는 Desktop 설정의 mcpServers에 등록하세요.
 - CLI 명령은 `app/`에서 실행하세요. 첫 주입 전 `source ~/.nvm/nvm.sh && nvm install && nvm use && npm ci && npm run build`를 실행하세요. [주입 명령](../app/seed-plan.mjs)은 앱과 같은 계정의 기본 세션 폴더를 씁니다. 출력된 session_id로 `<UUID>`를 바꾸세요.
 - 테스트 폴더만 사용하세요. 실제 외부 등록·게시·결제·push는 진행하지 마세요.
 
