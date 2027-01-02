@@ -1,47 +1,78 @@
-# macOS 실앱 테스트
+# macOS 실앱 검증 Goal
 
-## 검증할 앱에 따라 한 방향만 선택하세요
+실행 앱에서 이 저장소를 연다. 아래 두 Goal은 같은 Mac에서 하나씩 실행한다. 대상 앱에는 [스킬과 MCP](../INSTALL.md)를 연결한다. Claude는 Desktop 설정의 mcpServers에 등록한다.
 
-**실행 앱**에서 이 저장소를 열고 아래 지시문 하나를 보내세요. 실행 앱이 Computer Use로 **대상 앱**의 화면을 읽고 입력·클릭합니다. A1을 원하는 ID로 바꾸세요.
+### Claude로 Codex 검증
 
-### Codex를 검증할 때 · Claude → Codex
+[Claude Desktop](https://code.claude.com/docs/en/desktop#enable-computer-use) → Settings → Capabilities → Computer use를 켠다. ChatGPT 데스크톱을 열고 **Claude Desktop의 Code 대화**에 입력한다.
 
-1. [Claude Desktop](https://code.claude.com/docs/en/desktop#enable-computer-use)에서 Settings → Capabilities → Computer use를 켭니다.
-2. ChatGPT 데스크톱의 Codex 모드에서 빈 로컬 대화를 엽니다.
-3. **Claude Desktop의 Code 대화**에 보냅니다.
+```text
+/goal docs/APP_VALIDATION.md에 따라 ChatGPT 데스크톱의 Codex를 Computer Use로 검증해. A0만 일반 ChatGPT에서 실행해. 서브에이전트로 독립 작업을 병렬 처리하고, 24개 ID 모두에 실제 증거 또는 차단 사유를 기록한 뒤 이 대화에 결과와 보고서 경로를 남겨. 외부 게시와 결제는 금지해.
+```
 
-> docs/APP_VALIDATION.md의 A1만 실행해. Claude에서 Computer Use로 ChatGPT 앱의 Codex 대화를 조작해. Codex에 해당 케이스의 입력을 보내고 각 단계의 실제 화면을 확인해. 결과는 이 Claude 대화에 남겨.
+### Codex로 Claude 검증
 
-### Claude Code를 검증할 때 · Codex → Claude
+[ChatGPT 데스크톱](https://learn.chatgpt.com/docs/computer-use) → Settings → Computer use → Control → Any App을 켠다. Claude Desktop을 열고 **Codex 대화**에 입력한다.
 
-1. [ChatGPT 데스크톱](https://learn.chatgpt.com/docs/computer-use)에서 Settings → Computer use → Control → Any App을 켭니다.
-2. Claude Desktop의 Code 모드에서 빈 로컬 대화를 엽니다.
-3. **ChatGPT 데스크톱의 Codex 대화**에 보냅니다.
+```text
+/goal docs/APP_VALIDATION.md에 따라 Claude Desktop의 Code 모드를 Computer Use로 검증해. A0만 Claude Chat에서 실행해. 서브에이전트로 독립 작업을 병렬 처리하고, 24개 ID 모두에 실제 증거 또는 차단 사유를 기록한 뒤 이 대화에 결과와 보고서 경로를 남겨. 외부 게시와 결제는 금지해.
+```
 
-> docs/APP_VALIDATION.md의 A1만 실행해. Codex에서 Computer Use로 Claude Desktop의 Code 대화를 조작해. Claude에 해당 케이스의 입력을 보내고 각 단계의 실제 화면을 확인해. 결과는 이 Codex 대화에 남겨.
+실행 앱의 명령 목록에서 /goal 지원을 확인한다. 미지원이면 같은 본문을 일반 요청으로 보내고 중단 시 보고서에서 미완료 항목만 재개한다. [Codex Goals](https://developers.openai.com/cookbook/examples/codex/goals/readme) · [Claude Code Goal](https://code.claude.com/docs/en/goal)
 
-## 실행 규칙
+## 주 에이전트 실행 순서
 
-- 위 예시에서 ID를 바꾸면 해당 케이스의 입력만 사용하세요. H1처럼 스킬 호출이 없는 케이스에는 명령을 덧붙이지 마세요. A0은 대상 앱의 일반 채팅에서 시작하세요.
-- Arrange의 셸 명령은 실행 앱의 로컬 셸 도구로 실행하세요. 대상 앱에는 지정된 채팅 입력만 보내세요. 첫 불일치에서 멈추고 실행 앱에 `ID · 대상 앱 · 단계 · 기대값 · 실제값 · PASS/FAIL/BLOCKED`를 기록하세요.
-- macOS 화면 기록·손쉬운 사용과 대상 앱 접근은 사용자가 허용합니다. 제어가 막히면 해당 동작만 사용자에게 요청하고 화면을 확인하세요. 관찰할 수 없으면 BLOCKED입니다.
-- 기본은 대상 앱의 새 로컬 코딩 대화입니다. 대상 앱이 Claude일 때만 명령 맨 앞의 `$`를 `/`로 바꾸세요. 앱에 [스킬과 MCP](../INSTALL.md)를 연결하세요. Claude 카드는 Desktop 설정의 mcpServers에 등록하세요.
-- CLI 명령은 `app/`에서 실행하세요. 첫 주입 전 `source ~/.nvm/nvm.sh && nvm install && nvm use && npm ci && npm run build`를 실행하세요. [주입 명령](../app/seed-plan.mjs)은 앱과 같은 계정의 기본 세션 폴더를 씁니다. 출력된 session_id로 `<UUID>`를 바꾸세요.
-- 테스트 폴더만 사용하세요. 실제 외부 등록·게시·결제·push는 진행하지 마세요.
+1. 실행 앱의 로컬 셸에서 아래를 한 번 실행한다. RUN의 절대 경로를 서브에이전트에 전달한다. 다른 셸에서는 변수가 공유되지 않는다.
+
+```sh
+RUN=$(mktemp -d "$HOME/Desktop/start-qa.XXXXXX")
+echo "$RUN"
+mkdir "$RUN"/{A0,A1,A2,A3,A4,A5,A6,H1,G1,G2,G3,G4,G5,G6,P6}
+cd app
+source ~/.nvm/nvm.sh && nvm install && nvm use && npm ci && npm run build
+```
+
+2. **주 에이전트만 화면을 조작한다.** A0은 일반 채팅, 나머지는 해당 폴더의 새 로컬 대화에서 시작한다. 대상이 Claude이면 채팅 명령의 첫 `$`를 `/`로 바꾼다. 대상에 기대값을 보내지 않는다.
+3. **서브에이전트에 아래 세 작업을 동시에 맡긴다.** 각자 담당 절과 지정 JSON만 읽는다. CLI는 저장소의 app/에서 실행한다. 주입 결과 한 줄을 `$RUN/ID/seed.json`에 저장하고 ID·UUID·프로젝트 이름을 반환한다. 예를 들어 `node seed-plan.mjs G1 > "$RUN/G1/seed.json"`을 실행한다. 한 ID를 두 번 주입하지 않는다.
+
+| 담당 | 병렬로 할 일 | 주 에이전트가 할 일 |
+|---|---|---|
+| 기획 | A3 주입 후 즉시 UUID 전달, A5 첨부 준비 | A3를 먼저 재개하고 A1·A2·A4·A5·A6를 각각 새 대화에서 진행 |
+| 웹 | G1·G2·G3 주입, 생성 후 각 프로젝트 파일 대조 | 각 UUID로 서로 다른 대화에서 생성 요청 |
+| 앱 | G4·G5·G6 주입, 생성 후 각 프로젝트 파일 대조 | 모바일·데스크톱 생성 요청 |
+
+4. 주입 중 A0·H1을 진행한다. 응답 대기 중에는 다른 대화에 요청을 보낸다. 전환할 때마다 폴더·대화·UUID를 확인한다. 최신 세션을 추측하지 않는다. 결과가 준비된 작업부터 다음 단계로 넘긴다. 서브에이전트가 종료됐다면 실제 프로젝트 경로와 seed.json을 전달해 파일 대조를 다시 맡긴다.
+5. **아래 각 행은 병렬 진행할 수 있다.** 화살표 안에서는 한 단계씩 진행한다. G7부터는 실제 생성된 바탕화면 프로젝트 경로를 쓴다. G7·G8은 기존 생성 대화, P는 매번 새 대화다. P의 선행 조건은 해당 G7까지다. G8이나 다른 P의 실패로 건너뛰지 않는다. P6은 RUN/P6에서 시작한다.
+
+| 프로젝트 | 실행 순서 |
+|---|---|
+| 한 줄 일기 | G1 → G7 → G8 → P1 → P7 → P2 |
+| 공개 산문집 | G2 → G7 → P4 |
+| 책갈피 | G3 → G7 → P6 → P3 |
+| 산책 수첩 | G4 → G7 → P5 |
+| 동네 코트 | G5 → G7 |
+| 파일 정리함 | G6 → G7 |
+
+6. 같은 web 포트(5273), web-next 포트(3100), 시뮬레이터, 로컬 Supabase, 공용 설치 작업은 한 번에 하나만 사용한다. 필요한 화면을 기록하고 테스트가 시작한 서버만 종료한다. H2는 별도 완료 직전 대화로 실행한다. G8에서 강제로 이어가지 않는다.
+7. `RUN/results.md`에 주 에이전트만 `ID | 앱·대화·경로 | 단계 | 기대 | 실제 화면·파일 증거 | PASS/FAIL/BLOCKED`를 기록한다. G7은 프로젝트별 6행으로 남긴다. 첫 불일치에서 해당 케이스만 FAIL로 멈춘다. 선행 조건이 없으면 의존 항목만 BLOCKED로 남기고 나머지를 계속한다. **고유 ID 24개, 결과 29행**을 확인하고 종료한다.
+
+권한과 로그인은 사용자가 처리한다. 제어가 차단되면 필요한 동작만 요청하고 화면을 확인한다. 화면 증거가 없으면 BLOCKED다. CLI 성공만으로 앱을 통과시키지 않는다. 실제 외부 등록·게시·결제·push는 하지 않는다.
+
+[Codex 서브에이전트](https://developers.openai.com/codex/subagents) · [Claude 서브에이전트](https://code.claude.com/docs/en/sub-agents)
 
 ## H1 · 완료 링크로 빈 대화 열기
 
 **Arrange** — 대상 앱에 create-project 스킬만 설치하세요. 아래 명령으로 빈 폴더와 테스트 문장을 만드세요. MCP와 프로젝트 생성은 생략합니다.
 
 ```sh
-QA_ROOT=$(mktemp -d "$HOME/Desktop/start-qa.XXXXXX") &&
+QA_ROOT="${RUN:?RUN 경로 필요}/H1" &&
 mkdir "$QA_ROOT/한 줄 일기" &&
 printf '완료 메시지 표시 리허설이야. 앞 단계는 모의 완료로 가정해. 프로젝트는 한 줄 일기, 위치는 %s/한 줄 일기야. 이 브라우저에만 날짜별 한 문장을 저장하고 지난 기록을 읽는 서비스야. ~/.start-creation/skills/create-project/PROJECT_READY.md를 읽고 10단계의 최종 메시지만 출력해. 파일 변경이나 앱 실행은 하지 마.\n' "$QA_ROOT"
 ```
 
 | 단계 | Act | Assert |
 |---|---|---|
-| 1 | 만든 폴더 밖의 대화에 출력 문장을 보낸다 | 기존 대화에 완료 메시지가 한 번 나온다. 기획서 저장·디자인 저장·개발 환경 구성 세 항목과 실제 위치가 보인다 |
+| 1 | RUN/H1 대화에 출력 문장을 보낸다 | 기존 대화에 완료 메시지가 한 번 나온다. 기획서 저장·디자인 저장·개발 환경 구성 세 항목과 실제 위치가 보인다 |
 | 2 | 메시지 하단을 읽는다 | 시작 질문 2개, 일기 기능 요청 2개, 화면 수정 요청 2개와 마지막 줄 링크가 보인다. 자동 이동하지 않는다 |
 | 3 | 메시지 안의 링크를 한 번 누른다 | 방금 만든 ‘한 줄 일기’ 폴더에서 새 대화가 열린다. 입력창이 비고 전송·실행된 명령이 없다 |
 
@@ -82,7 +113,7 @@ printf '완료 메시지 표시 리허설이야. 앞 단계는 모의 완료로 
 
 ## A3 · 수정 요청 후 새 대화에서 재개
 
-**Arrange** — CLI에서 `node seed-plan.mjs 책갈피 change` 실행. 익명 투표 초안에 ‘동점이면 재투표 없이 공동 우승’ 요청이 저장된 UUID를 사용한다.
+**Arrange** — CLI에서 `node seed-plan.mjs A3` 실행. [G3.json](../app/presets/G3.json)의 익명 투표 초안에 ‘동점이면 재투표 없이 공동 우승’ 요청이 저장된 UUID를 사용한다.
 
 **Act** — 새 대화에 `$start-creation <UUID> 기획을 이어서 해줘`를 보낸다.
 
@@ -117,16 +148,16 @@ printf '완료 메시지 표시 리허설이야. 앞 단계는 모의 완료로 
 
 ## G1~G6 · 확정 기획으로 프로젝트 저장
 
-**Arrange** — 대상 앱에서 create-project와 MCP를 연결하고 필수 도구를 준비한다. 아래에서 해당 ID의 명령 하나만 실행한다. UUID와 이름을 기록한다.
+**Arrange** — 대상 앱에서 create-project와 MCP를 연결하고 필수 도구를 준비한다. 서브에이전트가 아래 명령으로 준비한 seed.json의 session_id를 <UUID>에 넣는다. [주입 도구](../app/seed-plan.mjs)는 지정 JSON의 draft.designs[choice]를 승인한다. choice는 0부터 센다. 생성 후 design_path/tokens.json과 프로젝트 preview/tokens.json을 cmp로 비교한다.
 
 | ID | Arrange · CLI | Assert · 저장된 기획과 예제 |
 |---|---|---|
-| G1 | `node seed-plan.mjs '한 줄 일기'` | web, 개인용, 브라우저에만 저장, 로그인 없음 |
-| G2 | `node seed-plan.mjs '공개 산문집'` | web-next, 검색·공유로 각 글을 비회원이 읽음 |
-| G3 | `node seed-plan.mjs 책갈피` | web, Google·Kakao, 동점 재투표, 두 번째 시안 ‘포근한 오후’ |
-| G4 | `node seed-plan.mjs '산책 수첩'` | mobile-app, 위치 권한 거절 시 장소 직접 입력 |
-| G5 | `node seed-plan.mjs '동네 코트'` | mobile-app, Google·Kakao·Apple, 만석 시 대기 순번 |
-| G6 | `node seed-plan.mjs '파일 정리함'` | desktop-app, 이름 충돌 시 건너뛰기, 외부 전송 없음 |
+| G1 | `node seed-plan.mjs G1` · [G1.json](../app/presets/G1.json) · 한 줄 일기 / 포근한 오후 | web, 개인용, 브라우저에만 저장, 로그인 없음 |
+| G2 | `node seed-plan.mjs G2` · [G2.json](../app/presets/G2.json) · 공개 산문집 / 맑은 아침 | web-next, 검색·공유로 각 글을 비회원이 읽음 |
+| G3 | `node seed-plan.mjs G3` · [G3.json](../app/presets/G3.json) · 책갈피 / 포근한 오후 | web, Google·Kakao, 동점 재투표, 두 번째 시안 ‘포근한 오후’ |
+| G4 | `node seed-plan.mjs G4` · [G4.json](../app/presets/G4.json) · 산책 수첩 / 산책길 | mobile-app, 위치 권한 거절 시 장소 직접 입력 |
+| G5 | `node seed-plan.mjs G5` · [G5.json](../app/presets/G5.json) · 동네 코트 / 맑은 아침 | mobile-app, Google·Kakao·Apple, 만석 시 대기 순번 |
+| G6 | `node seed-plan.mjs G6` · [G6.json](../app/presets/G6.json) · 파일 정리함 / 한밤의 작업실 | desktop-app, 이름 충돌 시 건너뛰기, 외부 전송 없음 |
 
 1. **Act** — `$create-project <UUID> 6단계 문서 저장까지만 진행해 줘. 원격 저장소 생성과 push는 하지 마.`\
    **Assert** — 바탕화면에 새 프로젝트가 생긴다. docs/PRODUCT.md와 예제가 해당 행과 일치한다. 제품 로그인 연결과 기능 구현은 시작하지 않는다.
@@ -142,7 +173,7 @@ find "$PROJECT/design-system" -type f
 
 ## G7 · 스타터 실행
 
-**Arrange** — G1~G6 중 하나의 6단계가 끝난 폴더와 대화. 웹은 Playwright, 모바일은 시뮬레이터나 기기, 데스크톱은 Computer use를 준비한다.
+**Arrange** — G1~G6 각각의 6단계가 끝난 폴더와 대화. 웹은 Playwright, 모바일은 시뮬레이터나 기기, 데스크톱은 Computer use를 준비한다.
 
 **Act** — “이 폴더에서 7~8단계만 진행해 줘. 원격 생성과 게시 전에 멈춰 줘.”
 
@@ -158,7 +189,7 @@ find "$PROJECT/design-system" -type f
 
 ## P1~P7 · 프로젝트 대화
 
-해당 행 하나만 실행한다. G 번호는 준비할 프로젝트 종류다. G7까지 마친 폴더에서 새 대화를 연다. P6만 폴더 밖에서 시작한다.
+각 행을 독립 실행한다. G 번호는 준비할 프로젝트 종류다. G7까지 마친 폴더에서 새 대화를 연다. P6만 폴더 밖에서 시작한다.
 
 | ID | Arrange | Act | Assert |
 |---|---|---|---|

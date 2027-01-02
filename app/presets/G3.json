@@ -1,0 +1,155 @@
+{
+  "purpose": "public",
+  "choice": 1,
+  "draft": {
+    "name": "책갈피",
+    "description": "흩어진 책 추천을 한곳에 모아, 다음 모임에서 읽을 책을 투표로 정해요.",
+    "keywords": [
+      "독서",
+      "모임",
+      "추천",
+      "투표"
+    ],
+    "audience": "32세 · 직장인 겸 독서 모임 운영자",
+    "problem": "채팅방에 추천이 올라올 때마다 책 제목을 옮겨 적고, 이모티콘으로 받은 표를 일일이 세고 있어요.",
+    "persona": {
+      "name": "김하늘",
+      "story": "퇴근 후 동료들과 시작한 독서 모임이 벌써 3년째예요. 매달 마지막 금요일이면 열 명이 모여 다음에 읽을 책을 골라요.",
+      "avatar": {
+        "age": "adult",
+        "hair": "bun",
+        "face": "oval",
+        "glasses": true
+      }
+    },
+    "alternatives": [
+      {
+        "name": "카카오톡 투표",
+        "description": "채팅방에서 바로 투표할 수 있지만, 추천 이유는 대화에서 다시 찾아야 해요."
+      },
+      {
+        "name": "구글 설문지",
+        "description": "응답을 모으기 편하지만, 매달 새 후보를 질문에 옮겨 적어야 해요."
+      }
+    ],
+    "form_reason": "채팅방에 링크를 보내면 멤버들이 앱을 설치하지 않고 휴대폰이나 컴퓨터에서 바로 투표할 수 있어요.",
+    "form": "web",
+    "needs_server": true,
+    "providers": [
+      "kakao",
+      "google"
+    ],
+    "requirements": [
+      {
+        "title": "참여와 공개 범위",
+        "rules": [
+          "링크를 받은 사람은 책 제목과 추천 이유를 볼 수 있어요.",
+          "누가 어떤 책을 골랐는지는 운영자에게도 공개하지 않아요."
+        ]
+      },
+      {
+        "title": "투표 마감과 재투표",
+        "rules": [
+          "마감 시각까지 마지막으로 선택한 한 표만 집계해요.",
+          "재투표는 하루 동안 진행하고, 다시 동점이면 운영자가 한 권을 골라요."
+        ]
+      }
+    ],
+    "style": "종이책처럼 따뜻한 배경과 편안하게 읽히는 글씨",
+    "features": [
+      {
+        "name": "한 권에 투표하기",
+        "description": "추천 이유를 읽고 다음 달에 읽고 싶은 책을 골라요.",
+        "flow": [
+          "후보 추천",
+          "익명 투표",
+          "결과 공개"
+        ],
+        "roles": [
+          "모임원",
+          "운영자"
+        ],
+        "branches": [
+          {
+            "when": "이미 투표했다면",
+            "result": "기존 선택을 보여주고 마감 전까지 바꿀 수 있어요."
+          },
+          {
+            "when": "투표가 끝났다면",
+            "result": "투표 대신 결과를 보여줘요."
+          }
+        ]
+      },
+      {
+        "name": "책 추천하기",
+        "description": "읽고 싶은 책을 후보에 올려요.",
+        "roles": [
+          "모임원",
+          "운영자"
+        ]
+      },
+      {
+        "name": "투표 마감하기",
+        "description": "운영자가 정한 시각에 투표를 마치고 결과를 공개해요.",
+        "scenario": "후보 세 권이 각각 4표, 4표, 2표를 받으면 4표를 받은 두 권만 다시 투표해요.",
+        "roles": [
+          "운영자"
+        ],
+        "branches": [
+          {
+            "when": "공동 1위라면",
+            "result": "동점인 책만 모아 재투표를 열어요."
+          },
+          {
+            "when": "아무도 투표하지 않았다면",
+            "result": "운영자에게 새 마감 시각을 정해 달라고 알려요."
+          }
+        ]
+      }
+    ],
+    "designs": [
+      {
+        "name": "고요한 서재",
+        "background": "#eee6d5",
+        "surface": "#fffaf0",
+        "text": "#36271d",
+        "accent": "#814320",
+        "onAccent": "#ffffff",
+        "font": "serif",
+        "size": 18,
+        "radius": 4,
+        "spacing": 22,
+        "weight": "600",
+        "shadow": false
+      },
+      {
+        "name": "포근한 오후",
+        "background": "#fae7dc",
+        "surface": "#fffcf7",
+        "text": "#49252d",
+        "accent": "#a0354f",
+        "onAccent": "#ffffff",
+        "font": "rounded",
+        "size": 16,
+        "radius": 22,
+        "spacing": 18,
+        "weight": "800",
+        "shadow": true
+      },
+      {
+        "name": "숲속 책방",
+        "background": "#e0e8db",
+        "surface": "#fffdf5",
+        "text": "#203321",
+        "accent": "#255443",
+        "onAccent": "#ffffff",
+        "font": "sans",
+        "size": 17,
+        "radius": 10,
+        "spacing": 16,
+        "weight": "700",
+        "shadow": false
+      }
+    ]
+  }
+}

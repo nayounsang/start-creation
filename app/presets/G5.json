@@ -1,0 +1,146 @@
+{
+  "purpose": "public",
+  "choice": 1,
+  "draft": {
+    "name": "동네 코트",
+    "description": "가까운 테니스 모임을 찾고 빈자리가 나면 바로 참여해요.",
+    "keywords": [
+      "운동",
+      "동네",
+      "예약"
+    ],
+    "audience": "35세 · 주말 테니스 동호인",
+    "problem": "취소 자리가 생겨도 채팅을 늦게 보면 참여할 기회를 놓쳐요.",
+    "persona": {
+      "name": "박지호",
+      "story": "이사 온 동네에서 주말마다 함께 운동할 사람을 찾고 있어요. 걸어서 갈 수 있는 코트를 선호해요.",
+      "avatar": {
+        "age": "adult",
+        "hair": "waves",
+        "face": "square",
+        "glasses": false
+      }
+    },
+    "alternatives": [
+      {
+        "name": "단체 채팅방",
+        "description": "모임 소식을 공유하고 댓글로 참가자를 모아요."
+      }
+    ],
+    "form_reason": "주변 코트를 찾고 이동 중에도 빈자리 알림을 받을 수 있어요.",
+    "form": "mobile",
+    "needs_server": true,
+    "providers": [
+      "kakao",
+      "google"
+    ],
+    "requirements": [
+      {
+        "title": "대기 순서",
+        "rules": [
+          "먼저 신청한 사람부터 안내해요.",
+          "10분 내 답이 없으면 다음 사람에게 넘겨요."
+        ]
+      },
+      {
+        "title": "개인정보",
+        "rules": [
+          "참가자끼리는 별명만 볼 수 있어요."
+        ]
+      }
+    ],
+    "style": "활기찬 운동장",
+    "features": [
+      {
+        "name": "모임 찾기",
+        "description": "참여할 수 있는 모임을 골라요.",
+        "bullets": [
+          "내 주변에서 열리는 모임",
+          "원하는 날짜에 열리는 모임"
+        ],
+        "roles": [
+          "방문자",
+          "회원"
+        ]
+      },
+      {
+        "name": "참가 신청",
+        "description": "희망하는 날짜에 한 자리를 신청해요.",
+        "roles": [
+          "회원"
+        ],
+        "branches": [
+          {
+            "when": "정원이 찼다면",
+            "result": "대기 명단에 넣고 순번을 보여줘요."
+          }
+        ]
+      },
+      {
+        "name": "모임 열기",
+        "description": "코트와 시작 시간을 정해요.",
+        "roles": [
+          "운영자"
+        ]
+      },
+      {
+        "name": "참가 취소",
+        "description": "내 신청을 취소해요.",
+        "roles": [
+          "회원"
+        ]
+      },
+      {
+        "name": "출석 확인",
+        "description": "현장에서 참석자를 확인해요.",
+        "roles": [
+          "운영자"
+        ]
+      }
+    ],
+    "designs": [
+      {
+        "name": "산책길",
+        "background": "#e0e8db",
+        "surface": "#fffdf5",
+        "text": "#203321",
+        "accent": "#255443",
+        "onAccent": "#ffffff",
+        "font": "sans",
+        "size": 17,
+        "radius": 10,
+        "spacing": 16,
+        "weight": "700",
+        "shadow": false
+      },
+      {
+        "name": "맑은 아침",
+        "background": "#eef4ff",
+        "surface": "#ffffff",
+        "text": "#132b4a",
+        "accent": "#2454bf",
+        "onAccent": "#ffffff",
+        "font": "sans",
+        "size": 16,
+        "radius": 12,
+        "spacing": 18,
+        "weight": "600",
+        "shadow": true
+      },
+      {
+        "name": "한밤의 작업실",
+        "background": "#10131b",
+        "surface": "#1e2432",
+        "text": "#f2f5fb",
+        "accent": "#a4c7ff",
+        "onAccent": "#152343",
+        "font": "sans",
+        "size": 16,
+        "radius": 6,
+        "spacing": 14,
+        "weight": "600",
+        "shadow": true
+      }
+    ]
+  }
+}

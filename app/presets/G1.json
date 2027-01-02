@@ -1,0 +1,53 @@
+{
+  "purpose": "personal",
+  "choice": 0,
+  "draft": {
+    "name": "한 줄 일기",
+    "description": "브라우저를 열어 오늘의 기분을 한 문장으로 남겨요.",
+    "keywords": [
+      "일상",
+      "기록",
+      "감정"
+    ],
+    "audience": "24세 · 취업을 준비하는 대학생",
+    "problem": "매일 긴 글을 쓰려니 일주일을 넘기기 어려워요.",
+    "persona": {
+      "name": "이수민",
+      "story": "하루를 마치면 노트북으로 내일 할 일을 정리해요. 자기 전 1분은 오늘을 돌아보는 데 쓰고 싶어요.",
+      "avatar": {
+        "age": "young",
+        "hair": "bob",
+        "face": "round",
+        "glasses": false
+      }
+    },
+    "form_reason": "매일 쓰는 노트북에서 즐겨찾기만 열면 바로 쓸 수 있어요.",
+    "form": "web",
+    "needs_server": false,
+    "providers": [],
+    "requirements": "일기는 이 브라우저에만 저장해요.",
+    "style": "따뜻한 종이와 잉크",
+    "features": [
+      {
+        "name": "오늘 기록하기",
+        "description": "날짜별로 한 문장을 남겨요."
+      }
+    ],
+    "designs": [
+      {
+        "name": "포근한 오후",
+        "background": "#fae7dc",
+        "surface": "#fffcf7",
+        "text": "#49252d",
+        "accent": "#a0354f",
+        "onAccent": "#ffffff",
+        "font": "rounded",
+        "size": 16,
+        "radius": 22,
+        "spacing": 18,
+        "weight": "800",
+        "shadow": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "purpose": "public",
+  "choice": 0,
+  "draft": {
+    "name": "공개 산문집",
+    "description": "검색이나 공유 링크로 들어와 공개 산문을 읽어요.",
+    "keywords": [
+      "산문",
+      "읽기"
+    ],
+    "audience": "짧은 글을 읽는 독자",
+    "problem": "글마다 공유할 주소가 없어요.",
+    "persona": {
+      "name": "이수민",
+      "story": "친구가 보낸 주소로 산문 한 편을 읽어요.",
+      "avatar": {
+        "age": "young",
+        "hair": "bob",
+        "face": "round",
+        "glasses": false
+      }
+    },
+    "form_reason": "검색으로 글마다 바로 들어와요.",
+    "form": "web",
+    "needs_server": false,
+    "providers": [],
+    "requirements": "가입 없이 정적 글을 읽어요.",
+    "style": "따뜻한 종이와 잉크",
+    "features": [
+      {
+        "name": "글 읽기",
+        "description": "검색이나 공유 링크로 각 글의 공개 페이지에 바로 들어와요."
+      }
+    ],
+    "designs": [
+      {
+        "name": "맑은 아침",
+        "background": "#eef4ff",
+        "surface": "#ffffff",
+        "text": "#132b4a",
+        "accent": "#2454bf",
+        "onAccent": "#ffffff",
+        "font": "sans",
+        "size": 16,
+        "radius": 12,
+        "spacing": 18,
+        "weight": "600",
+        "shadow": true
+      }
+    ]
+  }
+}

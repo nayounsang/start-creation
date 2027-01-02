@@ -1,30 +1,25 @@
 import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
-import { makeDraftExamples } from './dist/tools/dev/draftExamples.js'
+import { draftSchema } from './dist/server/idea.js'
 import { randomUUID } from 'node:crypto'
-import { access } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 
 // Run from app/ after npm run build. Creates one planning session on the Desktop.
-const [, , SAMPLE, MODE = 'accept'] = process.argv
+const [, , id] = process.argv
+assert.match(id ?? '', /^(A3|G[1-6])$/, 'Use A3 or G1 to G6')
+const preset = id === 'A3' ? 'G3' : id
+const { purpose, draft, choice: index } = JSON.parse(
+  await readFile(new URL(`./presets/${preset}.json`, import.meta.url), 'utf8')
+)
+draftSchema.parse(draft)
+assert(Number.isInteger(index) && draft.designs[index])
+const choice = String(index)
+const MODE = id === 'A3' ? 'change' : 'accept'
 assert(!process.env.FLOW_STATE_DIR)
-assert(MODE === 'accept' || (MODE === 'change' && SAMPLE === '책갈피'))
 const session_id = randomUUID()
-const next = SAMPLE === '공개 산문집'
-const sample = makeDraftExamples(session_id).find(x => x.name === (next ? '한 줄 일기' : SAMPLE))
-assert(sample, 'SAMPLE 이름 확인')
-const { purpose, revision: unused, ...draft } = sample
-if (next) Object.assign(draft, {
-  description: '검색이나 공유 링크로 들어와 공개 산문을 읽어요.',
-  keywords: ['산문', '읽기'], audience: '짧은 글을 읽는 독자',
-  problem: '글마다 공유할 주소가 없어요.', form_reason: '검색으로 글마다 바로 들어와요.',
-  persona: {...draft.persona, story: '친구가 보낸 주소로 산문 한 편을 읽어요.'},
-  requirements: '가입 없이 정적 글을 읽어요.',
-  features: [{name:'글 읽기', description:'검색이나 공유 링크로 각 글의 공개 페이지에 바로 들어와요.'}]
-})
-draft.name = SAMPLE + ' QA ' + session_id.slice(0, 8)
-const choice = SAMPLE === '책갈피' ? '1' : '0'
+draft.name += ' QA ' + session_id.slice(0, 8)
 const client = new Client({name:'app-qa', version:'1'})
 await client.connect(new StdioClientTransport({
   command: process.execPath, args: [resolve('dist/server/server.js')]
@@ -36,7 +31,7 @@ async function call(name, args = {}) {
 }
 try {
   await call('submit_step', {stage:'idea', answers:{
-    purpose:next ? 'public' : purpose, idea:draft.description, name:draft.name
+    purpose, idea:draft.description, name:draft.name
   }})
   const revision = (await call('show_draft', {draft})).structuredContent.draft.revision
   await call('submit_step', {stage:'draft', answers: MODE === 'change'
@@ -50,5 +45,5 @@ try {
     for (const file of ['tokens.json','specimen.css'])
       await access(join(answers.elements.design_path, file))
   } else assert(!answers.summary)
-  console.log({session_id, name:draft.name, MODE})
+  console.log(JSON.stringify({id, preset, session_id, name:draft.name, decision:MODE, design_path:answers.elements?.design_path}))
 } finally { await client.close() }

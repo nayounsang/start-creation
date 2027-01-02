@@ -1,0 +1,96 @@
+{
+  "purpose": "public",
+  "choice": 0,
+  "draft": {
+    "name": "파일 정리함",
+    "description": "수백 장의 사진 이름을 촬영 날짜 순으로 한 번에 바꿔요.",
+    "keywords": [
+      "파일",
+      "분류",
+      "자동화"
+    ],
+    "audience": "41세 · 프리랜서 사진가",
+    "problem": "납품할 파일을 하나씩 고치다 보면 이름이 겹치거나 순서가 뒤섞여요.",
+    "persona": {
+      "name": "한지안",
+      "story": "매주 여러 행사에서 사진을 찍어요. 촬영이 끝나면 작업실에서 행사별로 파일을 정리해요.",
+      "avatar": {
+        "age": "adult",
+        "hair": "bob",
+        "face": "oval",
+        "glasses": false
+      }
+    },
+    "form_reason": "컴퓨터의 폴더를 직접 열고 원본 파일 이름을 한 번에 바꿀 수 있어요.",
+    "form": "desktop",
+    "needs_server": false,
+    "providers": [],
+    "requirements": "사진을 외부로 전송하지 않아요.",
+    "style": "밀도 높은 작업 화면",
+    "features": [
+      {
+        "name": "변경 결과 미리보기",
+        "description": "실제 파일을 바꾸기 전에 새 이름을 확인해요.",
+        "steps": [
+          "정리할 폴더를 골라요.",
+          "이름 규칙을 입력해요.",
+          "변경할 파일을 선택해요."
+        ]
+      },
+      {
+        "name": "이름 일괄 변경",
+        "description": "확인한 파일만 한 번에 변경해요.",
+        "branches": [
+          {
+            "when": "이름이 겹치면",
+            "result": "해당 파일을 건너뛰고 목록으로 알려줘요."
+          }
+        ]
+      }
+    ],
+    "designs": [
+      {
+        "name": "한밤의 작업실",
+        "background": "#10131b",
+        "surface": "#1e2432",
+        "text": "#f2f5fb",
+        "accent": "#a4c7ff",
+        "onAccent": "#152343",
+        "font": "sans",
+        "size": 16,
+        "radius": 6,
+        "spacing": 14,
+        "weight": "600",
+        "shadow": true
+      },
+      {
+        "name": "맑은 아침",
+        "background": "#eef4ff",
+        "surface": "#ffffff",
+        "text": "#132b4a",
+        "accent": "#2454bf",
+        "onAccent": "#ffffff",
+        "font": "sans",
+        "size": 16,
+        "radius": 12,
+        "spacing": 18,
+        "weight": "600",
+        "shadow": true
+      },
+      {
+        "name": "산책길",
+        "background": "#e0e8db",
+        "surface": "#fffdf5",
+        "text": "#203321",
+        "accent": "#255443",
+        "onAccent": "#ffffff",
+        "font": "sans",
+        "size": 17,
+        "radius": 10,
+        "spacing": 16,
+        "weight": "700",
+        "shadow": false
+      }
+    ]
+  }
+}
