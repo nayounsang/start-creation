@@ -2,12 +2,30 @@
 
 실행 앱에서 이 저장소를 연다. 아래 두 Goal은 같은 Mac에서 하나씩 실행한다. 대상 앱에는 [스킬과 MCP](../INSTALL.md)를 연결한다. Claude는 Desktop 설정의 mcpServers에 등록한다.
 
+## 모델 확인 — 모든 검증보다 우선
+
+**Astra·Sol·Opus 계열은 버전과 추론 강도에 관계없이 거부한다.** 이름의 대소문자와 하이픈 차이는 무시한다. 아래 모델만 사용한다.
+
+| 역할 | Codex | Claude |
+|---|---|---|
+| Goal 실행 및 대상 앱의 코딩 대화 | GPT-6 Luna xhigh | Haiku 5.5 high |
+| 케이스 담당 서브에이전트 2명 | GPT-6 Luna high | Haiku 5.5 medium |
+| 파일·JSON 대조만 따로 위임할 때 | GPT-6 Luna medium | Haiku 5.5 low |
+| 실패 원인이나 불확실한 판정 재검토 | GPT-6 Luna xhigh | Sonnet 5.6 low |
+
+1. Goal을 보내기 전에 실행 앱의 모델 선택기에서 첫 행을 선택한다. 주 에이전트는 시작·재개 시 현재 모델을 확인한다. 확인 전에는 빌드·데이터 주입·위임을 시작하지 않는다.
+2. 대상 앱은 새 대화마다 첫 전송 전에 모델 표시를 확인한다. 대상 스킬이 내부적으로 만드는 에이전트는 [부모 모델 상속](../skills/shared/agents/dispatch.md)을 유지한다. A0 일반 채팅에서 금지 모델이 아닌 다른 모델만 지원하거나 모델 표시가 없으면 A0만 BLOCKED로 기록하고 전송하지 않는다.
+3. 검증용 서브에이전트는 생성할 때 표의 모델과 강도를 지정한다. 모델 지정이 불가능하면 허용된 부모 모델의 상속이 확인될 때만 위임한다. 강도만 설정할 수 없으면 실제 설정을 기록한다. Sonnet은 Haiku가 판정하지 못한 단일 사례의 증거 검토에만 쓴다.
+4. 금지 모델을 발견하면 해당 대화에 아무것도 더 보내지 않는다. 신규 실행·재시도·위임을 멈추고 아래 문구를 보고한다. Auto 등으로 모델을 확인할 수 없거나 허용 목록 밖이어도 같은 규칙을 적용한다. 이 중지 조건이 29행 완료 조건보다 우선한다.
+
+> 검증을 중지했어요. [앱·역할]의 모델은 [표시된 모델명 또는 확인 불가]예요. [해당 역할의 허용 모델]을 선택한 뒤 Goal을 재개해 주세요.
+
 ### Claude로 Codex 검증
 
 [Claude Desktop](https://code.claude.com/docs/en/desktop#enable-computer-use) → Settings → Capabilities → Computer use를 켠다. ChatGPT 데스크톱을 열고 **Claude Desktop의 Code 대화**에 입력한다.
 
 ```text
-/goal docs/APP_VALIDATION.md에 따라 ChatGPT 데스크톱의 Codex를 Computer Use로 검증해. A0만 일반 ChatGPT에서 실행해. 서브에이전트 2명에게 각각 다른 실앱 케이스의 실행과 판정을 맡겨 동시에 진행해. 24개 ID 모두에 실제 증거 또는 차단 사유를 기록한 뒤 이 대화에 결과와 보고서 경로를 남겨. 외부 게시와 결제는 금지해.
+/goal 실행 모델이 Astra·Sol·Opus이거나 불명이면 즉시 거부하고 Goal을 중지해. docs/APP_VALIDATION.md의 모델 확인을 먼저 통과한 뒤 ChatGPT 데스크톱의 Codex를 Computer Use로 검증해. A0만 일반 ChatGPT에서 실행해. 서브에이전트 2명에게 각각 다른 실앱 케이스의 실행과 판정을 맡겨 동시에 진행해. 24개 ID 모두에 실제 증거 또는 차단 사유를 기록한 뒤 이 대화에 결과와 보고서 경로를 남겨. 외부 게시와 결제는 금지해.
 ```
 
 ### Codex로 Claude 검증
@@ -15,7 +33,7 @@
 [ChatGPT 데스크톱](https://learn.chatgpt.com/docs/computer-use) → Settings → Computer use → Control → Any App을 켠다. Claude Desktop을 열고 **Codex 대화**에 입력한다.
 
 ```text
-/goal docs/APP_VALIDATION.md에 따라 Claude Desktop의 Code 모드를 Computer Use로 검증해. A0만 Claude Chat에서 실행해. 서브에이전트 2명에게 각각 다른 실앱 케이스의 실행과 판정을 맡겨 동시에 진행해. 24개 ID 모두에 실제 증거 또는 차단 사유를 기록한 뒤 이 대화에 결과와 보고서 경로를 남겨. 외부 게시와 결제는 금지해.
+/goal 실행 모델이 Astra·Sol·Opus이거나 불명이면 즉시 거부하고 Goal을 중지해. docs/APP_VALIDATION.md의 모델 확인을 먼저 통과한 뒤 Claude Desktop의 Code 모드를 Computer Use로 검증해. A0만 Claude Chat에서 실행해. 서브에이전트 2명에게 각각 다른 실앱 케이스의 실행과 판정을 맡겨 동시에 진행해. 24개 ID 모두에 실제 증거 또는 차단 사유를 기록한 뒤 이 대화에 결과와 보고서 경로를 남겨. 외부 게시와 결제는 금지해.
 ```
 
 실행 앱의 명령 목록에서 /goal 지원을 확인한다. 미지원이면 같은 본문을 일반 요청으로 보내고 중단 시 보고서에서 미완료 항목만 재개한다. [Codex Goals](https://developers.openai.com/cookbook/examples/codex/goals/readme) · [Claude Code Goal](https://code.claude.com/docs/en/goal)
@@ -47,7 +65,7 @@ source ~/.nvm/nvm.sh && nvm install && nvm use && npm ci && npm run build
 
 ### 서브에이전트에게 맡길 일
 
-> 맡은 케이스의 Arrange부터 마지막 Assert까지 책임진다. 담당 절과 지정 JSON만 읽는다. 다음 화면 조작이 필요하면 케이스 ID, 대화, 폴더, 조작 한 개를 주 에이전트에 보낸다. 전달받은 화면과 직접 확인한 파일·브라우저 결과로 각 Assert를 판정한다. 실패한 단계에서 해당 케이스만 멈춘다. 결과 한 행과 증거 경로를 반환한다.
+> 먼저 배정된 모델을 확인한다. Astra·Sol·Opus 또는 허용 여부가 불명확하면 실행을 거부하고 주 에이전트에 알린다. 맡은 케이스의 Arrange부터 마지막 Assert까지 책임진다. 담당 절과 지정 JSON만 읽는다. 다음 화면 조작이 필요하면 케이스 ID, 대화, 폴더, 조작 한 개를 주 에이전트에 보낸다. 전달받은 화면과 직접 확인한 파일·브라우저 결과로 각 Assert를 판정한다. 실패한 단계에서 해당 케이스만 멈춘다. 결과 한 행과 증거 경로를 반환한다.
 
 - 각자 RUN의 절대 경로를 받는다. A·G 최초 대화는 `RUN/ID`에서 연다. app/에서 해당 시점에 한 번만 주입한다. 예를 들어 `node seed-plan.mjs G1 > "$RUN/G1/seed.json"`을 실행한다. A3는 방금 만든 UUID로 즉시 재개한다.
 - G7·G8은 생성 대화와 실제 프로젝트 경로를 유지한다. P는 해당 프로젝트의 새 대화를 쓴다. P6만 RUN/P6에서 시작한다. P는 해당 G7 성공이 필요하다. 같은 프로젝트의 다른 P나 G8 실패로 생략하지 않는다.
@@ -65,7 +83,7 @@ source ~/.nvm/nvm.sh && nvm install && nvm use && npm ci && npm run build
 
 - 같은 프로젝트·포트(web 5273, web-next 3100)·시뮬레이터·로컬 Supabase를 동시에 사용하지 않는다. 설치, 빌드, pnpm verify는 합쳐서 한 건만 실행한다. 남은 자리는 다른 프로젝트의 질문지·초안·파일 검증에 쓴다. 두 큐 모두 무거운 작업만 남으면 한 건씩 실행한다.
 - 앱 전환 시 진행이 멈추거나 메모리 압력이 높아지면 새 요청을 보류한다. 한 건이 끝나고 정상화되면 동시 2건으로 복귀한다. 테스트가 시작한 서버만 종료한다.
-- 주 에이전트가 `RUN/results.md`에 `ID | 앱·대화·경로 | 시작·종료 시각 | 단계 | 기대 | 실제 증거 | PASS/FAIL/BLOCKED`를 기록한다. 선행 조건이 없으면 의존 항목만 BLOCKED 처리한다. G7은 프로젝트별 6행이다. 고유 ID 24개, 결과 29행을 확인하고 총 소요 시간과 실제로 실행 시간이 겹친 사례를 보고한다.
+- 주 에이전트가 `RUN/results.md`에 `ID | 앱·대화·경로 | 실행·대상·담당 모델 | 시작·종료 시각 | 단계 | 기대 | 실제 증거 | PASS/FAIL/BLOCKED`를 기록한다. 선행 조건이 없으면 의존 항목만 BLOCKED 처리한다. G7은 프로젝트별 6행이다. 고유 ID 24개, 결과 29행을 확인하고 총 소요 시간과 실제로 실행 시간이 겹친 사례를 보고한다.
 
 권한과 로그인은 사용자가 처리한다. 제어가 차단되면 필요한 동작만 요청하고 화면을 확인한다. 화면 증거가 없으면 BLOCKED다. CLI 성공만으로 앱을 통과시키지 않는다. 실제 외부 등록·게시·결제·push는 하지 않는다.
 
