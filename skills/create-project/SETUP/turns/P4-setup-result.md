@@ -3,13 +3,12 @@
 Before P3 check what the user installed in P2 (Docker: `docker info` only after confirming a local endpoint and checking overrides; Java: verify version 17; Android Studio: verify the app, configured SDK, adb, emulator and AVD separately). Xcode is not checked here as a required install. A required install that does not work is handled at the end of this section. Then check every service on the list as described above. A sign-in that does not work is not a reason to wait: fix only what needs nothing from the user, then send this message after P3. It names every service on the list, also those connected from the start. Drop "터미널은 닫아도 돼요." when no terminal was needed.
 
 ````markdown
-준비가 끝났어요. 터미널은 닫아도 돼요.
+설치와 연결 상태를 확인했어요. 터미널은 닫아도 돼요.
 
 - GitHub: 연결됐어요. {계정 이름} 계정으로 확인했어요.
 - Expo: 연결됐어요.
 
 이제 프로젝트를 만들게요. 몇 분 걸려요.
-기능을 만들 때 화면 시안을 보여 드리려고 다시 부를게요.
 ````
 
 For a service the user skipped, write its line as `- {서비스 이름}: 지금은 건너뛰었어요. ({P1에 쓴 용도 한 줄}) 필요할 때 다시 요청드릴 수 있어요.` instead of "연결됐어요". For a service that is still not connected, use `- {서비스 이름}: 아직 연결되지 않았어요. ({P1에 쓴 용도 한 줄}) 필요할 때 다시 요청드릴 수 있어요.`.

@@ -10,6 +10,8 @@ The screen check servers are the ones among `playwright`, `chrome-devtools` and 
 - It did, and the tools are callable: go on.
 - It did, but they are not callable: find out why (folder not trusted, server not approved, server failed to start), fix what you can and say the exact step on their screen for the rest. Do not send C1 again.
 
+For the end of project creation use `../create-project/PROJECT_READY.md` instead. C1 resumes an explicitly requested support skill only.
+
 ## C1. Continue in the project's own conversation
 
 The link opens a new conversation with the folder chosen and the command typed but not sent. `<folder>` is the project's full path, encoded with `node -e 'console.log(encodeURIComponent(process.argv[1]))' "<path>"`. `<skill>` is the skill to run next, such as `setup-login`. The new conversation knows nothing of this one: when the user asked for something specific (a provider, a repair), add `%20<request>` to the end of the link, their words encoded the same way, and show the same words after `{명령}`.
